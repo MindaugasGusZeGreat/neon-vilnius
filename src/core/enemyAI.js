@@ -10,7 +10,7 @@ import {
 } from './grid.js';
 import {
   getHero, livingEnemies, blockedKeys, unitAt, calcAttackDamage, dealDamage,
-  tickStatuses, spawnEnemy, faceToward,
+  tickStatuses, spawnEnemy, faceToward, rollEnemyKind,
 } from './units.js';
 import { checkDetection } from './stealth.js';
 import { scanIntent } from './intents.js';
@@ -54,6 +54,7 @@ export function planIntent(state, e) {
     if (type === 'call' && (e.calledBackup || livingEnemies(state).length >= CONFIG.enemies.maxActive)) continue;
     if (type === 'heal' && !mostInjuredAlly(state, e)) continue;
     e.patternIndex = (e.patternIndex + i + 1) % pat.length;
+    if (type === 'slam') return (e.intent = slamIntent(state, e));
     return (e.intent = buildIntent(e, type));
   }
   return (e.intent = buildIntent(e, 'attack'));
@@ -79,6 +80,30 @@ function patrolIntent(state, e) {
   }
   const path = best ? pathTo(reach, best.k) : [];
   return { type: 'patrol', path };
+}
+
+/**
+ * Legendary ground slam. If it can reach you to punch, it punches. Otherwise it
+ * marks a 3x3 patch of ground centred on where you stand now; whoever is still
+ * on those squares when it acts takes the hit. Out of slam range: it walks closer.
+ */
+function slamIntent(state, e) {
+  const hero = getHero(state);
+  const sl = e.def.slam;
+  if (!hero || bestAttackPlan(state, e, hero)) return buildIntent(e, 'attack');
+  if (gridDist(e, hero) > sl.range) return buildIntent(e, 'attack');
+  const tiles = [];
+  for (let dy = -sl.radius; dy <= sl.radius; dy++) {
+    for (let dx = -sl.radius; dx <= sl.radius; dx++) {
+      const x = hero.x + dx, y = hero.y + dy;
+      if (isWalkable(state.grid, x, y, false)) tiles.push({ x, y });
+    }
+  }
+  return { type: 'slam', damage: sl.damage + e.dmgBonus, tiles };
+}
+
+function inSlam(it, pos) {
+  return it.tiles.some((t) => t.x === pos.x && t.y === pos.y);
 }
 
 function buildIntent(e, type) {
@@ -113,6 +138,10 @@ export function dangerMap(state, onlyId = null) {
   const hero = getHero(state);
   for (const e of livingEnemies(state)) {
     if (onlyId !== null && e.id !== onlyId) continue;
+    if (e.aware && e.intent && e.intent.type === 'slam') {
+      for (const t of e.intent.tiles) out[t.y * g.w + t.x] += e.intent.damage;
+      continue;
+    }
     if (!e.aware || !e.intent || e.intent.type !== 'attack') continue;
     // The hero will have moved, so their current square doesn't block the enemy.
     const reach = reachOf(state, e, hero ? [hero.id] : []);
@@ -144,6 +173,10 @@ export function threatsAt(state, pos) {
   const target = { x: pos.x, y: pos.y, team: 'player' };
   const out = [];
   for (const e of livingEnemies(state)) {
+    if (e.aware && e.intent && e.intent.type === 'slam') {
+      if (inSlam(e.intent, pos)) out.push({ id: e.id, from: { x: e.x, y: e.y }, damage: e.intent.damage, kind: 'slam' });
+      continue;
+    }
     if (!e.aware || !e.intent || e.intent.type !== 'attack') continue;
     const reach = reachOf(state, e, hero ? [hero.id] : []);
     let best = null;
@@ -219,6 +252,14 @@ function act(state, e, events) {
         performAttack(state, e, hero, events);
       } else {
         approach(state, e, hero, events);
+      }
+      return;
+    }
+    case 'slam': {
+      faceToward(e, it.tiles[Math.floor(it.tiles.length / 2)]);
+      events.push({ t: 'slam', id: e.id, tiles: it.tiles });
+      for (const u of state.units) {
+        if (u.alive && u.team === 'player' && inSlam(it, u)) dealDamage(state, u, it.damage, events);
       }
       return;
     }
@@ -338,7 +379,8 @@ function callBackup(state, e, events) {
   const tile = freeTileNear(state, state.spawnPoint || { x: e.x, y: e.y });
   if (!tile) return;
   events.push({ t: 'call', id: e.id });
-  const u = spawnEnemy(state, state.reinforcementKind, tile.x, tile.y, { aware: true, scan: ['S'] });
+  // Backup rolls like any enemy, but never a legendary.
+  const u = spawnEnemy(state, rollEnemyKind(state, { maxTier: 'epic' }), tile.x, tile.y, { aware: true, scan: ['S'] });
   events.push({ t: 'spawn', id: u.id });
 }
 

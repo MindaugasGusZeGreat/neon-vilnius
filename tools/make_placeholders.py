@@ -96,24 +96,6 @@ UNITS = {
         '....ksk..ksk....',
         '...kkkk..kkkk...',
     ],
-    'thug': [
-        '.......pp.......',
-        '......kppk......',
-        '....knnnnnnk....',
-        '....knrnnrnk....',
-        '....knnnnnnk....',
-        '...kkkkddkkkk...',
-        '..kPPPddddPPPk..',
-        '.kPPPddddddPPPk.',
-        '.knnkddddddkssk.',
-        '.knnkddddddkslk.',
-        '.kkk.kddddk.kck.',
-        '.....kmmmmk.....',
-        '....kmmkkmmk....',
-        '....kmk..kmk....',
-        '....kmk..kmk....',
-        '...kkkk..kkkk...',
-    ],
     'gunner': [
         '................',
         '.....kkkkkk.....',
@@ -150,6 +132,82 @@ UNITS = {
         '....kmk..kmk....',
         '...kkkk..kkkk...',
     ],
+    # Basic melee: skinny street punk with a mohawk and a pipe.
+    'punk': [
+        '......pp........',
+        '.....kppk.......',
+        '.....knnnk......',
+        '.....knrnk......',
+        '.....knnnk......',
+        '......kddk......',
+        '....kkddddkk..s.',
+        '...kdkddddkdks..',
+        '...kdkdyddkdk...',
+        '...knk.ddkknk...',
+        '.......kddk.....',
+        '......kmmmk.....',
+        '......kmkmk.....',
+        '.....kmk.kmk....',
+        '.....kmk.kmk....',
+        '....kkk..kkk....',
+    ],
+    # Epic melee: big chrome-armed bruiser (both arms replaced).
+    'bruiser': [
+        '................',
+        '.....kkkkkk.....',
+        '....knnnnnnk....',
+        '....knrnnrnk....',
+        '....knnnnnnk....',
+        '..kkkkkddkkkkk..',
+        '.kssskddddkssk..',
+        'ksswskddddkswssk',
+        'ksssskddddksssk.',
+        'kslsskddddksslk.',
+        'kcckk.kddk.kkcck',
+        '.....kmmmmk.....',
+        '....kmmkkmmk....',
+        '....kmk..kmk....',
+        '...kmmk..kmmk...',
+        '...kkkk..kkkk...',
+    ],
+    # Epic ranged: armoured enforcer with a heavy rifle.
+    'enforcer': [
+        '................',
+        '.....kkkkkk.....',
+        '....kRRRRRRk....',
+        '....kRrrrrRk....',
+        '....kRRRRRRk....',
+        '.....kkmmkk.....',
+        '...kkmmmmmmkk...',
+        '..kmmmRmmRmmmk..',
+        '..kkssssssssssss',
+        '..kmmmmmmmmmmk..',
+        '...kk.kmmk.kk...',
+        '.....kmmmmk.....',
+        '....kmmkkmmk....',
+        '....kmk..kmk....',
+        '....kmk..kmk....',
+        '...kkkk..kkkk...',
+    ],
+    # Legendary: hulking full-conversion cyborg. Drawn larger in game.
+    'juggernaut': [
+        '.....kkkkkk.....',
+        '....kllllllk....',
+        '....klyyyylk....',
+        '...kkllllllkk...',
+        '.kkllkkllkkllkk.',
+        'kllllllllllllllk',
+        'klslkllooollklsk',
+        'klslklloooollslk',
+        'klllkllooollkllk',
+        'kyykkllllllkkyyk',
+        'kllk.kllllk.kllk',
+        '.kk.kllllllk.kk.',
+        '....klllkllk....',
+        '...kllk..kllk...',
+        '...kllk..kllk...',
+        '..kkkkk..kkkkk..',
+    ],
     'turret': [
         '................',
         '................',
@@ -166,24 +224,6 @@ UNITS = {
         '...kmk....kmk...',
         '..kmk......kmk..',
         '.kkk........kkk.',
-        '................',
-    ],
-    'drone': [
-        '................',
-        '.kkk........kkk.',
-        '.kcck......kcck.',
-        '..kk.kkkkkk.kk..',
-        '....kllllllk....',
-        '...kllkkkkllk...',
-        '...klkrrrrklk...',
-        '...klkrwwrklk...',
-        '...klkrrrrklk...',
-        '...kllkkkkllk...',
-        '....kllllllk....',
-        '.....kkkkkk.....',
-        '......kcck......',
-        '.......cc.......',
-        '................',
         '................',
     ],
 }
@@ -205,6 +245,12 @@ ICONS = {
     'move': ['....c...', '....cc..', 'ccccccc.', 'cccccccc', 'ccccccc.', '....cc..', '....c...', '........'],
     'hack': ['.v.v.v..', 'vvvvvvv.', '.vkkkv..', 'vvkckvv.', '.vkkkv..', 'vvvvvvv.', '.v.v.v..', '........'],
     'ghost': ['..vvvv..', '.vvvvvv.', 'vvwvvwvv', 'vvvvvvvv', 'vvvvvvvv', 'vvvvvvvv', 'v.vv.vv.', '........'],
+    'ammo': ['.y..y..y', 'yyyyyyyy', 'oooooooo', 'oooooooo', 'oooooooo', 'oooooooo', 'kkkkkkkk', '........'],
+    'ram': ['.v.v.v..', 'vvvvvvvv', 'vkcvkcvv', 'vvvvvvvv', 'vkcvkcvv', 'vvvvvvvv', '.v.v.v..', '........'],
+    'slam': ['...oo...', '..oooo..', '...oo...', 'o..oo..o', '.o.oo.o.', '..oooo..', 'oooooooo', 'rrrrrrrr'],
+    'blade': ['.......c', '......cc', '.....cc.', '....cc..', '...cc...', 'm.cc....', '.mm.....', 'm..m....'],
+    'fist': ['........', '.ssss...', 'sswsss..', 'ssssss..', 'ssssss..', '.sssss..', '..sss...', '..lll...'],
+    'explode': ['o..y..o.', '.o.y.o..', '..oyo...', 'yyywyyy.', '..oyo...', '.o.y.o..', 'o..y..o.', '........'],
     'patrol': ['yy......', 'yyy.....', '.yy.....', '....yy..', '....yyy.', '.....yy.', '........', '........'],
     'energy': ['....yy..', '...yy...', '..yy....', '.yyyyy..', '...yy...', '..yy....', '.yy.....', 'y.......'],
 }
@@ -354,26 +400,30 @@ def iso_floor(seed, puddle):
 
 def iso_wall():
     # Street / room wall, a bit taller than a person (figures are ~22 px):
-    # grimy concrete blocks with a dark base strip, a few graffiti tags and pipes.
+    # grimy concrete blocks with a dark base strip and a drainpipe.
+    # Lights are street fixtures, not windows: an LED strip under the top lip
+    # on the left face, and a caged wall lamp on the right face.
     H = 20
-    rnd = random.Random(5)
     def bricks(px, x, edge):
         for dy in range(1, H + 1):
             y = edge + dy
             if y >= len(px):
                 break
             row = dy // 5
-            # Mortar lines: horizontal every 5 px, vertical joints offset per row.
             if dy % 5 == 0 or (x + row * 4) % 8 == 0:
                 px[y][x] = rgba('140f22' if x < 16 else '0f0b1a')
             elif dy > H - 3:
                 px[y][x] = rgba('0d0a16')  # wet grime at the base
-            elif rnd.random() < 0.04:
-                px[y][x] = rgba('ff2bd6' if rnd.random() < 0.5 else '29f0ff')  # graffiti flecks
-        if x in (5, 6) and edge + 3 < len(px):  # a drainpipe on the left face
-            for dy in range(2, H):
+        if x in (5, 6) and edge + 3 < len(px):  # drainpipe on the left face
+            for dy in range(4, H):
                 if edge + dy < len(px):
                     px[edge + dy][x] = rgba('4a4466' if x == 5 else '2c2840')
+        if 1 <= x <= 14 and x not in (5, 6):  # LED strip just under the lip, left face
+            px[edge + 2][x] = rgba('29f0ff' if x % 2 else 'b8fbff')
+        if x in (23, 24, 25):  # wall lamp: dark bracket with a warm bulb, right face
+            px[edge + 5][x] = rgba('2c2840')
+            px[edge + 6][x] = rgba('ffe14d' if x == 24 else 'ff9a2b')
+            px[edge + 7][x] = rgba('2c2840')
     px = block(H, '241d38', '3a2f58', '2a2244', bricks)
     for x in range(ISO_W):  # top lip highlight
         edge = 8 + x // 2 if x < 16 else 16 - (x - 16) // 2 - 1

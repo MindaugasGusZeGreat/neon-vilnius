@@ -5,7 +5,7 @@
 
 ## Status
 
-Milestone 1 (combat prototype) plus all changes from feedback rounds 1 and 2 are built, tested and published. **Waiting for the owner's feedback on the new version.**
+Milestone 1 (combat prototype) plus feedback rounds 1–3 are built, tested and published. Round 3 replaced cards with gear skills and added enemy tiers. **Waiting for the owner's feedback on the new version.**
 
 ## Done
 
@@ -36,6 +36,24 @@ Owner: "way better". Speed is good. Notes and changes:
 - **Melee felt pointless.** Servo Punch now deals 10 damage plus 3 block. Twin Blades deal 8 twice. Other cards are unchanged.
 - Deferred: real rooms/indoor maps come with milestone 2 (mission maps).
 
+### Feedback round 3 (2026-12-02): cards replaced by gear skills
+Owner: the card plan isn't working; attacks should come from equipment. Damage and enemy damage felt good.
+- **No more cards.** You pick one play style before a fight (testing only; later the hub's inventory and equipment decide it). Each gives 4 skills:
+  - **Servo Fists** (energy 3, refills every turn): Jab 9 · Haymaker 17 and knockback · Ground Slam 12 to everyone next to you and stun · Brace +8 block.
+  - **Arm Blades** (energy 3): Slash 7 and poison 2 · Lunge (dash up to 4 squares, then 13) · Whirl 9×2 to everyone next to you · Optic Camo (block and vanish).
+  - **Shotgun** (3 shells per turn): Blast 11 · Roll Shot 8 and +2 move · Explosive Shell 11 plus 6 splash · Shock Shell 6 and stun.
+  - **Machine Gun** (6 rounds): Burst 3×3 · Roll Shot · Explosive Rounds · Shock Rounds. Range 6.
+  - **Sniper Rifle** (2 rounds, silenced): Aimed Shot 10 at range 12 · Roll Shot · Explosive Round 16 plus splash (loud) · Shock Round 10 and stun.
+  - **Hacking Chip** (8 RAM, +3 per turn): Short Circuit 8 · Overheat (burn) · Contagion (poison that spreads to neighbours) · Cryo Lock (freeze and stun). Through walls, silent.
+  - Guns: no reload skill. You get a fresh magazine every turn, and special rounds (explosive, shock) replace reloading, as the owner asked.
+- **Enemy tiers.** Each enemy spot on the map rolls basic 70% / epic 25% / legendary 5%:
+  - Basic (grey ring): Street Punk (fast melee), Ganger, Street Medic. Fast, weak hits, low HP.
+  - Epic (purple ring): Chrome Bruiser (melee 12), Gang Enforcer (rifle 10, calls backup), Sentry Turret (max 1). Slower, tough.
+  - Legendary (gold ring, drawn bigger): **Juggernaut**. 90 HP, moves 2, punches for 26. When it can't reach you, it marks a 3×3 patch of ground around you in red and slams it for 16 on its turn: step out. Immune to stun, freeze and knockback, so it can't be locked down.
+  - Title screen has a "TEST: FIGHT A LEGENDARY" button to try the Juggernaut on purpose.
+- **Wall lights** are now LED strips under the wall tops and caged wall lamps, not window-like dots.
+- The brief (CLAUDE.md) was updated: gear skills instead of cards, enemy tiers, 4-square movement.
+
 ## Testing done for M1
 - Bot simulation (`tests/sim.html`), 240 fights with the real rules: 0 rule problems. A careful bot wins almost all fights (Netrunner build lost 6 of 60) with about 24–33 of 40 HP left. A reckless bot lost 20 of 20.
 - Played in a phone-sized browser (375×812): moving, card targeting, shooting, noise alerting enemies, enemy turn, losing and winning. No console errors.
@@ -49,29 +67,41 @@ Owner: "way better". Speed is good. Notes and changes:
 - Bot simulation: 0 rule problems. A careful bot now ends fights with about 21–31 of 40 HP (before: 33–36). It loses 1–2 of 60 fights with mixed, Chrome and Ballistics, and 13 of 60 with Netrunner. A reckless bot loses 20 of 20.
 - Phone-sized view checked: new walls, no console errors. A Street Thug spotted on your turn switches straight to "Attack 10".
 
+## Testing done for feedback round 3
+- Bot simulation, 60 fights per style plus 30 forced Juggernaut fights per style: 0 rule problems. Tiers rolled 73% / 23% / 5%.
+  - Normal fights, careful bot wins: Fists 47, Blades 49, Shotgun 53, Machine Gun 53, Sniper 56, Hacking 54 (out of 60).
+  - With the Juggernaut: Fists 19, Blades 16, Shotgun 15, Machine Gun 19, Sniper 26, Hacking 20 (out of 30). Properly hard.
+  - The Fists bot sometimes runs out the turn limit against the Juggernaut. That's the bot not splitting its moves for hit and run, not a game bug.
+  - Reckless bot loses 20 of 20.
+- Played on a phone-sized screen: style picker, skill bar, Jab and Haymaker by real taps (energy spent, knockback, kill), Juggernaut slam marked in red with a −16 threat line. Standing in the slam cost 16 HP. Stepping out took only the 9 damage the preview predicted. RAM regains +3 per turn, guns reload to full every turn. No console errors.
+
 ## Known issues / limits
-- The Netrunner build is now the hardest (careful bot loses about 1 in 5). Watch it in play.
+- Sniper is the strongest style and Shotgun/Blades the riskiest. Judge by feel.
+- Skills don't have their own art yet (placeholder icons).
 - In the close-up view a square is about 57 px wide on a phone. In the whole-map view squares are small; zoom in to tap precisely. Moves and attacks always need CONFIRM, so a mis-tap never acts by itself.
 - Tall buildings can hide a square behind them. Tapping there still picks the hidden square, and buildings go see-through when someone stands behind them.
 - Tapping an enemy's body selects that enemy, even if it overlaps the square behind it.
 - Balance is still a guess; judge by feel.
-- Balance is a first guess.
 - No sound yet (milestone 7).
 
 ## Decisions made
 - The game rules (`src/core`) never draw anything. They return events that the renderer animates, so the rules can move to Godot or an app later.
-- Card text is generated from the card data, so text and numbers can't disagree.
+- Skill text is generated from the gear data, so text and numbers can't disagree.
+- Cards are gone (feedback round 3). Skills come from gear, each gear type with its own resource: energy (full refill), ammo (fresh magazine), RAM (8, +3 per turn).
+- Enemy tier odds 70/25/5 are in `data/config.js`. Loot rarity will use the same odds.
+- Legendaries are immune to stun, freeze and knockback.
 - Movement is 4 squares, straight steps only (feedback round 1). Range is counted the same way.
 - Enemies are mostly humans with cyberware; at most one machine per fight.
 - Block resets at the start of its owner's turn (like Slay the Spire).
 - Burn deals 3 damage per turn for N turns. Poison deals N, then N−1, and so on. Both ignore block.
 - An enemy alerted during your turn acts normally on its next turn (no grace turn, feedback round 2). The old grace turn can be switched back on in `data/config.js` (`alertGraceTurn`).
-- Being hit by an attack card alerts the victim. Hacks don't.
-- Melee is the highest damage per energy and gives some block, as payment for standing next to enemies.
+- Being hit by an attack skill alerts the victim. Hacks don't.
+- Melee hits hardest per turn, as payment for standing next to enemies.
 
 ## Next
-- Collect feedback on the isometric version and adjust.
-- Then milestone 2: 50×50 mission map, following camera, enemy waves, loot, extraction point.
+- Collect feedback on gear skills and enemy tiers, and adjust.
+- Then milestone 2: 50×50 mission map with rooms and streets, following camera, enemy waves, loot (rarity by tier), extraction point.
+- Milestone 3: hub with inventory and equipment, which replaces the style picker.
 
 ## Open questions (from the brief, ask when relevant)
 - Waves on a timer or from triggers? (M2)

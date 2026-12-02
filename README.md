@@ -1,6 +1,6 @@
 # Neon Vilnius
 
-A grim cyberpunk card-and-grid tactics game set in a future Vilnius. It's plain
+A grim cyberpunk grid tactics game set in a future Vilnius. It's plain
 HTML and JavaScript with no build step: put the folder on any static web host
 and open `index.html`.
 
@@ -11,16 +11,15 @@ The full design brief is in `CLAUDE.md`. Progress, decisions and known bugs are 
 | Folder / file | What it is |
 | --- | --- |
 | `index.html` | The page that loads the game. |
-| `css/style.css` | The look of the buttons, cards, panels and overlays. |
+| `css/style.css` | The look of the buttons, skill bar, panels and overlays. |
 | `data/` | **All game content and numbers.** Edit these to add or rebalance things. |
 | `data/config.js` | Tuning numbers: HP, movement, energy, stealth, cover, animation speed. |
-| `data/cards.js` | Every card. Add one entry to add a card. |
+| `data/gear.js` | Every piece of gear and its 4 skills, plus the play styles on the title screen. Add one entry to add a weapon. |
 | `data/enemies.js` | Every enemy type and its behaviour pattern. |
 | `data/maps.js` | Handcrafted maps drawn as text, plus where enemies stand. |
-| `data/decks.js` | The starting builds you can pick on the title screen. |
 | `data/assets.js` | The list of every image and its file. Swap art by replacing files. |
 | `assets/` | The images: `units/`, `tiles/`, `icons/`. They're placeholders for now. |
-| `src/core/` | **Game rules only, with no drawing.** Grid, stealth, enemy AI, cards, turns. Can be reused by another engine (e.g. Godot) later. |
+| `src/core/` | **Game rules only, with no drawing.** Grid, stealth, enemy AI (tiers, slams), skills, turns. Can be reused by another engine (e.g. Godot) later. |
 | `src/render/` | Draws the board on a canvas and animates what the rules report. |
 | `src/ui/` | The HTML side of the screen (status bar, hand, info line), wording, and touch controls. |
 | `src/main.js` | Connects taps to the rules and the rules to the screen. |

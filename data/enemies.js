@@ -1,6 +1,12 @@
 // Enemy types. Adding an enemy = adding one entry here.
 // Most enemies are humans with some cyberware (it's a commodity, not everyone
-// has it). Machines (turrets, drones) are rare: at most one per fight.
+// has it). Machines (turrets) are rare: at most one per fight.
+//
+// tier: how dangerous it is. Each map slot rolls a tier (odds in config.js):
+//   basic      fast, weak hits, low HP
+//   epic       slower, hits hard, tough but beatable
+//   legendary  very slow, enormous damage and HP, slams the ground in an area.
+//              Hit and run: step out of the marked squares.
 //
 // pattern: the actions an alerted enemy cycles through, one per turn.
 //   'attack' move into position and hit you
@@ -8,42 +14,69 @@
 //   'heal'   patch up the most damaged ally (skipped if nobody is hurt)
 //   'buff'   close in and permanently raise its own damage
 //   'call'   call one reinforcement (once per enemy)
+//   'slam'   hit an area of ground around where you stand (shown in advance).
+//            If it could reach you to punch instead, it does that.
 // Unaware enemies ignore the pattern: they patrol their route (see maps.js)
 // or stand and look around.
-// patrolMove: squares per turn while patrolling unaware (they walk slower than they chase).
+// patrolMove: squares per turn while patrolling unaware.
+// maxPerFight: optional cap (rare machines, legendaries).
+// scale: optional bigger drawing (legendaries loom).
+// immune: statuses (and 'push') that don't work on it.
 export const ENEMIES = {
-  thug: {
-    // Human, one chrome arm.
-    name: 'Street Thug', sprite: 'thug', hp: 28, move: 4, patrolMove: 2, flying: false,
-    attack: { damage: 10, range: 1, los: true, kind: 'melee' },
-    pattern: ['attack', 'attack', 'buff'],
-    buff: { damage: 2 },
+  // ---------------------------------------------------------------- basic
+  punk: {
+    tier: 'basic', name: 'Street Punk', sprite: 'punk', hp: 14, move: 5, patrolMove: 2, flying: false,
+    attack: { damage: 5, range: 1, los: true, kind: 'melee' },
+    pattern: ['attack'],
   },
-  gunner: {
-    // Human, smart-eye implant.
-    name: 'Ganger', sprite: 'gunner', hp: 20, move: 2, patrolMove: 2, flying: false,
-    attack: { damage: 9, range: 7, los: true, kind: 'shot' },
+  ganger: {
+    tier: 'basic', name: 'Ganger', sprite: 'gunner', hp: 12, move: 4, patrolMove: 2, flying: false,
+    attack: { damage: 4, range: 6, los: true, kind: 'shot' },
     pattern: ['attack', 'cover', 'attack'],
-    cover: { block: 6 },
+    cover: { block: 4 },
   },
   medic: {
-    // Human, cyber-eyes. Keeps the others standing; weak pistol.
-    name: 'Street Medic', sprite: 'medic', hp: 16, move: 3, patrolMove: 2, flying: false,
-    attack: { damage: 5, range: 4, los: true, kind: 'shot' },
+    tier: 'basic', name: 'Street Medic', sprite: 'medic', hp: 12, move: 4, patrolMove: 2, flying: false,
+    attack: { damage: 3, range: 4, los: true, kind: 'shot' },
     pattern: ['heal', 'attack'],
-    heal: { amount: 7, range: 3 },
+    heal: { amount: 6, range: 3 },
+  },
+
+  // ---------------------------------------------------------------- epic
+  bruiser: {
+    tier: 'epic', name: 'Chrome Bruiser', sprite: 'bruiser', hp: 40, move: 3, patrolMove: 2, flying: false,
+    attack: { damage: 12, range: 1, los: true, kind: 'melee' },
+    pattern: ['attack', 'attack', 'buff'],
+    buff: { damage: 3 },
+  },
+  enforcer: {
+    tier: 'epic', name: 'Gang Enforcer', sprite: 'enforcer', hp: 32, move: 3, patrolMove: 2, flying: false,
+    attack: { damage: 10, range: 7, los: true, kind: 'shot' },
+    pattern: ['call', 'attack', 'cover', 'attack'],
+    cover: { block: 8 },
   },
   turret: {
     // Machine (rare). Bolted down: never moves, hits hard at range.
-    name: 'Sentry Turret', sprite: 'turret', hp: 24, move: 0, patrolMove: 0, flying: false, machine: true,
-    attack: { damage: 9, range: 9, los: true, kind: 'shot' },
+    tier: 'epic', name: 'Sentry Turret', sprite: 'turret', hp: 30, move: 0, patrolMove: 0, flying: false, machine: true,
+    maxPerFight: 1,
+    attack: { damage: 10, range: 9, los: true, kind: 'shot' },
     pattern: ['attack'],
   },
-  drone: {
-    // Machine (rare). Flies over low cover.
-    name: 'Hunter Drone', sprite: 'drone', hp: 12, move: 4, patrolMove: 3, flying: true, machine: true,
-    attack: { damage: 5, range: 3, los: true, kind: 'shot' },
-    pattern: ['attack', 'heal'],
-    heal: { amount: 6, range: 4 },
+
+  // ---------------------------------------------------------------- legendary
+  juggernaut: {
+    tier: 'legendary', name: 'Juggernaut', sprite: 'juggernaut', hp: 90, move: 2, patrolMove: 1, flying: false,
+    scale: 1.4, maxPerFight: 1,
+    immune: ['stun', 'freeze', 'push'], // too heavy to lock down or knock back
+    attack: { damage: 26, range: 1, los: true, kind: 'melee' },
+    // Ground slam: 3x3 squares centred where you stood when it planned it.
+    slam: { damage: 16, range: 9, radius: 1 },
+    pattern: ['slam'],
   },
+};
+
+export const TIER_INFO = {
+  basic: { label: 'BASIC', color: '#8fa3c7' },
+  epic: { label: 'EPIC', color: '#9b5cff' },
+  legendary: { label: 'LEGENDARY', color: '#ffb02b' },
 };

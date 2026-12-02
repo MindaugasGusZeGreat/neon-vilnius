@@ -3,11 +3,10 @@
 // rules (src/core) and the presentation (src/render, src/ui).
 import { ASSETS } from '../data/assets.js';
 import { CONFIG } from '../data/config.js';
-import { CARDS } from '../data/cards.js';
-import { LOADOUTS } from '../data/decks.js';
+import { GEAR, STYLES, RESOURCE } from '../data/gear.js';
 import {
-  createCombat, playerMove, playCard, endTurn, canPlayCard, validTargets, heroReach,
-  previewAttack, cardInHand,
+  createCombat, playerMove, useSkill, endTurn, canUseSkill, validTargets, heroReach,
+  previewAttack, skillDef,
 } from './core/combat.js';
 import { dangerMap, enemyReach, threatsAt } from './core/enemyAI.js';
 import { spottersOf } from './core/stealth.js';
@@ -17,7 +16,7 @@ import { loadAssets } from './render/assets.js';
 import { BoardRenderer } from './render/boardRenderer.js';
 import { attachBoardInput } from './ui/input.js';
 import * as hud from './ui/hud.js';
-import { cardLong, cardMetaLong, enemyInfo, DIR_NAME } from './ui/text.js';
+import { skillLong, skillMetaLong, enemyInfo, costText, SLOT_NAME } from './ui/text.js';
 import { loadSave, writeSave } from './save.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +24,7 @@ const save = loadSave();
 let state = null;
 let renderer = null;
 const ui = {
-  selectedCard: null, // uid of the selected card
+  selectedSkill: null, // index (0-3) of the selected skill
   pendingTarget: null, // enemy id tapped once (tap again to confirm)
   pendingMove: null,   // {x, y, path} tapped once (tap again to confirm)
   inspectId: null,     // enemy whose threat squares are shown
@@ -58,23 +57,27 @@ async function boot() {
   $('btn-confirm').addEventListener('click', onConfirm);
   renderer.speed = save.settings.speed;
   // Test hook: lets automated checks drive the game. Harmless for players.
-  window.__game = { get state() { return state; }, ui, get renderer() { return renderer; }, startFight, onTileTap, onCardTap, onEndTurn };
+  window.__game = { get state() { return state; }, ui, get renderer() { return renderer; }, startFight, onTileTap, onSkillTap, onEndTurn };
   showTitle();
 }
 
-function startFight(loadoutId) {
-  save.settings.lastLoadout = loadoutId;
+function startFight(gearId, forceKinds = null) {
+  save.settings.lastGear = gearId;
   writeSave(save);
-  state = createCombat({ mapId: 'underpass', loadoutId, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
+  state = createCombat({ mapId: 'underpass', gearId, forceKinds, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   clearSelection();
   hud.hideOverlay();
   renderer.setState(state);
   refresh();
-  hud.setInfo(`${state.mapName}. Clear every hostile. <b>Tap a square</b> to plan a move, or <b>pick a card</b>. Yellow cones = what unaware enemies see.`);
+  const tiers = state.units.filter((u) => u.team === 'enemy' && u.tier !== 'basic');
+  const warn = tiers.some((u) => u.tier === 'legendary')
+    ? ' <span style="color:#ffb02b">A LEGENDARY enemy is here. Hit and run.</span>'
+    : tiers.length ? ` <span style="color:#9b5cff">${tiers.length} EPIC enem${tiers.length > 1 ? 'ies' : 'y'} here.</span>` : '';
+  hud.setInfo(`${state.mapName}. Clear every hostile. <b>Tap a square</b> to plan a move, or <b>pick a skill</b>.${warn}`);
 }
 
 function clearSelection() {
-  ui.selectedCard = null;
+  ui.selectedSkill = null;
   ui.pendingTarget = null;
   ui.pendingMove = null;
   ui.inspectId = null;
@@ -88,7 +91,7 @@ function refresh() {
   const hero = getHero(state);
   const g = state.grid;
   const myTurn = state.phase === 'player' && !ui.busy;
-  ui.reach = myTurn && ui.selectedCard == null && hero.moveLeft > 0 ? heroReach(state) : null;
+  ui.reach = myTurn && ui.selectedSkill == null && hero.moveLeft > 0 ? heroReach(state) : null;
   ui.danger = dangerMap(state);
 
   const ov = {
@@ -111,17 +114,17 @@ function refresh() {
   }
   if (ui.reach) ov.moveTiles = [...ui.reach.keys()].filter((k) => k !== key(g, hero.x, hero.y));
   if (ui.pendingMove) ov.path = ui.pendingMove.path;
-  if (myTurn && ui.selectedCard != null) {
-    const def = CARDS[cardInHand(state, ui.selectedCard).id];
+  if (myTurn && ui.selectedSkill != null) {
+    const def = skillDef(state, ui.selectedSkill);
     if (def.target === 'enemy') {
-      ov.targets = validTargets(state, ui.selectedCard);
+      ov.targets = validTargets(state, ui.selectedSkill);
       ov.rangeTiles = rangeTiles(hero, def);
     }
   }
   renderer.overlay = ov;
 
   hud.renderHud(state, ui.danger[key(g, hero.x, hero.y)]);
-  hud.renderHand(state, ui, onCardTap);
+  hud.renderSkills(state, ui, onSkillTap);
   $('btn-end').disabled = !myTurn;
   $('btn-threat').textContent = save.settings.showDanger ? 'THREAT ON' : 'THREAT OFF';
   $('btn-threat').classList.toggle('off', !save.settings.showDanger);
@@ -133,11 +136,11 @@ function refresh() {
 
 function onConfirm() {
   if (!state || ui.busy || state.phase !== 'player') return;
-  if (ui.pendingTarget != null && ui.selectedCard != null) doPlay(ui.selectedCard, ui.pendingTarget);
+  if (ui.pendingTarget != null && ui.selectedSkill != null) doUse(ui.selectedSkill, ui.pendingTarget);
   else if (ui.pendingMove) doMove(ui.pendingMove.x, ui.pendingMove.y);
 }
 
-/** Squares a card can reach from the hero (respecting line of sight if needed). */
+/** Squares a skill can reach from the hero (respecting line of sight if needed). */
 function rangeTiles(hero, def) {
   const g = state.grid;
   const out = [];
@@ -155,7 +158,8 @@ function rangeTiles(hero, def) {
 
 function defaultInfo() {
   const hero = getHero(state);
-  return `Turn ${state.turn}. ${state.energy} energy, ${hero.moveLeft} move left. Tap a square to move, pick a card, or tap an enemy to see its plan.`;
+  const r = RESOURCE[state.resource];
+  return `Turn ${state.turn}. ${state.res}/${state.resMax} ${r.label.toLowerCase()}, ${hero.moveLeft} move left. Tap a square to move, pick a skill, or tap an enemy to see its plan.`;
 }
 
 // ---------------------------------------------------------------- input
@@ -167,24 +171,24 @@ function onTileTap(tx, ty) {
   if (tx < 0 || ty < 0 || tx >= g.w || ty >= g.h) return;
   const unit = unitAt(state, tx, ty);
 
-  if (ui.selectedCard != null) {
-    const def = CARDS[cardInHand(state, ui.selectedCard).id];
+  if (ui.selectedSkill != null) {
+    const def = skillDef(state, ui.selectedSkill);
     if (def.target === 'enemy' && unit && unit.team === 'enemy') {
-      const chk = canPlayCard(state, ui.selectedCard, unit.id);
+      const chk = canUseSkill(state, ui.selectedSkill, unit.id);
       if (!chk.ok) {
         ui.pendingTarget = null;
         hud.setInfo(`<b>${def.name}</b> can't hit the ${unit.name}: ${chk.reason.toLowerCase()}.`);
         refresh();
         return;
       }
-      if (ui.pendingTarget === unit.id) { doPlay(ui.selectedCard, unit.id); return; }
+      if (ui.pendingTarget === unit.id) { doUse(ui.selectedSkill, unit.id); return; }
       ui.pendingTarget = unit.id;
-      hud.setInfo(`<b>${def.name}</b> → ${unit.name}: ${previewText(ui.selectedCard, unit)} <b>Tap it again or press CONFIRM.</b>`);
+      hud.setInfo(`<b>${def.name}</b> → ${unit.name}: ${previewText(ui.selectedSkill, unit)} <b>Tap it again or press CONFIRM.</b>`);
       refresh();
       return;
     }
-    if (def.target === 'self' && unit === hero) { tryPlaySelf(ui.selectedCard); return; }
-    clearSelection(); // tapped elsewhere: drop the card, treat it as a normal tap
+    if (def.target === 'self' && unit === hero) { tryUseSelf(ui.selectedSkill); return; }
+    clearSelection(); // tapped elsewhere: drop the skill, treat it as a normal tap
   }
 
   if (unit && unit.team === 'enemy') {
@@ -223,45 +227,46 @@ function onTileTap(tx, ty) {
   refresh();
 }
 
-function previewText(uid, enemy) {
-  const def = CARDS[cardInHand(state, uid).id];
-  const p = previewAttack(state, uid, enemy.id);
+function previewText(i, enemy) {
+  const def = skillDef(state, i);
+  const p = previewAttack(state, i, enemy.id);
   const bits = [];
   if (p && p.total > 0) bits.push(`${p.hits > 1 ? `${p.perHit}×${p.hits} = ` : ''}${p.total} damage`);
   if (p && p.unaware) bits.push('<span class="t-yellow">unaware +50%</span>');
   if (p && p.covered) bits.push('<span class="t-dim">in cover −50%</span>');
   if (p && p.block) bits.push(`${p.block} block absorbs first`);
-  const st = def.effects.filter((e) => e.op === 'status').map((e) => `${e.status} ${e.amount}`);
+  const st = def.effects.filter((e) => e.op === 'status').map((e) =>
+    (enemy.def.immune && enemy.def.immune.includes(e.status) ? `<span class="t-dim">${e.status}: immune</span>` : `${e.status} ${e.amount}`));
   if (st.length) bits.push(st.join(', '));
   if (def.noise === 'loud') bits.push('<span class="t-red">LOUD</span>');
   return bits.join(' · ') + '.';
 }
 
-function onCardTap(uid) {
+function onSkillTap(i) {
   if (!state || ui.busy || state.phase !== 'player') return;
-  const def = CARDS[cardInHand(state, uid).id];
-  if (ui.selectedCard === uid) {
-    if (def.target === 'self') { tryPlaySelf(uid); return; }
+  const def = skillDef(state, i);
+  if (ui.selectedSkill === i) {
+    if (def.target === 'self') { tryUseSelf(i); return; }
     clearSelection();
     hud.setInfo(defaultInfo());
     refresh();
     return;
   }
   clearSelection();
-  ui.selectedCard = uid;
-  const targets = validTargets(state, uid);
+  ui.selectedSkill = i;
+  const targets = validTargets(state, i);
   const how = def.target === 'self'
-    ? '<b>Tap the card again to use it.</b>'
+    ? '<b>Tap the skill again to use it.</b>'
     : targets.length ? '<b>Tap a highlighted enemy.</b>' : '<span class="t-yellow">No enemy in range or sight: move first.</span>';
-  const poor = def.cost > state.energy ? ' <span class="t-red">Not enough energy.</span>' : '';
-  hud.setInfo(`<b>${def.name}</b> · ${def.cost}⚡ · ${DIR_NAME[def.dir]} ${def.type}<br>${cardLong(def)} <span class="t-dim">${cardMetaLong(def)}.</span><br>${how}${poor}`);
+  const poor = def.cost > state.res ? ` <span class="t-red">Not enough ${RESOURCE[state.resource].label.toLowerCase()}.</span>` : '';
+  hud.setInfo(`<b>${def.name}</b> · ${costText(def, state.resource)}<br>${skillLong(def)} <span class="t-dim">${skillMetaLong(def)}.</span><br>${how}${poor}`);
   refresh();
 }
 
-function tryPlaySelf(uid) {
-  const chk = canPlayCard(state, uid, null);
+function tryUseSelf(i) {
+  const chk = canUseSkill(state, i, null);
   if (!chk.ok) { hud.setInfo(`${chk.reason}.`); return; }
-  doPlay(uid, null);
+  doUse(i, null);
 }
 
 // ---------------------------------------------------------------- actions
@@ -272,8 +277,8 @@ function doMove(x, y) {
   run(events);
 }
 
-function doPlay(uid, targetId) {
-  const r = playCard(state, uid, targetId);
+function doUse(i, targetId) {
+  const r = useSkill(state, i, targetId);
   if (!r.ok) { hud.setInfo(`${r.reason}.`); return; }
   clearSelection();
   run(r.events);
@@ -304,17 +309,24 @@ async function run(events) {
 
 function showTitle() {
   const rec = save.record;
-  const builds = Object.entries(LOADOUTS).map(([id, l]) =>
-    `<button class="loadout dir-${id === 'mixed' ? 'neutral' : id}" data-action="start" data-arg="${id}">` +
-    `<b>${l.name}</b>${id === save.settings.lastLoadout ? ' <span class="t-dim">(last used)</span>' : ''}<br><span class="t-dim">${l.desc}</span></button>`).join('');
+  let html = '';
+  let group = null;
+  for (const st of STYLES) {
+    const g = GEAR[st.id];
+    if (st.group !== group) { group = st.group; html += `<h3>${group}</h3>`; }
+    html += `<button class="loadout dir-${g.slot}" data-action="start" data-arg="${st.id}">` +
+      `<b>${g.name}</b>${st.id === save.settings.lastGear ? ' <span class="t-dim">(last used)</span>' : ''}<br><span class="t-dim">${g.desc}</span></button>`;
+  }
   hud.showOverlay(
     `<h1 class="title">NEON VILNIUS</h1>
-     <p class="sub">COMBAT PROTOTYPE · M1</p>
+     <p class="sub">COMBAT PROTOTYPE</p>
      <p class="flavor">The rain hasn't stopped in years. A gang holds the Žirmūnai underpass. Clear it.</p>
-     <h3>Choose a build</h3>${builds}
+     <p class="t-dim small">Pick your play style. (Later this will be the gear you equip at the hub.) Enemies are random: 70% basic, 25% epic, 5% legendary.</p>
+     ${html}
+     <button class="wide" data-action="boss">⚠ TEST: FIGHT A LEGENDARY (${GEAR[save.settings.lastGear].name})</button>
      <button class="wide" data-action="help">HOW TO PLAY</button>
      <p class="t-dim small">Record: ${rec.wins} cleared · ${rec.losses} flatlined</p>`,
-    { start: startFight, help: () => showHelp(true) });
+    { start: (id) => startFight(id), boss: () => startFight(save.settings.lastGear, ['juggernaut']), help: () => showHelp(true) });
 }
 
 function showHelp(fromTitle) {
@@ -322,11 +334,12 @@ function showHelp(fromTitle) {
     `<h2>HOW TO PLAY</h2>
      <ul class="help">
        <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. 4 squares per turn, up/down/left/right, split as you like. The number by your feet is what's left.</li>
-       <li><b>Cards:</b> tap a card, then tap a pink enemy, then tap it again or press CONFIRM. Self cards: tap the card twice. 3 energy per turn.</li>
+       <li><b>Skills:</b> your gear gives 4 skills. Tap one, then tap a pink enemy, then tap it again or press CONFIRM. Self skills: tap twice. Use as many as your resource allows: melee <b>energy</b> refills every turn, guns get a fresh <b>magazine</b> every turn, the hacking chip has 8 <b>RAM</b> and gets +3 back each turn.</li>
        <li><b>Threat:</b> red lines show which enemies will hit you where you stand (or where you plan to move) and for how much. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
-       <li><b>Stealth:</b> yellow cones = what unaware enemies see; yellow dots = where a patrolling guard walks next. Walk in and you're spotted. Hitting unaware enemies deals +50%. LOUD cards alert everyone nearby.</li>
+       <li><b>Enemies:</b> grey ring = basic (fast, weak), purple = epic (slower, hits hard), gold = LEGENDARY (very slow, huge damage, slams the ground: get out of the red squares, hit and run).</li>
+       <li><b>Stealth:</b> yellow cones = what unaware enemies see; yellow dots = where a patrolling guard walks next. Walk in and you're spotted. Hitting unaware enemies deals +50%. LOUD skills alert everyone nearby.</li>
        <li><b>Cover:</b> stand beside a barrier or wall to halve gunfire from that side. Walls block line of sight; hacks go through them.</li>
-       <li><b>End turn</b> when done. Unused cards are discarded; you draw 5 new ones.</li>
+       <li><b>End turn</b> when done. Enemies then act one by one.</li>
      </ul>
      <p class="t-dim small">Zoom with two fingers or the + / − buttons, drag to look around.</p>
      <button class="wide primary" data-action="back">${fromTitle ? 'BACK' : 'RESUME'}</button>`,
@@ -339,7 +352,7 @@ function showMenu() {
     `<h2>PAUSED</h2>
      <button class="wide primary" data-action="resume">RESUME</button>
      <button class="wide" data-action="restart">RESTART FIGHT</button>
-     <button class="wide" data-action="title">CHANGE BUILD</button>
+     <button class="wide" data-action="title">CHANGE STYLE</button>
      <button class="wide" data-action="speed">ANIMATION: ${speedName()}</button>
      <button class="wide" data-action="help">HOW TO PLAY</button>`,
     {
@@ -352,7 +365,7 @@ function showMenu() {
         writeSave(save);
         showMenu();
       },
-      restart: () => startFight(state ? state.loadoutId : save.settings.lastLoadout),
+      restart: () => startFight(state ? state.gearId : save.settings.lastGear),
       title: showTitle,
       help: () => showHelp(false),
     });
@@ -374,10 +387,10 @@ function showEnd() {
          <p>The last body hits the wet concrete. Sirens somewhere far off. Nobody is coming for them.</p>`
       : `<h2 class="t-red">FLATLINED</h2>
          <p>Your vitals drop to zero. A trauma-response drone tags your body for extraction. You'll wake up at the hub (in a later build).</p>`
-    + `<p class="t-dim">Turns: ${state.turn} · Kills: ${s.kills} · Damage dealt: ${s.damageDealt} · Cards played: ${s.cardsPlayed}</p>
+    + `<p class="t-dim">Turns: ${state.turn} · Kills: ${s.kills} · Damage dealt: ${s.damageDealt} · Skills used: ${s.skillsUsed}</p>
        <button class="wide primary" data-action="again">FIGHT AGAIN</button>
-       <button class="wide" data-action="title">CHANGE BUILD</button>`,
-    { again: () => startFight(state.loadoutId), title: showTitle });
+       <button class="wide" data-action="title">CHANGE STYLE</button>`,
+    { again: () => startFight(state.gearId), title: showTitle });
 }
 
 boot();

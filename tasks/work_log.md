@@ -16,3 +16,10 @@
 - Walls redrawn as person-height brick street walls (WALL_H 20).
 - Removed alert grace turn (config flag alertGraceTurn=false); enemies +HP/+damage; extra Ganger on map.
 - Melee buff: Servo Punch 10 dmg + 3 block, Twin Blades 8x2. Sim: 0 problems, careful bot ~21-31 HP left.
+
+## 2026-12-02 (feedback round 3)
+- Cards removed (cards.js, decks.js, deck.js). New data/gear.js: 6 styles x 4 skills; resources energy/ammo/RAM.
+- New skill effects: splash, around, push, dash; immunity list on enemies.
+- Enemy tiers (basic/epic/legendary 70/25/5), 4 new sprites, Juggernaut ground slam with telegraphed 3x3 area.
+- Walls: LED strips + wall lamps. Save v2 (lastGear). Brief rewritten for gear skills.
+- Sim: 0 problems; bot fixed to use walking distance (was stuck behind walls).

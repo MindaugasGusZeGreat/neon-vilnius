@@ -4,11 +4,13 @@
 export const ASSETS = {
   // Units
   player: 'assets/units/player.png',
-  thug: 'assets/units/thug.png',
   gunner: 'assets/units/gunner.png',
-  drone: 'assets/units/drone.png',
   medic: 'assets/units/medic.png',
   turret: 'assets/units/turret.png',
+  punk: 'assets/units/punk.png',
+  bruiser: 'assets/units/bruiser.png',
+  enforcer: 'assets/units/enforcer.png',
+  juggernaut: 'assets/units/juggernaut.png',
 
   // Isometric map tiles. Floor diamonds are 32x16; blocks are the same diamond
   // raised up (wall 32x36, cover 32x25) with the top face in the top 16 rows.
@@ -37,4 +39,10 @@ export const ASSETS = {
   icon_ghost: 'assets/icons/ghost.png',
   icon_energy: 'assets/icons/energy.png',
   icon_patrol: 'assets/icons/patrol.png',
+  icon_ammo: 'assets/icons/ammo.png',
+  icon_ram: 'assets/icons/ram.png',
+  icon_slam: 'assets/icons/slam.png',
+  icon_blade: 'assets/icons/blade.png',
+  icon_fist: 'assets/icons/fist.png',
+  icon_explode: 'assets/icons/explode.png',
 };

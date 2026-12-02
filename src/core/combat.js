@@ -1,4 +1,4 @@
-// The combat rules: setting up a fight, player actions and turn order.
+// The combat rules: setting up a fight, player actions (moving, skills) and turn order.
 //
 // Every action changes `state` immediately and returns a list of events
 // (moves, hits, deaths...). The renderer plays those events back as animation.
@@ -6,36 +6,37 @@
 // rules can run headless in tests or in another engine later.
 import { CONFIG } from '../../data/config.js';
 import { MAPS } from '../../data/maps.js';
-import { CARDS } from '../../data/cards.js';
-import { LOADOUTS } from '../../data/decks.js';
+import { GEAR, RESOURCE } from '../../data/gear.js';
 import { makeRng } from './rng.js';
-import { buildGrid, findReachable, pathTo, key, gridDist, hasLOS } from './grid.js';
-import { createDeck, drawCards, discardHand, removeFromHand } from './deck.js';
+import { buildGrid, findReachable, pathTo, key, gridDist, hasLOS, isWalkable } from './grid.js';
 import {
   getHero, livingEnemies, blockedKeys, addPlayerUnit, spawnEnemy, calcAttackDamage,
-  dealDamage, tickStatuses, adjacentToCover, faceToward,
+  dealDamage, tickStatuses, faceToward, unitAt, rollEnemyKind,
 } from './units.js';
 import { spottersOf, checkDetection, alertEnemy, makeNoise, vanish } from './stealth.js';
 import { planIntents, runEnemyTurn } from './enemyAI.js';
 
-export function createCombat({ mapId = 'underpass', loadoutId = 'mixed', seed = Date.now() } = {}) {
+export function createCombat({ mapId = 'underpass', gearId = 'fists', seed = Date.now(), forceKinds = null } = {}) {
   const mapDef = MAPS[mapId];
   const { grid, playerStart, spawnPoint } = buildGrid(mapDef);
   const rng = makeRng(seed);
   const state = {
-    grid, mapId, mapName: mapDef.name, loadoutId, seed, rng,
+    grid, mapId, mapName: mapDef.name, gearId, seed, rng,
     units: [], nextUnitId: 1, turn: 1, phase: 'setup',
-    energy: 0, maxEnergy: CONFIG.player.energy, deck: null, activeUnitId: null,
-    spawnPoint, reinforcementKind: mapDef.reinforcement.kind,
-    stats: { damageDealt: 0, kills: 0, cardsPlayed: 0 },
+    // One resource pool, set by the equipped gear (energy, ammo or RAM).
+    resource: GEAR[gearId].resource, res: 0, resMax: GEAR[gearId].max,
+    activeUnitId: null, spawnPoint,
+    stats: { damageDealt: 0, kills: 0, skillsUsed: 0 },
     version: 0,
   };
   const hero = addPlayerUnit(state, playerStart.x, playerStart.y);
   state.activeUnitId = hero.id;
-  state.deck = createDeck(LOADOUTS[loadoutId].cards, rng);
-  for (const ed of mapDef.enemies) {
-    spawnEnemy(state, ed.kind, ed.x, ed.y, { scan: ed.scan, pattern: ed.pattern, patrol: ed.patrol });
-  }
+  // Each slot rolls its enemy (basic 70% / epic 25% / legendary 5%) unless fixed.
+  mapDef.enemies.forEach((ed, i) => {
+    const kind = (forceKinds && forceKinds[i]) || ed.kind || rollEnemyKind(state);
+    spawnEnemy(state, kind, ed.x, ed.y, { scan: ed.scan, pattern: ed.pattern, patrol: ed.patrol });
+  });
+  state.res = state.resMax; // every pool starts full
   planIntents(state);
   startPlayerTurn(state, []);
   return state;
@@ -51,8 +52,11 @@ function startPlayerTurn(state, events) {
     if (u.status.freeze > 0) u.status.freeze--;
   }
   if (state.phase !== 'player') return; // a status effect finished you off
-  state.energy = state.maxEnergy;
-  drawCards(state.deck, CONFIG.player.handSize, state.rng);
+  // Energy refills fully, guns get a fresh magazine, RAM regenerates part-way.
+  const gear = GEAR[state.gearId];
+  state.res = gear.resource === 'ram'
+    ? Math.min(state.resMax, state.res + (state.turn === 1 ? 0 : gear.regen))
+    : state.resMax;
   events.push({ t: 'phase', phase: 'player', turn: state.turn });
 }
 
@@ -90,70 +94,106 @@ export function playerMove(state, x, y) {
   return events;
 }
 
-// ---------------------------------------------------------------- cards
+// ---------------------------------------------------------------- skills
 
-export function cardInHand(state, uid) {
-  return state.deck.hand.find((c) => c.uid === uid) || null;
+/** The skill definition for slot index i (0..3) of the equipped gear. */
+export function skillDef(state, i) {
+  return GEAR[state.gearId].skills[i] || null;
 }
 
-/** Why a card can't hit this target from `from`, or null if it can. */
+const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+/** Living enemies on the 8 squares around a point. */
+export function enemiesAround(state, p) {
+  const out = [];
+  for (const [dx, dy] of AROUND) {
+    const u = unitAt(state, p.x + dx, p.y + dy);
+    if (u && u.team === 'enemy') out.push(u);
+  }
+  return out;
+}
+
+/** Where a Lunge would land: the closest free square beside the target. */
+function dashSpot(state, hero, t, maxSteps) {
+  const reach = findReachable(state.grid, hero, maxSteps, { blocked: blockedKeys(state, [hero.id]) });
+  let best = null;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const x = t.x + dx, y = t.y + dy;
+    if (x === hero.x && y === hero.y) return { x, y, path: [] };
+    const k = key(state.grid, x, y);
+    const n = x >= 0 && y >= 0 && x < state.grid.w && y < state.grid.h ? reach.get(k) : null;
+    if (n && (!best || n.cost < best.cost)) best = { x, y, cost: n.cost, path: pathTo(reach, k) };
+  }
+  return best;
+}
+
+/** Why a skill can't hit this target from `from`, or null if it can. */
 function targetProblem(state, from, def, t) {
   if (!t || !t.alive || t.team !== 'enemy') return 'Pick an enemy';
   if (gridDist(from, t) > def.range) return 'Out of range';
   if (def.los && !hasLOS(state.grid, from, t)) return 'No line of sight';
+  if (def.effects.some((e) => e.op === 'dash') && !dashSpot(state, from, t, def.range)) return 'No free square to land beside it';
   return null;
 }
 
-export function canPlayCard(state, uid, targetId = null) {
+export function canUseSkill(state, i, targetId = null) {
   if (state.phase !== 'player') return { ok: false, reason: 'Not your turn' };
-  const card = cardInHand(state, uid);
-  if (!card) return { ok: false, reason: 'Card not in hand' };
-  const def = CARDS[card.id];
-  if (def.cost > state.energy) return { ok: false, reason: 'Not enough energy' };
+  const def = skillDef(state, i);
+  if (!def) return { ok: false, reason: 'No such skill' };
+  if (def.cost > state.res) return { ok: false, reason: `Not enough ${RESOURCE[state.resource].label.toLowerCase()}` };
   if (def.target === 'enemy') {
     const t = state.units.find((u) => u.id === targetId);
     const problem = targetProblem(state, getHero(state), def, t);
     if (problem) return { ok: false, reason: problem };
   }
+  if (def.target === 'self' && def.effects.some((e) => e.op === 'around') && !enemiesAround(state, getHero(state)).length) {
+    return { ok: false, reason: 'No enemy next to you' };
+  }
   return { ok: true };
 }
 
-/** Enemy ids this card could hit right now (ignoring energy). */
-export function validTargets(state, uid) {
-  const card = cardInHand(state, uid);
-  if (!card) return [];
-  const def = CARDS[card.id];
-  if (def.target !== 'enemy') return [];
+/** Enemy ids this skill could hit right now (ignoring cost). */
+export function validTargets(state, i) {
+  const def = skillDef(state, i);
+  if (!def || def.target !== 'enemy') return [];
   const hero = getHero(state);
   return livingEnemies(state).filter((e) => !targetProblem(state, hero, def, e)).map((e) => e.id);
 }
 
-/** Expected damage of a card on a target, for the confirm prompt. */
-export function previewAttack(state, uid, targetId) {
-  const card = cardInHand(state, uid);
+/** Expected damage of a skill on a target, for the confirm prompt. */
+export function previewAttack(state, i, targetId) {
+  const def = skillDef(state, i);
   const t = state.units.find((u) => u.id === targetId);
-  if (!card || !t) return null;
-  const def = CARDS[card.id];
+  if (!def || !t) return null;
   const hero = getHero(state);
   const dmgEff = def.effects.find((e) => e.op === 'damage');
   if (!dmgEff) return { total: 0, hits: 0, perHit: 0, unaware: !t.aware, covered: false, block: t.block };
-  const r = calcAttackDamage(state, hero, t, dmgEff.amount, { ignoresCover: def.type === 'hack' });
+  const dash = def.effects.some((e) => e.op === 'dash') ? dashSpot(state, hero, t, def.range) : null;
+  const r = calcAttackDamage(state, hero, t, dmgEff.amount, { ignoresCover: def.type === 'hack', fromPos: dash });
   const hits = dmgEff.hits || 1;
   return { total: r.amount * hits, hits, perHit: r.amount, unaware: r.unaware, covered: r.covered, block: t.block };
 }
 
-export function playCard(state, uid, targetId = null) {
-  const chk = canPlayCard(state, uid, targetId);
+export function useSkill(state, i, targetId = null) {
+  const chk = canUseSkill(state, i, targetId);
   if (!chk.ok) return { ok: false, reason: chk.reason, events: [] };
   const hero = getHero(state);
-  const card = removeFromHand(state.deck, uid);
-  const def = CARDS[card.id];
-  state.energy -= def.cost;
-  state.deck.discard.push(card);
-  state.stats.cardsPlayed++;
+  const def = skillDef(state, i);
+  state.res -= def.cost;
+  state.stats.skillsUsed++;
   const target = def.target === 'enemy' ? state.units.find((u) => u.id === targetId) : hero;
+  const events = [];
+  // A dash happens before the strike, so the swing starts from the landing square.
+  if (def.effects.some((e) => e.op === 'dash')) {
+    const spot = dashSpot(state, hero, target, def.range);
+    if (spot.path.length) {
+      hero.x = spot.x;
+      hero.y = spot.y;
+      events.push({ t: 'move', id: hero.id, path: spot.path });
+    }
+  }
   if (target !== hero) faceToward(hero, target);
-  const events = [{ t: 'card', cardId: card.id, sourceId: hero.id, targetId: target.id }];
+  if (target !== hero) events.push({ t: 'skill', type: def.type, range: def.range || 0, sourceId: hero.id, targetId: target.id });
   for (const eff of def.effects) {
     if (state.phase !== 'player') break;
     applyEffect(state, hero, target, def, eff, events);
@@ -161,35 +201,85 @@ export function playCard(state, uid, targetId = null) {
   if (state.phase === 'player') {
     if (def.noise === 'loud') makeNoise(state, hero, CONFIG.stealth.loudNoiseRadius, events);
     // Getting hit gives you away; hacks stay invisible to their victim.
-    if (target.team === 'enemy' && target.alive && def.type === 'attack') alertEnemy(state, target, events);
+    if (def.type === 'attack') {
+      const hit = target.team === 'enemy' ? [target] : [];
+      if (def.effects.some((e) => e.op === 'around')) hit.push(...enemiesAround(state, hero));
+      for (const u of hit) if (u.alive) alertEnemy(state, u, events);
+    }
+    // A dash can carry you into a vision cone.
+    if (state.phase === 'player') checkDetection(state, events);
   }
   state.version++;
   return { ok: true, events };
 }
 
+function hitOnce(state, hero, target, def, amount, events) {
+  const r = calcAttackDamage(state, hero, target, amount, { ignoresCover: def.type === 'hack' });
+  dealDamage(state, target, r.amount, events, { cause: r.unaware ? 'ambush' : null });
+}
+
+function immune(target, what, events) {
+  if (!target.def || !target.def.immune || !target.def.immune.includes(what)) return false;
+  events.push({ t: 'text', id: target.id, text: 'IMMUNE', color: '#8fa3c7' });
+  return true;
+}
+
+function addStatus(target, status, amount, events) {
+  if (!target.alive || amount <= 0 || immune(target, status, events)) return;
+  target.status[status] += amount;
+  events.push({ t: 'status', id: target.id, status, amount });
+  if (status === 'stun' && target.team === 'enemy') target.intent = { type: 'stunned' };
+}
+
 function applyEffect(state, hero, target, def, eff, events) {
   switch (eff.op) {
+    case 'dash':
+      return; // handled before the strike
     case 'damage': {
       const hits = eff.hits || 1;
-      for (let i = 0; i < hits && target.alive; i++) {
-        const r = calcAttackDamage(state, hero, target, eff.amount, { ignoresCover: def.type === 'hack' });
-        dealDamage(state, target, r.amount, events, { cause: r.unaware ? 'ambush' : null });
+      for (let i = 0; i < hits && target.alive; i++) hitOnce(state, hero, target, def, eff.amount, events);
+      return;
+    }
+    case 'splash': {
+      // Everyone standing next to the target also gets hit.
+      for (const u of enemiesAround(state, target)) {
+        if (u === target) continue;
+        if (eff.amount > 0) hitOnce(state, hero, u, def, eff.amount, events);
+        if (eff.status) addStatus(u, eff.status, eff.statusAmount || 1, events);
       }
       return;
     }
-    case 'block': {
-      const bonus = eff.coverBonus && adjacentToCover(state.grid, hero) ? eff.coverBonus : 0;
-      hero.block += eff.amount + bonus;
-      events.push({ t: 'block', id: hero.id, amount: eff.amount + bonus });
+    case 'around': {
+      for (const u of enemiesAround(state, hero)) {
+        if (state.phase !== 'player') return;
+        faceToward(hero, u);
+        events.push({ t: 'skill', type: def.type, range: 1, sourceId: hero.id, targetId: u.id });
+        for (const sub of eff.effects) applyEffect(state, hero, u, def, sub, events);
+      }
       return;
     }
-    case 'status': {
-      if (!target.alive) return;
-      target.status[eff.status] += eff.amount;
-      events.push({ t: 'status', id: target.id, status: eff.status, amount: eff.amount });
-      if (eff.status === 'stun' && target.team === 'enemy') target.intent = { type: 'stunned' };
+    case 'push': {
+      if (!target.alive || target.team !== 'enemy' || immune(target, 'push', events)) return;
+      const dx = Math.sign(target.x - hero.x), dy = Math.sign(target.y - hero.y);
+      const nx = target.x + dx, ny = target.y + dy;
+      if (isWalkable(state.grid, nx, ny, !!target.def.flying) && !unitAt(state, nx, ny)) {
+        target.x = nx;
+        target.y = ny;
+        events.push({ t: 'move', id: target.id, path: [{ x: nx, y: ny }], push: true });
+      } else {
+        // Nowhere to fly: it slams into whatever is behind it.
+        events.push({ t: 'text', id: target.id, text: 'SLAMMED', color: '#ff9a2b' });
+        dealDamage(state, target, 4, events);
+      }
       return;
     }
+    case 'block':
+      hero.block += eff.amount;
+      events.push({ t: 'block', id: hero.id, amount: eff.amount });
+      return;
+    case 'status':
+      addStatus(target, eff.status, eff.amount, events);
+      return;
     case 'move':
       hero.moveLeft += eff.amount;
       events.push({ t: 'text', id: hero.id, text: `+${eff.amount} MOVE`, color: '#29f0ff' });
@@ -198,7 +288,7 @@ function applyEffect(state, hero, target, def, eff, events) {
       vanish(state, events);
       return;
     default:
-      throw new Error(`Unknown card effect: ${eff.op}`);
+      throw new Error(`Unknown skill effect: ${eff.op}`);
   }
 }
 
@@ -207,7 +297,6 @@ function applyEffect(state, hero, target, def, eff, events) {
 export function endTurn(state) {
   const events = [];
   if (state.phase !== 'player') return events;
-  discardHand(state.deck);
   for (const u of state.units) if (u.team === 'player') u.moveLeft = 0;
   state.phase = 'enemy';
   events.push({ t: 'phase', phase: 'enemy' });

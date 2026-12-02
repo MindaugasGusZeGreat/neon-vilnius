@@ -11,7 +11,7 @@
 
 ## The game in one paragraph
 
-A grim, single-player cyberpunk tactics game set in a future **Vilnius**. It combines turn-based **card combat** (like *Slay the Spire*: build a deck, spend energy on cards) with **grid tactics** (like *Into the Breach*: positioning, cover, visible enemy intents). You start with a default cyber-skeleton and turn it into a melee, gun or hacker build (or a hybrid) through implants. You run missions from your hub, get stronger, and climb five guardian towers to unlock the central tower and kill the BIG BAD.
+A grim, single-player cyberpunk tactics game set in a future **Vilnius**. It is turn-based **grid tactics** (like *Into the Breach*: positioning, cover, visible enemy intents) where your attacks come from your **equipment**: each piece of gear gives a set of skills paid for with its own resource. *(Owner decision 2026-12-02: cards were dropped in favour of gear skills.)* You start with a default cyber-skeleton and turn it into a melee, gun or hacker build (or a hybrid) through implants. You run missions from your hub, get stronger, and climb five guardian towers to unlock the central tower and kill the BIG BAD.
 **One-time purchase if ever released. No microtransactions, no pay-to-win, ever.** Don't add shops for real money, energy timers or ads.
 
 ## Technical rules
@@ -19,7 +19,7 @@ A grim, single-player cyberpunk tactics game set in a future **Vilnius**. It com
 - **Platform:** a web game that runs in a mobile browser in **portrait mode**, controlled by touch. It must also work with a mouse on desktop.
 - **Stack:** plain HTML + JavaScript (ES modules) + HTML5 Canvas. **No build step, no npm, no frameworks.** Opening `index.html` through any static host must just work. (Later the game will be wrapped as an Android app or moved to Godot, so keep game logic separate from rendering.)
 - **Hosting:** publish every playable version with **GitHub Pages** so the owner can open it on their phone from a link. Set this up yourself in milestone 1 and walk them through any step only they can do (for example signing in to GitHub), in simple numbered steps.
-- **Data-driven content:** cards, enemies, implants, weapons, talents and missions go in separate data files (`/data/*.js` or `.json`), not hard-coded in logic. Adding a new card should mean adding one entry.
+- **Data-driven content:** gear and its skills, enemies, implants, weapons, talents and missions go in separate data files (`/data/*.js` or `.json`), not hard-coded in logic. Adding a new weapon or skill should mean adding one entry.
 - **Swappable art:** every image is loaded through one asset manifest (`/data/assets.js`) that maps names to file paths. For now, use **placeholders**: coloured shapes, simple pixel icons drawn in code, or tiny generated PNGs. Real art will be dropped in later by replacing files. Use nearest-neighbour scaling (crisp pixels).
 - **Saving:** save progress in `localStorage`, with versioned save data.
 - **Code quality:** small, clearly named files with comments explaining *why*. A `README.md` that explains the folder structure in plain English.
@@ -34,7 +34,7 @@ A grim, single-player cyberpunk tactics game set in a future **Vilnius**. It com
 
 ## Core loop
 
-Hub (heal, repair, upgrade, build deck) → City map (pick a mission or tower) → Mission (fight, loot, XP) → **Survived?**
+Hub (heal, repair, upgrade, equip gear from the inventory) → City map (pick a mission or tower) → Mission (fight, loot, XP) → **Survived?**
 - **Yes:** bank the loot, keep XP and gear, return to the hub.
 - **No:** a private trauma company extracts you. You wake at the hub fully healed and keep your XP, but you **lose the unbanked loot** from that mission and your **equipped gear is damaged** (reduced stats until repaired). If you can't afford every repair, you choose what to fix first and run easier missions for materials.
 
@@ -42,19 +42,27 @@ Hub (heal, repair, upgrade, build deck) → City map (pick a mission or tower) �
 
 - Square grid. The camera follows the player on large maps, with pinch or buttons to zoom.
 - **One player character** for now (a squad may come later, so don't hard-code "one unit" deep in the logic).
-- **Movement:** free each turn, **8 squares** by default (upgrades can raise it). Tap a square to see the path, then tap again to confirm.
-- **Energy:** 3 per turn. **Hand:** draw 5 cards per turn from your deck, and discard the rest at the end of the turn.
-- Every card has an **energy cost** and a **range** (melee 1 square; guns about 4–15 by type; hacks have their own range). Show valid targets when a card is selected.
+- **Movement:** free each turn, **4 squares**, straight steps only (owner decision; was 8). Upgrades can raise it. Tap a square to see the path, then tap again or press CONFIRM.
+- **Skills come from gear.** Each piece of gear gives 4 skills (a basic attack plus abilities). Each gear type spends its own resource:
+  - **Melee arms** (fists, blades…): **energy**, refills fully every turn (3 for now).
+  - **Guns** (shotgun, machine gun, sniper…): **ammo**, a fresh magazine every turn. Special rounds (explosive, shock) instead of a reload skill.
+  - **Hacking chip** (head): **RAM**, a pool of about 8 that regains 3 per turn.
+- Use as many skills per turn as the resource allows. Each skill has a cost and a **range**. Show valid targets when a skill is selected.
+- For now the player picks one style before a fight. Later, the hub's inventory and equipment decide which gear (and so which skills) you carry.
 - **Line of sight:** walls block it. **Cover:** standing next to cover reduces ranged damage taken from that side.
 - **Enemy intents:** every enemy shows an icon for its next action (attack with damage number and target squares, hide, heal, buff, call reinforcements). The player always sees the threat before acting.
 - **Stealth:** each enemy has a **vision cone** drawn on the grid. An enemy that hasn't seen you is **unaware**, and attacks on unaware enemies deal **+50%** damage. Noisy actions (shotguns, explosions) alert enemies within a radius; quiet ones (blades, hacks, silenced shots) don't.
 - **Enemies:** at most 10 active at once. More may arrive in waves.
+- **Enemy tiers** (also used for loot rarity later): each enemy rolls **basic 70% / epic 25% / legendary 5%**.
+  - Basic: fast, low damage, low HP.
+  - Epic: slower, hits hard, tough but beatable.
+  - Legendary: very slow, huge damage and HP, telegraphed area attacks on the ground that you must step out of. Hit and run.
 - **Status effects:** burn (damage per turn), freeze (skip a turn or lose movement), poison (stacking damage), stun, armour/block.
-- **Card types:** Attack, Defence, Hack, Movement, Utility.
+- **Skill types:** Attack, Defence, Hack, Movement, Utility.
 
 ## Character build (no classes)
 
-Everyone starts with the same **default cyber-skeleton** with a fixed number of implant slots. Implants and weapons push you towards three directions and add their cards to the pool you can put in your deck:
+Everyone starts with the same **default cyber-skeleton** with a fixed number of implant slots. Implants and weapons push you towards three directions, and the skills you can use in combat come from what you have equipped:
 
 | Direction | Play styles | Example gear |
 | --- | --- | --- |
@@ -64,7 +72,7 @@ Everyone starts with the same **default cyber-skeleton** with a fixed number of 
 
 - Hybrids are allowed and encouraged. Heavy investment in one direction unlocks its strongest implants.
 - **Respec:** swap implants at the hub for materials; full reset at a high cost.
-- **Deck** is built at the hub and **fixed during a mission**.
+- **Equipment** is chosen at the hub (inventory) and **fixed during a mission**.
 - **Talent trees:** one per direction, bought with points from levelling up. They give % bonuses and triggered effects.
 - **Use original names.** Don't use Cyberpunk 2077 names or trademarks (no "Mantis Blades", "Night City", "Arasaka", etc.).
 
@@ -73,7 +81,7 @@ Everyone starts with the same **default cyber-skeleton** with a fixed number of 
 | Resource | Comes from | Spent on |
 | --- | --- | --- |
 | XP | kills, objectives, bosses | levels, which give talent points |
-| Eddies (cash) | missions, selling loot | weapons, cards, healing, repairs |
+| Eddies (cash) | missions, selling loot | weapons, implants, healing, repairs |
 | Materials (scrap, circuits, rare chips) | loot, side missions | upgrades and repairs |
 | Gear and implants | loot, bosses, shops | equipping your build |
 
@@ -92,11 +100,11 @@ Everyone starts with the same **default cyber-skeleton** with a fixed number of 
 1. **Combat prototype** (start here)
    - One handcrafted map of about 12×16 squares (portrait), with walls and cover.
    - The player plus 3 enemy types (for example a melee thug, a gunner and a drone), each with visible intents and vision cones.
-   - About 12 starter cards covering all three directions, so the owner can feel each style.
+   - About 12 starter cards covering all three directions, so the owner can feel each style. *(Done, then replaced by gear skills after feedback.)*
    - Energy, hand, draw/discard piles, end turn, enemy turn, win and lose screens.
    - Placeholder art, deployed to GitHub Pages, playable on a phone.
 2. **Mission prototype:** a 50×50 map with rooms and corridors, a following camera, enemy waves, loot drops and an extraction point.
-3. **Hub and build loop:** hub screen, deck builder, implant slots, the first talent tree, gear damage and repairs, saving.
+3. **Hub and build loop:** hub screen, inventory and equipment (gear decides your skills), implant slots, the first talent tree, gear damage and repairs, saving.
 4. **First tower (vertical slice):** city map, 2–3 side missions, one guardian tower with a mid-boss and a boss, short story text, and a first pass of real art.
 5. **Content:** all three directions complete, four more towers, the central tower and the BIG BAD.
 6. **Android app:** package the game so it installs on the owner's phone.
@@ -104,7 +112,7 @@ Everyone starts with the same **default cyber-skeleton** with a fixed number of 
 
 ## Open questions (ask the owner when they become relevant, not before)
 
-- Is 8 squares of movement too much indoors?
+- ~~Is 8 squares of movement too much indoors?~~ Answered: 4 squares.
 - Do waves arrive on a timer or from triggers (alarms, doors)?
 - How many implant slots does the skeleton have?
 - Is all unbanked loot lost on failure, or only part? Are there mid-mission extraction points?

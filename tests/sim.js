@@ -1,16 +1,24 @@
 // Headless combat test: bots play many fights using only the rules (no drawing).
 // Checks that nothing crashes, rules stay consistent, fights can be won and lost.
 // Open tests/sim.html through the local server to run it.
-import { CARDS } from '../data/cards.js';
-import { LOADOUTS } from '../data/decks.js';
+import { GEAR, STYLES } from '../data/gear.js';
+import { ENEMIES } from '../data/enemies.js';
 import {
-  createCombat, playerMove, playCard, endTurn, validTargets, heroReach, previewAttack, canPlayCard,
+  createCombat, playerMove, useSkill, endTurn, validTargets, heroReach, previewAttack,
+  canUseSkill, skillDef, enemiesAround,
 } from '../src/core/combat.js';
 import { dangerMap } from '../src/core/enemyAI.js';
 import { getHero, livingEnemies } from '../src/core/units.js';
-import { gridDist, hasLOS, isWalkable, key } from '../src/core/grid.js';
+import { gridDist, hasLOS, isWalkable, key, distanceField } from '../src/core/grid.js';
+
+/** Walking distance from each square to the nearest enemy (walls respected). */
+function walkDist(state, enemies) {
+  const fields = enemies.map((e) => distanceField(state.grid, e, false));
+  return (k) => Math.min(...fields.map((f) => f[k]));
+}
 
 const TURN_CAP = 60;
+const FIGHTS = 60;
 const problems = [];
 
 function check(state, where) {
@@ -24,41 +32,52 @@ function check(state, where) {
     if (!isWalkable(state.grid, u.x, u.y, !!(u.def && u.def.flying))) problems.push(`${where}: ${u.name} on bad tile ${u.x},${u.y}`);
     if (u.hp < 0 || u.hp > u.maxHp) problems.push(`${where}: ${u.name} hp ${u.hp}`);
   }
-  if (state.energy < 0) problems.push(`${where}: negative energy`);
+  if (state.res < 0 || state.res > state.resMax) problems.push(`${where}: resource ${state.res}/${state.resMax}`);
   if (livingEnemies(state).length > 10) problems.push(`${where}: more than 10 enemies`);
-  const total = state.deck.draw.length + state.deck.hand.length + state.deck.discard.length;
-  if (total !== LOADOUTS[state.loadoutId].cards.length) problems.push(`${where}: deck size changed to ${total}`);
-  if (state.phase === 'player' && state.deck.hand.length > 5) problems.push(`${where}: hand too big`);
+  for (const k of Object.keys(ENEMIES)) {
+    const max = ENEMIES[k].maxPerFight;
+    if (max && state.units.filter((u) => u.kind === k).length > max + 0) problems.push(`${where}: too many ${k}`);
+  }
   if (hero.alive && hero.hp <= 0) problems.push(`${where}: hero alive at 0 hp`);
 }
 
-/** A reasonable player: get into attack position, avoid red squares, spend energy. */
+const skillsOf = (state) => GEAR[state.gearId].skills.map((d, i) => ({ d, i }));
+
+/** A reasonable player: get into attack position, avoid danger, spend the resource well. */
 function smartTurn(state) {
   let moved = false;
-  for (let guard = 0; guard < 30 && state.phase === 'player'; guard++) {
+  for (let guard = 0; guard < 40 && state.phase === 'player'; guard++) {
     const hero = getHero(state);
     let best = null;
-    for (const c of state.deck.hand) {
-      const def = CARDS[c.id];
-      if (def.cost > state.energy || def.target !== 'enemy') continue;
-      for (const id of validTargets(state, c.uid)) {
-        const p = previewAttack(state, c.uid, id);
-        const val = ((p && p.total) || 5) / (def.cost + 0.5);
-        if (!best || val > best.val) best = { uid: c.uid, id, val };
+    for (const { d, i } of skillsOf(state)) {
+      if (d.cost > state.res) continue;
+      if (d.target === 'enemy') {
+        for (const id of validTargets(state, i)) {
+          const p = previewAttack(state, i, id);
+          const val = ((p && p.total) || 6) / d.cost;
+          if (!best || val > best.val) best = { i, id, val };
+        }
+      } else if (d.effects.some((e) => e.op === 'around')) {
+        const n = enemiesAround(state, hero).length;
+        if (n && canUseSkill(state, i).ok) {
+          const val = (n * 10) / d.cost;
+          if (!best || val > best.val) best = { i, id: null, val };
+        }
       }
     }
-    if (best) { playCard(state, best.uid, best.id); check(state, 'play'); continue; }
+    if (best) { useSkill(state, best.i, best.id); check(state, 'skill'); continue; }
 
     if (!moved && hero.moveLeft > 0) {
       moved = true;
       const reach = heroReach(state);
       const danger = dangerMap(state);
       const enemies = livingEnemies(state);
-      const attackCards = state.deck.hand.map((c) => CARDS[c.id]).filter((d) => d.target === 'enemy' && d.cost <= state.energy);
+      const wd = walkDist(state, enemies);
+      const attacks = skillsOf(state).filter(({ d }) => d.target === 'enemy' && d.cost <= state.res).map(({ d }) => d);
       let pick = null;
       for (const [k, n] of reach) {
-        const canHit = attackCards.some((d) => enemies.some((e) => gridDist(n, e) <= d.range && (!d.los || hasLOS(state.grid, n, e))));
-        const near = Math.min(...enemies.map((e) => gridDist(n, e)));
+        const canHit = attacks.some((d) => enemies.some((e) => gridDist(n, e) <= d.range && (!d.los || hasLOS(state.grid, n, e))));
+        const near = wd(k);
         const score = (canHit ? 30 : 0) - danger[k] * 1.5 - near * 0.5;
         if (!pick || score > pick.score) pick = { n, score };
       }
@@ -66,20 +85,22 @@ function smartTurn(state) {
       continue;
     }
 
-    const self = state.deck.hand.find((c) => CARDS[c.id].target === 'self' && canPlayCard(state, c.uid).ok);
-    if (self) { playCard(state, self.uid); check(state, 'self'); continue; }
+    // Leftover resource: defensive self skills (block, camo).
+    const self = skillsOf(state).find(({ d, i }) => d.target === 'self' && !d.effects.some((e) => e.op === 'around') && canUseSkill(state, i).ok);
+    if (self) { useSkill(state, self.i); check(state, 'self'); continue; }
     break;
   }
   if (state.phase === 'player') { endTurn(state); check(state, 'endTurn'); }
 }
 
-/** A careless player: walks up to the nearest enemy, plays nothing. Should lose. */
+/** A careless player: walks up to the nearest enemy, uses nothing. Should lose. */
 function recklessTurn(state) {
   const hero = getHero(state);
   const enemies = livingEnemies(state);
   let pick = null;
-  for (const n of heroReach(state).values()) {
-    const near = Math.min(...enemies.map((e) => gridDist(n, e)));
+  const wd = walkDist(state, enemies);
+  for (const [k, n] of heroReach(state)) {
+    const near = wd(k);
     if (!pick || near < pick.near) pick = { n, near };
   }
   if (pick && (pick.n.x !== hero.x || pick.n.y !== hero.y)) playerMove(state, pick.n.x, pick.n.y);
@@ -87,34 +108,57 @@ function recklessTurn(state) {
   check(state, 'reckless');
 }
 
-function runFight(loadoutId, seed, turnFn) {
-  const state = createCombat({ loadoutId, seed });
+function runFight(opts, turnFn) {
+  const state = createCombat(opts);
   check(state, 'start');
-  while ((state.phase === 'player') && state.turn <= TURN_CAP) turnFn(state);
-  return { result: state.phase === 'player' ? 'timeout' : state.phase, turns: state.turn, hp: getHero(state).hp, stats: state.stats };
+  const tiers = state.units.filter((u) => u.team === 'enemy').map((u) => u.tier);
+  while (state.phase === 'player' && state.turn <= TURN_CAP) turnFn(state);
+  return { result: state.phase === 'player' ? 'timeout' : state.phase, turns: state.turn, hp: getHero(state).hp, tiers };
+}
+
+function row(label, r, n) {
+  return `${label.padEnd(12)} won ${String(r.won).padStart(2)}/${n}  lost ${String(r.lost).padStart(2)}  timeout ${r.timeout}  avg turns ${(r.turns / n).toFixed(1)}  HP left when won ${r.won ? (r.hpLeft / r.won).toFixed(1) : '-'}`;
 }
 
 const out = [];
 const summary = {};
 const t0 = performance.now();
 try {
-  for (const loadoutId of Object.keys(LOADOUTS)) {
+  const tierCount = { basic: 0, epic: 0, legendary: 0 };
+  for (const { id } of STYLES) {
+    const r = { won: 0, lost: 0, timeout: 0, turns: 0, hpLeft: 0, legWon: 0, legFights: 0 };
+    for (let seed = 1; seed <= FIGHTS; seed++) {
+      const f = runFight({ gearId: id, seed: seed * 7919 }, smartTurn);
+      r[f.result]++;
+      r.turns += f.turns;
+      if (f.result === 'won') r.hpLeft += f.hp;
+      for (const t of f.tiers) tierCount[t]++;
+      if (f.tiers.includes('legendary')) { r.legFights++; if (f.result === 'won') r.legWon++; }
+    }
+    summary[id] = r;
+    out.push(row(id, r, FIGHTS) + `  (with legendary: won ${r.legWon}/${r.legFights})`);
+  }
+  const tot = tierCount.basic + tierCount.epic + tierCount.legendary;
+  out.push(`enemy tiers rolled: basic ${(100 * tierCount.basic / tot).toFixed(0)}%  epic ${(100 * tierCount.epic / tot).toFixed(0)}%  legendary ${(100 * tierCount.legendary / tot).toFixed(1)}%`);
+
+  // Forced Juggernaut fight: every style against one legendary plus basics.
+  out.push('--- forced: Juggernaut in slot 1, other slots random ---');
+  const force = ['juggernaut']; // other slots roll normally
+  for (const { id } of STYLES) {
     const r = { won: 0, lost: 0, timeout: 0, turns: 0, hpLeft: 0 };
-    for (let seed = 1; seed <= 60; seed++) {
-      const f = runFight(loadoutId, seed * 7919, smartTurn);
+    for (let seed = 1; seed <= 30; seed++) {
+      const f = runFight({ gearId: id, seed: seed * 104729, forceKinds: force }, smartTurn);
       r[f.result]++;
       r.turns += f.turns;
       if (f.result === 'won') r.hpLeft += f.hp;
     }
-    r.avgTurns = +(r.turns / 60).toFixed(1);
-    r.avgHpWhenWon = r.won ? +(r.hpLeft / r.won).toFixed(1) : 0;
-    summary[loadoutId] = r;
-    out.push(`${loadoutId.padEnd(11)} won ${r.won}/60  lost ${r.lost}  timeout ${r.timeout}  avg turns ${r.avgTurns}  avg HP left when won ${r.avgHpWhenWon}`);
+    out.push(row(id, r, 30));
   }
+
   const reckless = { won: 0, lost: 0, timeout: 0 };
-  for (let seed = 1; seed <= 20; seed++) reckless[runFight('mixed', seed, recklessTurn).result]++;
+  for (let seed = 1; seed <= 20; seed++) reckless[runFight({ gearId: 'fists', seed }, recklessTurn).result]++;
   summary.reckless = reckless;
-  out.push(`reckless bot (charges in, plays no cards): won ${reckless.won} lost ${reckless.lost} timeout ${reckless.timeout}`);
+  out.push(`reckless bot (charges in, uses nothing): won ${reckless.won} lost ${reckless.lost} timeout ${reckless.timeout}`);
 } catch (err) {
   problems.push(`CRASH: ${err.stack || err}`);
 }

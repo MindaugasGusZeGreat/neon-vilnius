@@ -14,8 +14,7 @@ export const CONFIG = {
   player: {
     maxHp: 40,
     move: 4,      // squares per turn (owner feedback: 8 was too much)
-    energy: 3,    // energy per turn
-    handSize: 5,  // cards drawn per turn
+    // Skills and their resources (energy / ammo / RAM) live with the gear in data/gear.js.
   },
 
   stealth: {
@@ -23,7 +22,7 @@ export const CONFIG = {
     visionRange: 5,         // how far an unaware enemy sees along its cone (squares)
     visionHalfAngle: 50,    // degrees either side of where it faces (100° cone)
     shoutRadius: 4,         // an enemy that spots you alerts unaware allies this close
-    loudNoiseRadius: 7,     // loud cards alert every enemy this close to you
+    loudNoiseRadius: 7,     // loud skills alert every enemy this close to you
     alertGraceTurn: false,  // true = an enemy alerted on your turn only closes in on its next turn
                             // false = it acts straight away (usually attacks) - feedback round 2
   },
@@ -38,6 +37,9 @@ export const CONFIG = {
 
   enemies: {
     maxActive: 10,          // hard cap on living enemies, reinforcements included
+    // Chance of each tier when a map slot (or a reinforcement) rolls an enemy.
+    // Loot will use the same odds later.
+    tierOdds: { basic: 0.70, epic: 0.25, legendary: 0.05 },
   },
 
   // Animation timings in milliseconds at NORMAL speed (purely visual).

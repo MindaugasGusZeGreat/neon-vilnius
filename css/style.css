@@ -115,7 +115,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   --c: #8fa3c7;
   position: relative;
   flex: 1 1 0;
-  max-width: 98px;
+  max-width: 112px;
   min-width: 0;
   height: 110px;
   padding: 5px 4px 3px;
@@ -142,10 +142,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .card .meta { font-size: 9px; color: var(--dim); margin-top: auto; }
 .card.selected { transform: translateY(-10px); box-shadow: 0 0 12px var(--c), inset 0 0 10px rgba(0, 0, 0, 0.5); }
 .card.unplayable { opacity: 0.45; }
-.dir-chrome { --c: #ff2bd6; }
-.dir-ballistics { --c: #ff9a2b; }
-.dir-netrunner { --c: #9b5cff; }
-.dir-neutral { --c: #8fa3c7; }
+.dir-arms { --c: #ff2bd6; }
+.dir-gun { --c: #ff9a2b; }
+.dir-head { --c: #9b5cff; }
+/* Resource chip takes the colour of the gear type. */
+.chip.res-energy { color: #ffe14d; border-color: #8a7a1f; }
+.chip.res-ammo { color: #ff9a2b; border-color: #8a5317; }
+.chip.res-ram { color: #9b5cff; border-color: #4b2a8f; }
+.card .name { font-size: 11px; }
+.card .desc { font-size: 10.5px; }
 
 /* ---- controls */
 #controls { display: flex; gap: 6px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); }
@@ -194,3 +199,8 @@ h1.title {
 button.wide { display: block; width: 100%; margin-top: 8px; }
 ul.help { list-style: none; }
 ul.help li { margin: 7px 0; line-height: 1.45; padding-left: 10px; border-left: 2px solid var(--purple); }
+
+/* Style picker buttons take their gear colour (after .loadout so it wins). */
+.loadout.dir-arms { --c: #ff2bd6; }
+.loadout.dir-gun { --c: #ff9a2b; }
+.loadout.dir-head { --c: #9b5cff; }

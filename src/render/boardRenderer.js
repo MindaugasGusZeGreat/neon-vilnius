@@ -9,7 +9,7 @@
 // Coordinates: "grid" = squares (x, y). "world" = art pixels after the
 // isometric projection. "screen" = CSS pixels on the canvas (camera applied).
 import { CONFIG } from '../../data/config.js';
-import { CARDS } from '../../data/cards.js';
+import { TIER_INFO } from '../../data/enemies.js';
 import { tileAt } from '../core/grid.js';
 import { coneTiles } from '../core/stealth.js';
 
@@ -347,21 +347,28 @@ export class BoardRenderer {
       case 'move': {
         if (!d) return;
         for (const p of ev.path) {
+          // Knocked-back units slide without turning around.
           const fx = Math.sign(p.x - Math.round(d.x)), fy = Math.sign(p.y - Math.round(d.y));
-          if (fx || fy) d.facing = { x: fx, y: fy };
-          await this.tween(d, p, A.stepMs);
+          if ((fx || fy) && !ev.push) d.facing = { x: fx, y: fy };
+          await this.tween(d, p, ev.push ? A.stepMs * 0.6 : A.stepMs);
           this.follow(d);
         }
         return;
       }
-      case 'card': {
-        const def = CARDS[ev.cardId];
+      case 'skill': {
         if (ev.targetId === ev.sourceId) return;
-        const kind = def.type === 'hack' ? 'hack' : def.range > 1 ? 'shot' : 'melee';
+        const kind = ev.type === 'hack' ? 'hack' : ev.range > 1 ? 'shot' : 'melee';
         this.lineEffect(ev.sourceId, ev.targetId, kind, now);
         await this.wait(A.attackMs);
         return;
       }
+      case 'slam':
+        // The legendary pounds the marked squares: a flash on each, then the shockwave.
+        if (d) d.hitT = 0;
+        this.effects.push({ type: 'slam', tiles: ev.tiles, t0: now, dur: 900 / this.speed });
+        this.float(d, 'GROUND SLAM', '#ffb02b', true);
+        await this.wait(A.attackMs);
+        return;
       case 'attack':
         this.lineEffect(ev.id, ev.targetId, ev.kind, now);
         if (ev.covered) this.float(this.disp.get(ev.targetId), 'COVER', '#8fa3c7');
@@ -502,12 +509,23 @@ export class BoardRenderer {
     const im = this.img[u.sprite];
     const flying = u.def && u.def.flying;
     const bob = flying ? Math.round(Math.sin(t / 260 + d.id)) - 6 : 0;
+    const size = Math.round(UNIT * ((u.def && u.def.scale) || 1));
     // Shadow on the floor.
     ctx.globalAlpha = d.alpha;
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
-    ctx.ellipse(c.x, c.y + 1, 8, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(c.x, c.y + 1, 8 * size / UNIT, 3.5 * size / UNIT, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (u.team === 'enemy' && u.tier) {
+      // Tier ring: grey basic, purple epic, pulsing gold legendary.
+      const col = TIER_INFO[u.tier].color;
+      const a = u.tier === 'legendary' ? 0.6 + 0.4 * Math.sin(t / 220) : u.tier === 'epic' ? 0.9 : 0.45;
+      ctx.strokeStyle = rgba(col, a);
+      ctx.lineWidth = u.tier === 'basic' ? 0.75 : 1.5;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + 1, 10 * size / UNIT, 4.5 * size / UNIT, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     if (u.team === 'player') {
       // Cyan ring so you can always find yourself among the buildings.
       ctx.strokeStyle = 'rgba(41,240,255,0.8)';
@@ -525,21 +543,21 @@ export class BoardRenderer {
     }
     // Screen-left/right in isometric is (x - y), so that decides the mirroring.
     const flip = d.facing && d.facing.x - d.facing.y < 0;
-    const x0 = Math.round(c.x - UNIT / 2), y0 = Math.round(c.y - UNIT + 2 + bob);
+    const x0 = Math.round(c.x - size / 2), y0 = Math.round(c.y - size + 2 + bob);
     if (!im) { ctx.fillStyle = '#f0f'; ctx.fillRect(x0 + 6, y0 + 6, 12, 12); }
     else if (flip) {
       ctx.save();
-      ctx.translate(x0 + UNIT, y0);
+      ctx.translate(x0 + size, y0);
       ctx.scale(-1, 1);
-      ctx.drawImage(im, 0, 0, UNIT, UNIT);
+      ctx.drawImage(im, 0, 0, size, size);
       ctx.restore();
-    } else ctx.drawImage(im, x0, y0, UNIT, UNIT);
+    } else ctx.drawImage(im, x0, y0, size, size);
     // Brief red flash when hit.
     if (d.hitT && t - d.hitT < 180) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.5;
       ctx.fillStyle = '#ff3355';
-      ctx.fillRect(x0 + 4, y0 + 2, UNIT - 8, UNIT - 4);
+      ctx.fillRect(x0 + 4, y0 + 2, size - 8, size - 4);
       ctx.globalCompositeOperation = 'source-over';
     }
     ctx.globalAlpha = 1;
@@ -627,6 +645,7 @@ export class BoardRenderer {
         ctx.stroke();
       }
       // Selection rings on the floor.
+      // (Slam areas are drawn below, outside this block, so they stay visible.)
       for (const d of this.disp.values()) {
         if (ov.targets && ov.targets.includes(d.id)) {
           const pending = d.id === ov.pendingTarget;
@@ -642,6 +661,19 @@ export class BoardRenderer {
           this.diamond(ctx, Math.round(d.x), Math.round(d.y), 1);
           ctx.stroke();
         }
+      }
+    }
+
+    // Legendary ground-slam areas: red, pulsing, with a crack pattern.
+    // Hidden while animating: the rules have already planned the next slam by then.
+    for (const u of this.busy ? [] : this.state.units) {
+      if (!u.alive || u.team !== 'enemy' || !u.intent || u.intent.type !== 'slam') continue;
+      for (const tl of u.intent.tiles) {
+        this.fillTile(tl.x, tl.y, rgba('#ff3355', 0.35 + 0.2 * pulse));
+        ctx.strokeStyle = rgba('#ffb02b', 0.8);
+        ctx.lineWidth = 1;
+        this.diamond(ctx, tl.x, tl.y, 1.5);
+        ctx.stroke();
       }
     }
 
@@ -709,6 +741,17 @@ export class BoardRenderer {
         ctx.stroke();
         ctx.fillStyle = e.color;
         ctx.fillRect(b.x - 4, b.y - 16, 8, 8);
+      } else if (e.type === 'slam') {
+        for (const tl of e.tiles) {
+          this.fillTile(tl.x, tl.y, rgba('#ffb02b', 0.7 * (1 - k)));
+        }
+        const mid = e.tiles[Math.floor(e.tiles.length / 2)];
+        const c = this.centre(mid.x, mid.y);
+        ctx.strokeStyle = '#ffb02b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, TW * (0.5 + 1.5 * k), TH * (0.5 + 1.5 * k), 0, 0, Math.PI * 2);
+        ctx.stroke();
       } else if (e.type === 'ring') {
         const c = this.centre(e.x, e.y);
         ctx.strokeStyle = '#ff9a2b';
@@ -727,7 +770,7 @@ export class BoardRenderer {
       const u = this.unit(d.id);
       if (!u || d.alpha < 1) continue;
       const c = this.centre(d.x, d.y);
-      const head = this.toScreen(c.x, c.y - UNIT - 1);
+      const head = this.toScreen(c.x, c.y - Math.round(UNIT * ((u.def && u.def.scale) || 1)) - 1);
       // HP bar over the head.
       const bw = 26, ratio = clamp(d.hp / d.maxHp, 0, 1);
       ctx.fillStyle = '#05060c';
@@ -861,6 +904,7 @@ export class BoardRenderer {
       patrol: ['icon_patrol', '', '#ffe14d'],
       react: ['icon_alert', '', '#ffe14d'],
       stunned: ['icon_stun', '', '#ffe14d'],
+      slam: ['icon_slam', String(it.damage), '#ffb02b'],
     };
     const [ic, text, color] = map[it.type] || ['icon_alert', '?', '#fff'];
     ctx.font = `bold 11px ${FONT}`;

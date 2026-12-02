@@ -41,12 +41,37 @@ export function addPlayerUnit(state, x, y) {
   return u;
 }
 
+/**
+ * Rolls a random enemy: first the tier (basic 70% / epic 25% / legendary 5%,
+ * see config.js), then a kind from that tier. Kinds with maxPerFight already
+ * in the fight are skipped; if a tier has nothing left, it drops a tier.
+ */
+export function rollEnemyKind(state, { maxTier = 'legendary' } = {}) {
+  const order = ['basic', 'epic', 'legendary'];
+  const odds = CONFIG.enemies.tierOdds;
+  let r = state.rng();
+  let tier = 'basic';
+  if (r < odds.legendary) tier = 'legendary';
+  else if (r < odds.legendary + odds.epic) tier = 'epic';
+  let ti = Math.min(order.indexOf(tier), order.indexOf(maxTier));
+  for (; ti >= 0; ti--) {
+    const pool = Object.keys(ENEMIES).filter((k) => {
+      const d = ENEMIES[k];
+      if (d.tier !== order[ti]) return false;
+      const have = state.units.filter((u) => u.kind === k).length;
+      return !d.maxPerFight || have < d.maxPerFight;
+    });
+    if (pool.length) return pool[Math.floor(state.rng() * pool.length)];
+  }
+  return 'punk';
+}
+
 export function spawnEnemy(state, kind, x, y, opts = {}) {
   const def = ENEMIES[kind];
   if (!def) throw new Error(`Unknown enemy kind: ${kind}`);
   const scan = opts.scan && opts.scan.length ? opts.scan : ['S'];
   const u = {
-    id: state.nextUnitId++, team: 'enemy', kind, name: def.name, sprite: def.sprite, def,
+    id: state.nextUnitId++, team: 'enemy', kind, name: def.name, sprite: def.sprite, def, tier: def.tier,
     x, y, hp: def.hp, maxHp: def.hp, block: 0, alive: true, status: emptyStatus(),
     facing: { ...FACING[scan[0]] }, scan, scanIndex: 0, aware: !!opts.aware,
     pattern: opts.pattern || def.pattern, patternIndex: 0, attack: { ...def.attack },

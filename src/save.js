@@ -1,12 +1,12 @@
 // Saved data in the browser (localStorage). Versioned so later milestones can
 // upgrade old saves instead of breaking them.
 const KEY = 'neonVilnius.save';
-const VERSION = 1;
+const VERSION = 2;
 
 function defaults() {
   return {
     version: VERSION,
-    settings: { showDanger: true, lastLoadout: 'mixed', speed: 1 },
+    settings: { showDanger: true, lastGear: 'fists', speed: 1 },
     record: { wins: 0, losses: 0 },
   };
 }
@@ -14,7 +14,13 @@ function defaults() {
 /** Upgrades older save formats step by step. Unknown/corrupt data -> fresh save. */
 function migrate(data) {
   if (!data || typeof data !== 'object') return defaults();
+  // v1 -> v2: cards were replaced by gear skills; the remembered deck becomes a gear choice.
   if (data.version === 1) {
+    const settings = { ...data.settings };
+    delete settings.lastLoadout;
+    data = { ...data, version: 2, settings };
+  }
+  if (data.version === 2) {
     const d = defaults();
     return { ...d, ...data, settings: { ...d.settings, ...data.settings }, record: { ...d.record, ...data.record } };
   }
