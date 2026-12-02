@@ -326,8 +326,9 @@ function showTitle() {
      ${html}
      <button class="wide" data-action="boss">⚠ TEST: FIGHT A LEGENDARY (${GEAR[save.settings.lastGear].name})</button>
      <button class="wide" data-action="help">HOW TO PLAY</button>
+     <button class="wide" data-action="viewer">CHARACTER VIEWER (animations)</button>
      <p class="t-dim small">Record: ${rec.wins} cleared · ${rec.losses} flatlined</p>`,
-    { start: (id) => startFight(id), boss: () => startFight(save.settings.lastGear, ['juggernaut']), help: () => showHelp(true) });
+    { start: (id) => startFight(id), boss: () => startFight(save.settings.lastGear, ['juggernaut']), help: () => showHelp(true), viewer: () => { location.href = 'viewer.html'; } });
 }
 
 function showHelp(fromTitle) {

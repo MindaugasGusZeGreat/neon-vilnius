@@ -1,0 +1,37 @@
+// Animated characters: how their sprite sheets are laid out.
+// A sheet is a grid of frames. Rows go view by view (front-right, then
+// back-right), and inside each view one row per animation, in the order below.
+// The game mirrors the frames for the two left-facing directions.
+// Real art can replace a sheet file if it keeps this layout (or update it here).
+
+const ANIMS = {
+  idle: { frames: 8, fps: 7, loop: true },
+  walk: { frames: 8, fps: 13, loop: true },
+  attack: { frames: 8, fps: 14 },
+  hit: { frames: 4, fps: 12 },
+  death: { frames: 8, fps: 10 },
+};
+
+// 64x64 frames drawn at 32x32: twice the pixel detail of the map tiles.
+const HERO = { frame: 64, draw: 32, ground: 61, views: ['front', 'back'], anims: ANIMS };
+
+export const SPRITES = {
+  player_fists: HERO,
+  player_blades: HERO,
+  player_shotgun: HERO,
+  player_machinegun: HERO,
+  player_sniper: HERO,
+  player_hacking: HERO,
+};
+
+/** Row of the sheet for a view + animation. */
+export function spriteRow(def, view, anim) {
+  const names = Object.keys(def.anims);
+  return def.views.indexOf(view) * names.length + names.indexOf(anim);
+}
+
+/** How long a one-shot animation lasts, in ms at normal speed. */
+export function animMs(def, anim) {
+  const a = def.anims[anim];
+  return (a.frames / a.fps) * 1000;
+}

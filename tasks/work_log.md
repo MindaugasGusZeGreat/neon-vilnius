@@ -34,3 +34,8 @@
 - 32x32 procedural sprites (tools/make_sprites.py): 6 hero variants per gear, all enemies redrawn, Juggernaut 48x48. Renderer draws art 1:1 (UNIT 32), tinted hit flash.
 - Hack investigation: hacked unaware enemy + unaware allies within 3 walk to the hack origin (config hackAlarmRadius).
 - Sim 0 problems; browser check at 375x812, no console errors.
+
+## 2026-12-02 (feedback round 6)
+- tools/rig.py: 3D skeleton -> pixel renderer (IK limbs, cylinder shading, per-part outlines, depth sort). tools/make_hero.py: hooded hero, 6 gears, idle/walk/attack/hit/death, front+back views (mirrored = 4 dirs), 64px frames drawn at 32.
+- data/sprites.js sheet layout; renderer picks view/anim/frame, attack wind-up before effects, death anim before fade. viewer.html.
+- Sim 0 problems; anim states verified in browser.

@@ -1,6 +1,6 @@
 // The one place that maps every image name to a file.
 // To drop in real art, overwrite the file (keep the size: units are 32x32
-// figures (Juggernaut 48x48), drawn 1:1, icons 8x8, tiles as noted below; bigger art works if proportions match).
+// enemies (Juggernaut 48x48), drawn 1:1; hero sheets are laid out in data/sprites.js; icons 8x8, tiles as noted below; bigger art works if proportions match).
 export const ASSETS = {
   // Units
   // The hero has one look per play style, so you can see what you carry.

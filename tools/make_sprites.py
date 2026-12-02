@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the 32x32 character sprites (48x48 for the Juggernaut).
+"""Draws the 32x32 enemy sprites (48x48 for the Juggernaut). The hero is in make_hero.py.
 
 Why procedural: every figure is built from the same body parts (legs, torso,
 arms, head) plus gear on top, so the hero can wear a different weapon per
@@ -209,172 +209,7 @@ def shoulder_pad(s, x, y, col, w=4):
     s.box(x, y, w, 3, base, hi, sh, top=hi)
 
 
-# ------------------------------------------------------------------ hero
-HERO_JACKET = ('4a5f8a', '2c3a5c', '1b2238')
-HERO_PANTS = ('3a4a6a', '232c44', '161b2c')
-HERO_BOOTS = ('4a5f8a', '1b2238', '0f1220')
-HERO_HAIR = '161824'
-CYAN = '29f0ff'
-CYAN_D = '127a8f'
-
-
-def hero_fists(s):
-    """Gorilla arms: huge chrome forearms with orange servo joints."""
-    legs(s, HERO_PANTS, HERO_BOOTS, stance=1)
-    # back arm: big fist raised in guard behind
-    s.box(9, 12, 3, 4, DARK_CHROME[1], DARK_CHROME[0], DARK_CHROME[2])
-    s.box(7, 15, 5, 5, DARK_CHROME[1], DARK_CHROME[0], DARK_CHROME[2])
-    s.rect(7, 19, 5, 1, DARK_CHROME[2])
-    torso(s, HERO_JACKET)
-    s.rect(15, 13, 1, 6, CYAN_D)
-    s.set(15, 14, CYAN)
-    belt(s, '0f1220', CHROME[0])
-    head(s, SKIN, HERO_HAIR, 'short', face=cyber_eye(CYAN))
-    # front arm: pistons from shoulder to a fist bigger than the head
-    s.box(18, 11, 5, 4, CHROME[1], CHROME[0], CHROME[2], top=CHROME[0])
-    s.rect(20, 15, 2, 2, '5c6b8a')
-    s.set(20, 15, 'ff9a2b')  # servo light
-    s.box(19, 17, 7, 6, CHROME[1], CHROME[0], CHROME[2], top=CHROME[0])
-    s.rect(25, 18, 1, 4, CHROME[2])
-    # knuckle plates
-    for k in range(4):
-        s.set(25, 18 + k, 'ff9a2b' if k % 2 == 0 else CHROME[2])
-    s.rect(20, 22, 5, 1, CHROME[2])
-    s.set(21, 19, 'ffe14d')
-
-
-def hero_blades(s):
-    """Arm blades folding out of the forearms, magenta edge glow."""
-    legs(s, HERO_PANTS, HERO_BOOTS, stance=2)
-    # back arm with blade sweeping down-back
-    arm_forward(s, 11, 13, 8, 20, HERO_JACKET, SKIN, back=True)
-    s.line(8, 21, 3, 27, '8fa3c7')
-    s.line(7, 21, 2, 26, 'ff2bd6')
-    hero_torso_head(s)
-    # front arm raised forward, blade pointing up-forward
-    arm_forward(s, 19, 12, 23, 15, HERO_JACKET, SKIN)
-    s.rect(21, 16, 3, 2, '5c6b8a')  # blade housing
-    s.line(24, 15, 30, 6, 'e6f1ff')
-    s.line(25, 15, 31, 7, '8fa3c7')
-    s.line(23, 14, 29, 5, 'ff2bd6')
-
-
-def hero_torso_head(s, jacket=HERO_JACKET):
-    torso(s, jacket)
-    s.rect(15, 13, 1, 6, CYAN_D)
-    s.set(15, 14, CYAN)
-    s.rect(13, 12, 6, 1, CHROME[1])
-    belt(s, '0f1220', CHROME[0])
-    head(s, SKIN, HERO_HAIR, 'short', face=cyber_eye(CYAN))
-
-
-def gun(s, x, y, length, body, barrel, extra=None):
-    """Horizontal gun with its stock at x, muzzle at x+length."""
-    s.rect(x, y, length, 2, body)
-    s.rect(x, y, length, 1, barrel)
-    if extra:
-        extra(s, x, y, length)
-
-
-def hero_shotgun(s):
-    legs(s, HERO_PANTS, HERO_BOOTS)
-    arm_forward(s, 11, 13, 20, 18, HERO_JACKET, SKIN, back=True)
-    hero_torso_head(s)
-    # shells on a bandolier
-    for i in range(3):
-        s.set(13 + i, 16 + i, 'ff3355')
-    # stubby thick shotgun at the hip
-    s.rect(14, 16, 6, 3, '3a2a20')       # stock
-    s.rect(18, 15, 11, 2, '5c6b8a')      # double barrel
-    s.rect(18, 15, 11, 1, 'a9b8d4')
-    s.rect(21, 17, 4, 2, 'ff9a2b')       # pump grip
-    s.rect(21, 17, 4, 1, 'ffb85c')
-    s.set(29, 15, '1b2238')
-    arm_forward(s, 19, 12, 22, 17, HERO_JACKET, SKIN)
-
-
-def hero_machinegun(s):
-    legs(s, HERO_PANTS, HERO_BOOTS, wide=0, stance=2)
-    arm_forward(s, 11, 13, 20, 17, HERO_JACKET, SKIN, back=True)
-    hero_torso_head(s)
-    # ammo belt across the chest
-    for i in range(6):
-        s.set(13 + i, 13 + i, 'ffe14d' if i % 2 == 0 else 'b8941f')
-    # long heavy gun with a drum mag and a cooling shroud
-    s.rect(13, 15, 5, 3, '232c44')       # stock
-    s.rect(17, 14, 9, 3, '4a5f8a')       # body
-    s.rect(17, 14, 9, 1, '8fa3c7')
-    s.rect(26, 15, 5, 1, 'a9b8d4')       # barrel
-    s.rect(24, 13, 2, 1, CYAN)           # sight
-    s.box(19, 17, 4, 4, '6b5a2a', 'ffe14d', '3a2a10')  # drum mag
-    s.set(31, 15, 'ff9a2b')
-    arm_forward(s, 19, 12, 24, 17, HERO_JACKET, SKIN)
-
-
-def hero_sniper(s):
-    legs(s, HERO_PANTS, HERO_BOOTS, stance=0)
-    arm_forward(s, 11, 13, 20, 16, HERO_JACKET, SKIN, back=True)
-    # long coat tails, a marksman's look
-    s.rect(12, 20, 2, 5, '1b2238')
-    s.rect(18, 20, 2, 4, '1b2238')
-    torso(s, ('3a4a6a', '232c44', '161b2c'))
-    s.rect(15, 13, 1, 6, CYAN_D)
-    belt(s, '0f1220', CHROME[0])
-    head(s, SKIN, HERO_HAIR, 'hood', face=None)
-    # targeting monocle
-    s.rect(17, 7, 2, 1, '5c6b8a')
-    s.set(19, 7, 'ff3355')
-    s.set(19, 6, 'ff3355')
-    # very long thin rifle with scope
-    s.rect(12, 15, 5, 2, '3a2a20')       # stock against the shoulder
-    s.rect(16, 15, 9, 2, '2c3a5c')
-    s.rect(16, 15, 9, 1, '4a5f8a')
-    s.rect(24, 15, 8, 1, 'a9b8d4')       # long barrel
-    s.box(17, 13, 6, 2, '161b2c', '4a5f8a', '0f1220')  # scope
-    s.set(22, 13, CYAN)
-    s.set(21, 17, '2c3a5c')              # bipod leg
-    s.set(21, 18, '2c3a5c')
-    arm_forward(s, 19, 12, 22, 16, HERO_JACKET, SKIN)
-
-
-def hero_hacking(s):
-    legs(s, HERO_PANTS, HERO_BOOTS)
-    arm_down(s, 10, 13, HERO_JACKET, SKIN, back=True)
-    torso(s, ('5a4a8a', '3b2f66', '231b40'))
-    # glowing circuit lines on the coat
-    s.rect(14, 14, 1, 5, '9b5cff')
-    s.rect(14, 16, 3, 1, '9b5cff')
-    s.set(16, 16, 'd8b8ff')
-    belt(s, '0f1220', 'c9a8ff')
-    head(s, SKIN, HERO_HAIR, 'short', face=visor('4b2a8f', 'd8b8ff'))
-    # neural port cables from the back of the head down to the spine
-    s.rect(12, 5, 1, 3, '9b5cff')
-    s.line(12, 8, 11, 12, '4b2a8f')
-    s.set(13, 4, 'd8b8ff')
-    # antenna implant
-    s.line(14, 3, 13, 0, '8fa3c7')
-    s.set(13, 0, 'ff2bd6')
-    # front arm raised, palm casting a hack
-    arm_forward(s, 19, 12, 24, 13, ('5a4a8a', '3b2f66', '231b40'), SKIN)
-    s.rect(21, 15, 2, 1, '9b5cff')       # wrist deck
-
-
-def hero_hacking_fx(s):
-    # holographic hex next to the hand, drawn above the outline so it glows
-    for x, y in ((27, 11), (28, 11), (26, 12), (29, 12), (26, 13), (29, 13), (27, 14), (28, 14)):
-        s.glow(x, y, 'c9a8ff')
-    s.glow(27, 12, '9b5cff')
-    s.glow(28, 13, '29f0ff')
-
-
-HEROES = {
-    'player_fists': (hero_fists, None),
-    'player_blades': (hero_blades, None),
-    'player_shotgun': (hero_shotgun, None),
-    'player_machinegun': (hero_machinegun, None),
-    'player_sniper': (hero_sniper, None),
-    'player_hacking': (hero_hacking, hero_hacking_fx),
-}
+# The hero is animated and drawn by tools/make_hero.py (64x64 frames).
 
 
 # ------------------------------------------------------------------ enemies
@@ -584,13 +419,6 @@ ENEMIES = {
 
 def build_all():
     out = {}
-    for name, (draw, fx) in HEROES.items():
-        s = Spr()
-        draw(s)
-        s.outline()
-        if fx:
-            fx(s)
-        out[name] = s
     for name, draw in ENEMIES.items():
         s = Spr()
         draw(s)

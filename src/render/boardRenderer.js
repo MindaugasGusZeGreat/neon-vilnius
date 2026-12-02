@@ -10,6 +10,7 @@
 // isometric projection. "screen" = CSS pixels on the canvas (camera applied).
 import { CONFIG } from '../../data/config.js';
 import { TIER_INFO } from '../../data/enemies.js';
+import { SPRITES, spriteRow, animMs } from '../../data/sprites.js';
 import { tileAt } from '../core/grid.js';
 import { coneTiles } from '../core/stealth.js';
 
@@ -346,6 +347,7 @@ export class BoardRenderer {
         return;
       case 'move': {
         if (!d) return;
+        if (!ev.push) d.walkT = performance.now();
         for (const p of ev.path) {
           // Knocked-back units slide without turning around.
           const fx = Math.sign(p.x - Math.round(d.x)), fy = Math.sign(p.y - Math.round(d.y));
@@ -353,10 +355,20 @@ export class BoardRenderer {
           await this.tween(d, p, ev.push ? A.stepMs * 0.6 : A.stepMs);
           this.follow(d);
         }
+        d.walkT = 0;
         return;
       }
       case 'skill': {
         if (ev.targetId === ev.sourceId) return;
+        const src = this.disp.get(ev.sourceId);
+        const su = this.unit(ev.sourceId);
+        if (src && su && SPRITES[su.sprite]) {
+          // Wind-up first, so the bullet / bolt / blow lands on the attack frame.
+          const tb = this.disp.get(ev.targetId);
+          if (tb && (tb.x !== src.x || tb.y !== src.y)) src.facing = { x: Math.sign(tb.x - src.x), y: Math.sign(tb.y - src.y) };
+          src.act = { name: 'attack', t0: performance.now() };
+          await this.wait(200);
+        }
         const kind = ev.type === 'hack' ? 'hack' : ev.range > 1 ? 'shot' : 'melee';
         this.lineEffect(ev.sourceId, ev.targetId, kind, now, { hits: ev.hits, explode: ev.explode, blade: ev.blade });
         await this.wait(A.attackMs);
@@ -382,12 +394,19 @@ export class BoardRenderer {
             const label = ev.cause === 'burn' ? ' BURN' : ev.cause === 'poison' ? ' POISON' : ev.cause === 'ambush' ? '!' : '';
             this.float(d, `-${ev.amount}${label}`, ev.cause === 'ambush' ? '#ffe14d' : '#ff3355', ev.cause === 'ambush');
             d.hitT = now;
+            if (!d.act || d.act.name !== 'attack' || now - d.act.t0 > 400) d.act = { name: 'hit', t0: now };
           } else if (ev.absorbed > 0) this.float(d, 'BLOCKED', '#29f0ff');
         }
         await this.wait(A.pauseMs);
         return;
       case 'death': {
         if (!d) return;
+        const du = this.unit(ev.id);
+        if (du && SPRITES[du.sprite]) {
+          // Play the collapse, then fade the body out.
+          d.dyingT = performance.now();
+          await this.wait(animMs(SPRITES[du.sprite], 'death') + 250);
+        }
         const t0 = performance.now();
         while (d.alpha > 0) {
           await this.wait(30);
@@ -529,9 +548,28 @@ export class BoardRenderer {
     return c;
   }
 
+  /**
+   * Which animation and frame an animated figure shows right now:
+   * dying > one-shot action (attack, hit) > walking > idle (breathing loop,
+   * offset per unit so a crowd doesn't breathe in sync).
+   */
+  animFrame(d, sdef, t) {
+    const sp = this.speed;
+    const at = (name, t0) => {
+      const a = sdef.anims[name];
+      const n = Math.floor(((t - t0) / 1000) * a.fps * sp);
+      return { anim: name, frame: a.loop ? ((n % a.frames) + a.frames) % a.frames : Math.min(a.frames - 1, Math.max(0, n)) };
+    };
+    if (d.dyingT) return at('death', d.dyingT);
+    if (d.act && t - d.act.t0 < animMs(sdef, d.act.name) / sp) return at(d.act.name, d.act.t0);
+    if (d.walkT) return at('walk', d.walkT);
+    return at('idle', -d.id * 397);
+  }
+
   /** On-screen size of a figure: its art is drawn 1:1, so the image decides. */
   figSize(u) {
     const im = this.img[u.sprite];
+    if (SPRITES[u.sprite]) return SPRITES[u.sprite].draw;
     return im && im.width ? im.width : Math.round(UNIT * ((u.def && u.def.scale) || 1));
   }
 
@@ -726,6 +764,31 @@ export class BoardRenderer {
     }
     // Screen-left/right in isometric is (x - y), so that decides the mirroring.
     const flip = d.facing && d.facing.x - d.facing.y < 0;
+    const sdef = SPRITES[u.sprite];
+    if (im && sdef) {
+      // Animated sheet: pick view (facing the camera or away), animation and frame.
+      const back = d.facing && d.facing.x + d.facing.y < 0;
+      const { anim, frame } = this.animFrame(d, sdef, t);
+      const row = spriteRow(sdef, back ? 'back' : 'front', anim);
+      const k = sdef.draw / sdef.frame;
+      const fx0 = Math.round(c.x - sdef.draw / 2), fy0 = Math.round(c.y - sdef.ground * k + bob);
+      const blit = (src) => {
+        if (flip) {
+          ctx.save();
+          ctx.translate(fx0 + sdef.draw, fy0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(src, frame * sdef.frame, row * sdef.frame, sdef.frame, sdef.frame, 0, 0, sdef.draw, sdef.draw);
+          ctx.restore();
+        } else ctx.drawImage(src, frame * sdef.frame, row * sdef.frame, sdef.frame, sdef.frame, fx0, fy0, sdef.draw, sdef.draw);
+      };
+      blit(im);
+      if (d.hitT && t - d.hitT < 180) {
+        ctx.globalAlpha = 0.6;
+        blit(this.tinted(u.sprite, im, '#ff3355'));
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
     const x0 = Math.round(c.x - size / 2), y0 = Math.round(c.y - size + 2 + bob);
     if (!im) { ctx.fillStyle = '#f0f'; ctx.fillRect(x0 + 6, y0 + 6, 12, 12); }
     else if (flip) {
