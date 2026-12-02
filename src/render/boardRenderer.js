@@ -1,20 +1,29 @@
-// Draws the combat board on a <canvas>: tiles, neon glow, rain, units, vision
-// cones, threat squares, intents and hit effects. It only READS game state.
+// Draws the combat board on a <canvas> in an isometric (Into the Breach style)
+// view: diamond floor tiles, raised buildings and barriers, standing figures,
+// vision cones, threat lines, intents and hit effects. It only READS game state.
 //
 // Animation: game rules resolve instantly and hand us a list of events. We keep
 // our own "display" copy of each unit (position, HP shown...) and walk it
 // through those events with small animations, then snap it to the real state.
+//
+// Coordinates: "grid" = squares (x, y). "world" = art pixels after the
+// isometric projection. "screen" = CSS pixels on the canvas (camera applied).
 import { CONFIG } from '../../data/config.js';
 import { CARDS } from '../../data/cards.js';
 import { tileAt } from '../core/grid.js';
 import { coneTiles } from '../core/stealth.js';
 
-const T = CONFIG.tileSize;
+const TW = 32;          // diamond width in art pixels
+const TH = 16;          // diamond height
+const WALL_H = 32;      // how tall buildings stand
+const UNIT = 24;        // figures are 16x16 art drawn at 24x24 (1.5x)
+const TOP_PAD = WALL_H + 30; // room above the map for walls and intent plates
 const NEON = ['#ff2bd6', '#29f0ff', '#9b5cff'];
 const KIND_COLOR = { melee: '#ff2bd6', shot: '#ff9a2b', hack: '#9b5cff' };
 const STATUS_ICON = { burn: 'icon_burn', poison: 'icon_poison', freeze: 'icon_freeze', stun: 'icon_stun' };
 const STATUS_COLOR = { burn: '#ff9a2b', poison: '#4dff88', freeze: '#6fb6ff', stun: '#ffe14d' };
 const STATUS_LABEL = { burn: 'BURN', poison: 'POISON', freeze: 'FROZEN', stun: 'STUNNED' };
+const FONT = 'ui-monospace, Consolas, monospace';
 
 function rgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
@@ -34,15 +43,20 @@ export class BoardRenderer {
     this.fitScale = 1;
     this.camTarget = null;
     this.state = null;
-    this.staticLayer = null;
+    this.floorLayer = null;
+    this.blocks = [];
     this.disp = new Map();
     this.overlay = {};
     this.floaters = [];
     this.effects = [];
     this.banner = null;
     this.busy = false;
-    this.speed = 1; // tests can raise this to skip animation time
+    this.actorId = null;
+    this.speed = 1; // menu setting; tests raise it to skip animation time
     this.coneCache = new Map();
+    this.ox = 0;
+    this.worldW = 1;
+    this.worldH = 1;
     this.rain = [];
     for (let i = 0; i < 70; i++) this.rain.push(this.newDrop(true));
     this.lastT = performance.now();
@@ -50,10 +64,54 @@ export class BoardRenderer {
     requestAnimationFrame(loop);
   }
 
+  // ------------------------------------------------------------ projection
+
+  /** Grid point (can be fractional; corners are whole numbers) -> world pixels. */
+  proj(fx, fy) {
+    return { x: (fx - fy) * (TW / 2) + this.ox, y: (fx + fy) * (TH / 2) + TOP_PAD };
+  }
+
+  /** Centre of square (x, y) on the floor, in world pixels. */
+  centre(x, y) {
+    return this.proj(x + 0.5, y + 0.5);
+  }
+
+  worldToGrid(wx, wy) {
+    const a = (wx - this.ox) / (TW / 2);
+    const b = (wy - TOP_PAD) / (TH / 2);
+    return { fx: (a + b) / 2, fy: (b - a) / 2 };
+  }
+
+  toScreen(wx, wy) {
+    return { x: (wx - this.cam.x) * this.cam.s, y: (wy - this.cam.y) * this.cam.s };
+  }
+
+  /** Path of the diamond for square (x, y), in world pixels. */
+  diamond(ctx, x, y, inset = 0) {
+    const c = this.centre(x, y);
+    const hw = TW / 2 - inset * 2, hh = TH / 2 - inset;
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y - hh);
+    ctx.lineTo(c.x + hw, c.y);
+    ctx.lineTo(c.x, c.y + hh);
+    ctx.lineTo(c.x - hw, c.y);
+    ctx.closePath();
+  }
+
+  fillTile(x, y, color) {
+    this.ctx.fillStyle = color;
+    this.diamond(this.ctx, x, y);
+    this.ctx.fill();
+  }
+
   // ------------------------------------------------------------ setup
 
   setState(state) {
     this.state = state;
+    const g = state.grid;
+    this.ox = g.h * (TW / 2);
+    this.worldW = (g.w + g.h) * (TW / 2);
+    this.worldH = (g.w + g.h) * (TH / 2) + TOP_PAD + 8;
     this.disp.clear();
     this.coneCache.clear();
     this.floaters = [];
@@ -62,7 +120,7 @@ export class BoardRenderer {
     this.buildStatic();
     this.sync();
     this.resize();
-    this.fit();
+    this.home();
   }
 
   /** Snap the display copy to the real game state. */
@@ -83,71 +141,61 @@ export class BoardRenderer {
     return this.state.units.find((u) => u.id === id);
   }
 
-  /** Pre-draws the map (tiles, neon signs, glow) once into an off-screen image. */
+  /**
+   * Pre-draws the floor (tiles, neon glow, reflections) into one image.
+   * Buildings and barriers are drawn every frame instead, sorted with the
+   * figures so nearer things correctly hide farther ones.
+   */
   buildStatic() {
     const g = this.state.grid;
     const c = document.createElement('canvas');
-    c.width = g.w * T;
-    c.height = g.h * T;
+    c.width = Math.ceil(this.worldW);
+    c.height = Math.ceil(this.worldH);
     const x = c.getContext('2d');
     x.imageSmoothingEnabled = false;
     const hash = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0);
-    const draw = (name, px, py) => {
-      const im = this.img[name];
-      if (im) x.drawImage(im, px, py, T, T);
-      else { x.fillStyle = '#f0f'; x.fillRect(px, py, T, T); }
-    };
+    this.blocks = [];
     const signs = [];
-    const roofs = [];
     for (let ty = 0; ty < g.h; ty++) {
       for (let tx = 0; tx < g.w; tx++) {
         const t = tileAt(g, tx, ty);
-        const px = tx * T, py = ty * T;
+        const top = this.proj(tx, ty);
         if (t === 'wall') {
-          const front = ty + 1 < g.h && tileAt(g, tx, ty + 1) !== 'wall';
-          draw(front ? 'tile_wall_front' : 'tile_wall_top', px, py);
-          if (front && hash(tx, ty) % 4 === 0) signs.push({ tx, ty, color: NEON[hash(ty, tx) % 3] });
-          if (!front) roofs.push([px, py]);
+          // Neon signs hang on faces that look onto the street.
+          const faceS = ty + 1 < g.h && tileAt(g, tx, ty + 1) !== 'wall';
+          const faceE = tx + 1 < g.w && tileAt(g, tx + 1, ty) !== 'wall';
+          let sign = null;
+          if ((faceS || faceE) && hash(tx, ty) % 3 === 0) {
+            sign = { face: faceS ? 'S' : 'E', color: NEON[hash(ty, tx) % 3] };
+            signs.push({ tx: faceS ? tx : tx + 1, ty: faceS ? ty + 1 : ty, color: sign.color });
+          }
+          // The map's near edges (bottom-left and bottom-right on screen) get a low
+          // barrier instead of a building, so they never hide the street.
+          const near = tx === g.w - 1 || ty === g.h - 1;
+          this.blocks.push({ type: near ? 'edge' : 'wall', x: tx, y: ty, sign: near ? null : sign });
           continue;
         }
-        draw(hash(tx, ty) % 4 === 0 ? 'tile_floor2' : 'tile_floor', px, py);
-        if (t === 'cover') draw('tile_cover', px, py);
-        if (t === 'spawn') draw('tile_spawn', px, py);
+        const im = this.img[hash(tx, ty) % 4 === 0 ? 'tile_floor2' : 'tile_floor'];
+        if (im) x.drawImage(im, top.x - TW / 2, top.y);
+        if (t === 'spawn' && this.img.tile_spawn) x.drawImage(this.img.tile_spawn, top.x - TW / 2, top.y);
+        if (t === 'cover') this.blocks.push({ type: 'cover', x: tx, y: ty });
       }
     }
-    // Neon light spilling onto the wet street.
+    // Neon light pooling on the wet street in front of each sign.
     x.globalCompositeOperation = 'lighter';
     for (const s of signs) {
-      const cx = s.tx * T + 8, cy = s.ty * T + T + 2;
-      const gr = x.createRadialGradient(cx, cy, 1, cx, cy, T * 3.2);
-      gr.addColorStop(0, rgba(s.color, 0.2));
+      const p = this.centre(s.tx, s.ty);
+      const gr = x.createRadialGradient(p.x, p.y, 1, p.x, p.y, TW * 1.8);
+      gr.addColorStop(0, rgba(s.color, 0.22));
       gr.addColorStop(1, rgba(s.color, 0));
       x.fillStyle = gr;
-      x.fillRect(cx - T * 3.5, cy - T, T * 7, T * 4.5);
-      // Streaky reflections in the puddles below the sign.
-      for (let k = 0; k < 3; k++) {
-        if (tileAt(g, s.tx, s.ty + 1 + k) === 'wall') break;
-        x.fillStyle = rgba(s.color, 0.28 - k * 0.08);
-        x.fillRect(s.tx * T + 4 + ((k * 5) % 8), (s.ty + 1 + k) * T + 2, 1, 10);
-        x.fillRect(s.tx * T + 10 - k, (s.ty + 1 + k) * T + 5, 1, 7);
-      }
+      x.fillRect(p.x - TW * 2, p.y - TW, TW * 4, TW * 2);
+      x.fillStyle = rgba(s.color, 0.3); // streaky reflections
+      x.fillRect(Math.round(p.x) - 3, Math.round(p.y) - 2, 1, 7);
+      x.fillRect(Math.round(p.x) + 2, Math.round(p.y) - 1, 1, 5);
     }
     x.globalCompositeOperation = 'source-over';
-    for (const [px, py] of roofs) draw('tile_wall_top', px, py); // keep rooftops dark
-    for (const s of signs) {
-      const px = s.tx * T, py = s.ty * T;
-      x.fillStyle = rgba(s.color, 0.35);
-      x.fillRect(px + 1, py + 7, 14, 7);
-      x.fillStyle = s.color;
-      x.fillRect(px + 2, py + 8, 12, 5);
-      x.fillStyle = '#0b0d17'; // glyphs cut into the sign
-      x.fillRect(px + 4, py + 9, 1, 3);
-      x.fillRect(px + 6, py + 10, 2, 1);
-      x.fillRect(px + 9, py + 9, 1, 3);
-      x.fillRect(px + 11, py + 9, 1, 1);
-      x.fillRect(px + 11, py + 11, 1, 1);
-    }
-    this.staticLayer = c;
+    this.floorLayer = c;
   }
 
   // ------------------------------------------------------------ camera
@@ -160,14 +208,28 @@ export class BoardRenderer {
     this.canvas.width = Math.round(this.cssW * this.dpr);
     this.canvas.height = Math.round(this.cssH * this.dpr);
     if (this.state) {
-      const g = this.state.grid;
-      this.fitScale = Math.min(this.cssW / (g.w * T), this.cssH / (g.h * T));
+      this.fitScale = Math.min(this.cssW / this.worldW, this.cssH / this.worldH);
       if (this.cam.s < this.fitScale) this.cam.s = this.fitScale;
       this.clampCam();
     }
   }
 
+  /** Default view: zoomed in enough for comfortable taps, centred on the player. */
+  home() {
+    this.cam.s = Math.max(this.fitScale, this.cssW / (TW * 6.5));
+    const h = this.disp.get(this.state.activeUnitId);
+    if (h) {
+      const c = this.centre(h.x, h.y);
+      this.cam.x = c.x - this.cssW / this.cam.s / 2;
+      this.cam.y = c.y - this.cssH / this.cam.s / 2;
+    }
+    this.camTarget = null;
+    this.clampCam();
+  }
+
+  /** Toggle between the whole map and the close-up view on the player. */
   fit() {
+    if (!this.isZoomed()) { this.home(); return; }
     this.cam.s = this.fitScale;
     this.camTarget = null;
     this.clampCam();
@@ -179,15 +241,15 @@ export class BoardRenderer {
 
   clampCam() {
     if (!this.state) return;
-    const W = this.state.grid.w * T, H = this.state.grid.h * T;
     const vw = this.cssW / this.cam.s, vh = this.cssH / this.cam.s;
+    const W = this.worldW, H = this.worldH;
     this.cam.x = vw >= W ? (W - vw) / 2 : clamp(this.cam.x, 0, W - vw);
     this.cam.y = vh >= H ? (H - vh) / 2 : clamp(this.cam.y, 0, H - vh);
   }
 
   zoomAt(factor, sx, sy) {
     const s0 = this.cam.s;
-    const s1 = clamp(s0 * factor, this.fitScale, this.fitScale * 4);
+    const s1 = clamp(s0 * factor, this.fitScale, this.fitScale * 5);
     const wx = this.cam.x + sx / s0, wy = this.cam.y + sy / s0;
     this.cam.s = s1;
     this.cam.x = wx - sx / s1;
@@ -203,24 +265,33 @@ export class BoardRenderer {
     this.clampCam();
   }
 
-  /** Smoothly keep a unit in view when zoomed in. */
+  /** Smoothly bring a unit into view (only matters when zoomed in). */
   follow(d) {
     if (!this.isZoomed()) return;
-    this.camTarget = {
-      x: (d.x + 0.5) * T - this.cssW / this.cam.s / 2,
-      y: (d.y + 0.5) * T - this.cssH / this.cam.s / 2,
-    };
+    const c = this.centre(d.x, d.y);
+    const vw = this.cssW / this.cam.s, vh = this.cssH / this.cam.s;
+    // Only move if the unit is near the edge, so the view doesn't swim constantly.
+    const sx = c.x - this.cam.x, sy = c.y - this.cam.y;
+    if (sx > vw * 0.2 && sx < vw * 0.8 && sy > vh * 0.25 && sy < vh * 0.8) return;
+    this.camTarget = { x: c.x - vw / 2, y: c.y - vh / 2 };
   }
 
+  /** Which square was tapped. Tapping a figure counts even if it overlaps the square behind. */
   screenToTile(sx, sy) {
-    return {
-      x: Math.floor((this.cam.x + sx / this.cam.s) / T),
-      y: Math.floor((this.cam.y + sy / this.cam.s) / T),
-    };
-  }
-
-  toScreen(wx, wy) {
-    return { x: (wx - this.cam.x) * this.cam.s, y: (wy - this.cam.y) * this.cam.s };
+    const wx = this.cam.x + sx / this.cam.s, wy = this.cam.y + sy / this.cam.s;
+    let hit = null;
+    for (const d of this.disp.values()) {
+      // Only enemies' bodies are tappable (to target or inspect them); the
+      // player's own figure would otherwise steal taps meant for the square behind.
+      if (d.id === this.state.activeUnitId) continue;
+      const c = this.centre(d.x, d.y);
+      if (wx > c.x - 7 && wx < c.x + 7 && wy > c.y - UNIT + 2 && wy < c.y + 3) {
+        if (!hit || d.x + d.y > hit.x + hit.y) hit = d;
+      }
+    }
+    if (hit) return { x: Math.round(hit.x), y: Math.round(hit.y) };
+    const g = this.worldToGrid(wx, wy);
+    return { x: Math.floor(g.fx), y: Math.floor(g.fy) };
   }
 
   // ------------------------------------------------------------ event playback
@@ -248,7 +319,8 @@ export class BoardRenderer {
 
   float(d, text, color, big = false) {
     if (!d) return;
-    this.floaters.push({ text, color, wx: (d.x + 0.5) * T, wy: d.y * T, t0: performance.now(), dur: 950 / this.speed, big });
+    const c = this.centre(d.x, d.y);
+    this.floaters.push({ text, color, wx: c.x, wy: c.y - UNIT - 4, t0: performance.now(), dur: 1100 / this.speed, big });
   }
 
   async play(events) {
@@ -266,13 +338,12 @@ export class BoardRenderer {
     const d = ev.id != null ? this.disp.get(ev.id) : null;
     const now = performance.now();
     switch (ev.t) {
-      case 'actor': {
+      case 'actor':
         // One enemy at a time: mark it, bring it into view, pause so it can be followed.
         this.actorId = ev.id;
         if (d) this.follow(d);
         await this.wait(A.actorMs);
         return;
-      }
       case 'move': {
         if (!d) return;
         for (const p of ev.path) {
@@ -291,30 +362,29 @@ export class BoardRenderer {
         await this.wait(A.attackMs);
         return;
       }
-      case 'attack': {
+      case 'attack':
         this.lineEffect(ev.id, ev.targetId, ev.kind, now);
         if (ev.covered) this.float(this.disp.get(ev.targetId), 'COVER', '#8fa3c7');
         await this.wait(A.attackMs);
         return;
-      }
-      case 'damage': {
+      case 'damage':
         if (d) {
           d.hp = Math.max(0, d.hp - ev.amount);
           d.block = Math.max(0, d.block - ev.absorbed);
           if (ev.amount > 0) {
             const label = ev.cause === 'burn' ? ' BURN' : ev.cause === 'poison' ? ' POISON' : ev.cause === 'ambush' ? '!' : '';
             this.float(d, `-${ev.amount}${label}`, ev.cause === 'ambush' ? '#ffe14d' : '#ff3355', ev.cause === 'ambush');
+            d.hitT = now;
           } else if (ev.absorbed > 0) this.float(d, 'BLOCKED', '#29f0ff');
         }
         await this.wait(A.pauseMs);
         return;
-      }
       case 'death': {
         if (!d) return;
         const t0 = performance.now();
         while (d.alpha > 0) {
           await this.wait(30);
-          d.alpha = Math.max(0, 1 - (performance.now() - t0) / (320 / this.speed));
+          d.alpha = Math.max(0, 1 - (performance.now() - t0) / (450 / this.speed));
         }
         this.disp.delete(ev.id);
         return;
@@ -341,19 +411,19 @@ export class BoardRenderer {
         return;
       case 'alert':
         if (d) { d.aware = true; this.float(d, '!', '#ffe14d', true); }
-        await this.wait(220);
+        await this.wait(300);
         return;
       case 'lost':
         if (d) { d.aware = false; this.float(d, '?', '#9b5cff', true); }
-        await this.wait(160);
+        await this.wait(220);
         return;
       case 'face':
         if (d) d.facing = { ...ev.facing };
-        await this.wait(170);
+        await this.wait(260);
         return;
       case 'call':
         this.float(d, 'CALLING BACKUP', '#9b5cff');
-        await this.wait(350);
+        await this.wait(500);
         return;
       case 'spawn': {
         const u = this.unit(ev.id);
@@ -361,20 +431,22 @@ export class BoardRenderer {
           const nd = { id: u.id, x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp, block: u.block, aware: u.aware, facing: { ...u.facing }, alpha: 1 };
           this.disp.set(u.id, nd);
           this.float(nd, 'REINFORCEMENT', '#ff3355');
+          this.follow(nd);
         }
-        await this.wait(350);
+        await this.wait(600);
         return;
       }
       case 'noise':
-        this.effects.push({ type: 'ring', x: ev.x, y: ev.y, r: ev.r, t0: now, dur: 600 / this.speed });
-        await this.wait(200);
+        this.effects.push({ type: 'ring', x: ev.x, y: ev.y, r: ev.r, t0: now, dur: 700 / this.speed });
+        await this.wait(250);
         return;
       case 'text':
         this.float(d, ev.text, ev.color || '#cfe3ff');
-        await this.wait(260);
+        await this.wait(350);
         return;
       case 'phase':
         this.banner = { text: ev.phase === 'enemy' ? 'ENEMY TURN' : `TURN ${ev.turn}`, color: ev.phase === 'enemy' ? '#ff3355' : '#29f0ff', t0: now, dur: (A.bannerMs + 400) / this.speed };
+        if (ev.phase === 'player') { const h = this.disp.get(this.state.activeUnitId); if (h) this.follow(h); }
         await this.wait(A.bannerMs);
         return;
       default:
@@ -385,8 +457,8 @@ export class BoardRenderer {
     const a = this.disp.get(fromId), b = this.disp.get(toId);
     if (!a || !b) return;
     const color = kind === 'heal' ? '#4dff88' : KIND_COLOR[kind] || '#fff';
-    this.effects.push({ type: 'line', a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, color, t0: now, dur: 380 / this.speed });
-    if (b.x !== a.x && kind !== 'heal') a.facing = { x: Math.sign(b.x - a.x), y: 0 };
+    this.effects.push({ type: 'line', a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, color, t0: now, dur: 450 / this.speed });
+    if (kind !== 'heal' && (b.x !== a.x || b.y !== a.y)) a.facing = { x: Math.sign(b.x - a.x), y: Math.sign(b.y - a.y) };
   }
 
   // ------------------------------------------------------------ drawing
@@ -399,7 +471,7 @@ export class BoardRenderer {
     const dt = Math.min(50, t - this.lastT);
     this.lastT = t;
     if (this.camTarget) {
-      const k = Math.min(1, dt * 0.01);
+      const k = Math.min(1, dt * 0.006);
       this.cam.x += (this.camTarget.x - this.cam.x) * k;
       this.cam.y += (this.camTarget.y - this.cam.y) * k;
       this.clampCam();
@@ -423,24 +495,80 @@ export class BoardRenderer {
     return c;
   }
 
-  sprite(name, x, y, flip) {
+  /** Figure standing on square (fx, fy): feet at the diamond centre. */
+  drawFigure(u, d, t) {
     const ctx = this.ctx;
-    const im = this.img[name];
-    if (!im) { ctx.fillStyle = '#f0f'; ctx.fillRect(x + 3, y + 3, 10, 10); return; }
-    if (flip) {
-      ctx.save();
-      ctx.translate(x + T, y);
-      ctx.scale(-1, 1);
-      ctx.drawImage(im, 0, 0, T, T);
-      ctx.restore();
-    } else {
-      ctx.drawImage(im, x, y, T, T);
+    const c = this.centre(d.x, d.y);
+    const im = this.img[u.sprite];
+    const flying = u.def && u.def.flying;
+    const bob = flying ? Math.round(Math.sin(t / 260 + d.id)) - 6 : 0;
+    // Shadow on the floor.
+    ctx.globalAlpha = d.alpha;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y + 1, 8, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (u.team === 'player') {
+      // Cyan ring so you can always find yourself among the buildings.
+      ctx.strokeStyle = 'rgba(41,240,255,0.8)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + 1, 10, 4.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
+    if (this.busy && this.actorId === d.id) {
+      ctx.strokeStyle = rgba('#ff9a2b', 0.5 + 0.5 * Math.sin(t / 150));
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + 1, 11, 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // Screen-left/right in isometric is (x - y), so that decides the mirroring.
+    const flip = d.facing && d.facing.x - d.facing.y < 0;
+    const x0 = Math.round(c.x - UNIT / 2), y0 = Math.round(c.y - UNIT + 2 + bob);
+    if (!im) { ctx.fillStyle = '#f0f'; ctx.fillRect(x0 + 6, y0 + 6, 12, 12); }
+    else if (flip) {
+      ctx.save();
+      ctx.translate(x0 + UNIT, y0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(im, 0, 0, UNIT, UNIT);
+      ctx.restore();
+    } else ctx.drawImage(im, x0, y0, UNIT, UNIT);
+    // Brief red flash when hit.
+    if (d.hitT && t - d.hitT < 180) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = '#ff3355';
+      ctx.fillRect(x0 + 4, y0 + 2, UNIT - 8, UNIT - 4);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = 1;
   }
 
-  icon(name, x, y, size) {
-    const im = this.img[name];
-    if (im) this.ctx.drawImage(im, Math.round(x), Math.round(y), size, size);
+  drawBlock(b, faded) {
+    const ctx = this.ctx;
+    const top = this.proj(b.x, b.y);
+    const im = this.img[`tile_${b.type}`];
+    const h = b.type === 'wall' ? WALL_H : b.type === 'edge' ? 7 : 9;
+    ctx.globalAlpha = faded ? 0.35 : 1;
+    if (im) ctx.drawImage(im, top.x - TW / 2, top.y - h);
+    if (b.sign && !faded) {
+      // Neon sign on the street-facing side of the building.
+      ctx.fillStyle = b.sign.color;
+      const l = this.proj(b.x, b.y + 1), r = this.proj(b.x + 1, b.y + 1), rr = this.proj(b.x + 1, b.y);
+      const [p1, p2] = b.sign.face === 'S' ? [l, r] : [r, rr];
+      for (let i = 4; i < 13; i++) {
+        const k = i / 16;
+        const px = p1.x + (p2.x - p1.x) * k, py = p1.y + (p2.y - p1.y) * k - h + 9;
+        ctx.fillRect(Math.round(px), Math.round(py), 1, i % 4 === 0 ? 3 : 5);
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.25;
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2 - h + 11;
+      ctx.fillRect(Math.round(mx) - 8, Math.round(my) - 6, 16, 11);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = 1;
   }
 
   draw(t) {
@@ -450,127 +578,120 @@ export class BoardRenderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#04050b';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    if (!this.state || !this.staticLayer) return;
+    if (!this.state || !this.floorLayer) return;
     ctx.imageSmoothingEnabled = false;
     const g = this.state.grid;
     const ov = this.overlay || {};
     const now = performance.now();
+    const pulse = 0.5 + 0.5 * Math.sin(t / 200);
 
-    // ---- world space (1 unit = 1 art pixel)
+    // ---- world space
     ctx.setTransform(dpr * s, 0, 0, dpr * s, -this.cam.x * dpr * s, -this.cam.y * dpr * s);
-    ctx.drawImage(this.staticLayer, 0, 0);
-    const fillKeys = (keys, color) => {
-      ctx.fillStyle = color;
-      for (const k of keys) ctx.fillRect((k % g.w) * T, Math.floor(k / g.w) * T, T, T);
-    };
+    ctx.drawImage(this.floorLayer, 0, 0);
+    const tilesOf = (keys, color) => { for (const k of keys) this.fillTile(k % g.w, Math.floor(k / g.w), color); };
 
-    // Vision cones of unaware enemies.
-    ctx.fillStyle = 'rgba(255,225,77,0.15)';
+    // Floor overlays (under everything standing).
     for (const d of this.disp.values()) {
       const u = this.unit(d.id);
       if (!u || u.team !== 'enemy' || d.aware || d.alpha < 1) continue;
-      for (const c of this.cone(d)) ctx.fillRect(c.x * T, c.y * T, T, T);
+      for (const c of this.cone(d)) this.fillTile(c.x, c.y, 'rgba(255,225,77,0.17)');
     }
-
     if (!this.busy) {
-      // Patrol routes of unaware enemies: where they will walk next turn.
-      ctx.fillStyle = 'rgba(255,225,77,0.75)';
+      if (ov.enemyReach) tilesOf(ov.enemyReach, 'rgba(255,154,43,0.25)');
+      if (ov.rangeTiles) tilesOf(ov.rangeTiles, 'rgba(255,43,214,0.14)');
+      if (ov.moveTiles) {
+        tilesOf(ov.moveTiles, 'rgba(41,240,255,0.16)');
+        ctx.strokeStyle = 'rgba(41,240,255,0.45)';
+        ctx.lineWidth = 0.75;
+        for (const k of ov.moveTiles) { this.diamond(ctx, k % g.w, Math.floor(k / g.w), 1); ctx.stroke(); }
+      }
+      // Patrol routes: where unaware guards walk next turn.
       for (const u of this.state.units) {
         if (!u.alive || u.team !== 'enemy' || !u.intent || u.intent.type !== 'patrol') continue;
-        for (const p of u.intent.path) ctx.fillRect(p.x * T + 7, p.y * T + 7, 2, 2);
+        ctx.fillStyle = 'rgba(255,225,77,0.85)';
+        for (const p of u.intent.path) { const c = this.centre(p.x, p.y); ctx.fillRect(c.x - 1, c.y - 1, 2, 2); }
         const last = u.intent.path[u.intent.path.length - 1];
-        if (last) { ctx.strokeStyle = 'rgba(255,225,77,0.75)'; ctx.lineWidth = 1; ctx.strokeRect(last.x * T + 4.5, last.y * T + 4.5, 7, 7); }
-      }
-      if (ov.rangeTiles) fillKeys(ov.rangeTiles, 'rgba(255,43,214,0.12)');
-      if (ov.enemyReach) fillKeys(ov.enemyReach, 'rgba(255,154,43,0.2)');
-      if (ov.moveTiles) {
-        fillKeys(ov.moveTiles, 'rgba(41,240,255,0.10)');
-        ctx.fillStyle = 'rgba(41,240,255,0.55)'; // centre dot so reachable squares read on any background
-        for (const k of ov.moveTiles) ctx.fillRect((k % g.w) * T + 7, Math.floor(k / g.w) * T + 7, 2, 2);
+        if (last) { ctx.strokeStyle = 'rgba(255,225,77,0.85)'; ctx.lineWidth = 1; this.diamond(ctx, last.x, last.y, 4); ctx.stroke(); }
       }
       if (ov.path && ov.path.length) {
-        ctx.fillStyle = '#29f0ff';
-        for (const p of ov.path) ctx.fillRect(p.x * T + 6, p.y * T + 6, 4, 4);
         const e = ov.path[ov.path.length - 1];
         ctx.strokeStyle = '#29f0ff';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(e.x * T + 0.5, e.y * T + 0.5, T - 1, T - 1);
-      }
-    }
-
-    // Units, back to front.
-    const list = [...this.disp.values()].sort((a, b) => a.y - b.y);
-    const pulse = 0.5 + 0.5 * Math.sin(t / 200);
-    for (const d of list) {
-      const u = this.unit(d.id);
-      if (!u) continue;
-      const px = d.x * T, py = d.y * T;
-      if (!this.busy && ov.targets && ov.targets.includes(d.id)) {
-        const pending = d.id === ov.pendingTarget;
-        ctx.fillStyle = rgba('#ff2bd6', pending ? 0.45 : 0.18 + 0.2 * pulse);
-        ctx.fillRect(px, py, T, T);
-        ctx.strokeStyle = rgba('#ff2bd6', pending ? 1 : 0.6 + 0.4 * pulse);
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px + 1, py + 1, T - 2, T - 2);
-      }
-      if (!this.busy && ov.inspectId === d.id) {
-        ctx.strokeStyle = '#29f0ff';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
-      }
-      if (this.busy && this.actorId === d.id) {
-        ctx.strokeStyle = rgba('#ff9a2b', 0.5 + 0.5 * pulse);
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.ellipse(px + 8, py + 14, 7, 3, 0, 0, Math.PI * 2);
+        ctx.lineWidth = 1.5;
+        this.diamond(ctx, e.x, e.y, 1);
         ctx.stroke();
       }
-      ctx.globalAlpha = d.alpha;
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.beginPath();
-      ctx.ellipse(px + 8, py + 14.5, 5, 1.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      const bob = u.def && u.def.flying ? Math.round(Math.sin(t / 260 + d.id)) - 2 : 0;
-      this.sprite(u.sprite, px, py + bob, d.facing && d.facing.x < 0);
-      ctx.globalAlpha = 1;
-      if (d.alpha >= 1) {
-        const ratio = clamp(d.hp / d.maxHp, 0, 1);
-        ctx.fillStyle = '#05060c';
-        ctx.fillRect(px + 1, py + T - 2, T - 2, 2);
-        ctx.fillStyle = u.team === 'player' ? '#29f0ff' : '#ff3355';
-        ctx.fillRect(px + 1, py + T - 2, Math.max(1, Math.round((T - 2) * ratio)), 2);
+      if (ov.threats && ov.threats.length) {
+        ctx.strokeStyle = '#ff3355';
+        ctx.lineWidth = 1.5;
+        this.diamond(ctx, ov.threatTarget.x, ov.threatTarget.y, 1);
+        ctx.stroke();
+      }
+      // Selection rings on the floor.
+      for (const d of this.disp.values()) {
+        if (ov.targets && ov.targets.includes(d.id)) {
+          const pending = d.id === ov.pendingTarget;
+          this.fillTile(Math.round(d.x), Math.round(d.y), rgba('#ff2bd6', pending ? 0.5 : 0.2 + 0.2 * pulse));
+          ctx.strokeStyle = rgba('#ff2bd6', pending ? 1 : 0.6 + 0.4 * pulse);
+          ctx.lineWidth = 1.5;
+          this.diamond(ctx, Math.round(d.x), Math.round(d.y), 1);
+          ctx.stroke();
+        }
+        if (ov.inspectId === d.id) {
+          ctx.strokeStyle = '#29f0ff';
+          ctx.lineWidth = 1.5;
+          this.diamond(ctx, Math.round(d.x), Math.round(d.y), 1);
+          ctx.stroke();
+        }
       }
     }
 
-    // Threat lines: each enemy that would hit the target square, from where it would shoot.
+    // Everything that stands up, back to front.
+    const draws = [];
+    for (const b of this.blocks) draws.push({ k: b.x + b.y, k2: b.x, b });
+    for (const d of this.disp.values()) {
+      const u = this.unit(d.id);
+      if (u) draws.push({ k: d.x + d.y + 0.01, k2: d.x, d, u });
+    }
+    draws.sort((a, b) => a.k - b.k || a.k2 - b.k2);
+    const living = [...this.disp.values()].filter((d) => d.alpha > 0);
+    for (const it of draws) {
+      if (it.b) {
+        // See-through buildings when someone stands just behind them.
+        const b = it.b;
+        const faded = b.type === 'wall' && living.some((d) => {
+          const dx = b.x - d.x, dy = b.y - d.y;
+          return dx >= -0.01 && dy >= -0.01 && dx + dy > 0 && dx + dy <= 2.6 && Math.abs(dx - dy) <= 1.6;
+        });
+        this.drawBlock(b, faded);
+      } else this.drawFigure(it.u, it.d, t);
+    }
+
+    // Threat lines: from where each enemy would attack to the threatened square.
     if (!this.busy && ov.threats && ov.threats.length) {
-      const tgt = ov.threatTarget;
-      const t = pulse;
+      const tc = this.centre(ov.threatTarget.x, ov.threatTarget.y);
       for (const th of ov.threats) {
         const d = this.disp.get(th.id);
         if (!d) continue;
-        ctx.strokeStyle = 'rgba(255,154,43,0.55)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([2, 2]);
+        const dc = this.centre(d.x, d.y), fc = this.centre(th.from.x, th.from.y);
         if (th.from.x !== d.x || th.from.y !== d.y) {
+          ctx.strokeStyle = 'rgba(255,154,43,0.7)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 2]);
           ctx.beginPath();
-          ctx.moveTo(d.x * T + 8, d.y * T + 8);
-          ctx.lineTo(th.from.x * T + 8, th.from.y * T + 8);
+          ctx.moveTo(dc.x, dc.y);
+          ctx.lineTo(fc.x, fc.y);
           ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#ff9a2b';
+          ctx.fillRect(fc.x - 1.5, fc.y - 1.5, 3, 3);
         }
-        ctx.setLineDash([]);
-        ctx.strokeStyle = rgba('#ff3355', 0.65 + 0.35 * t);
+        ctx.strokeStyle = rgba('#ff3355', 0.65 + 0.35 * pulse);
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(th.from.x * T + 8, th.from.y * T + 8);
-        ctx.lineTo(tgt.x * T + 8, tgt.y * T + 8);
+        ctx.moveTo(fc.x, fc.y - 10);
+        ctx.lineTo(tc.x, tc.y - 10);
         ctx.stroke();
-        ctx.fillStyle = '#ff3355';
-        ctx.fillRect(th.from.x * T + 6, th.from.y * T + 6, 4, 4);
       }
-      ctx.strokeStyle = '#ff3355';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(tgt.x * T + 1, tgt.y * T + 1, T - 2, T - 2);
     }
 
     // Effects.
@@ -579,19 +700,21 @@ export class BoardRenderer {
       const k = (now - e.t0) / e.dur;
       ctx.globalAlpha = 1 - k;
       if (e.type === 'line') {
+        const a = this.centre(e.a.x, e.a.y), b = this.centre(e.b.x, e.b.y);
         ctx.strokeStyle = e.color;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(e.a.x * T + 8, e.a.y * T + 7);
-        ctx.lineTo(e.b.x * T + 8, e.b.y * T + 7);
+        ctx.moveTo(a.x, a.y - 12);
+        ctx.lineTo(b.x, b.y - 12);
         ctx.stroke();
         ctx.fillStyle = e.color;
-        ctx.fillRect(e.b.x * T + 5, e.b.y * T + 4, 6, 6);
+        ctx.fillRect(b.x - 4, b.y - 16, 8, 8);
       } else if (e.type === 'ring') {
+        const c = this.centre(e.x, e.y);
         ctx.strokeStyle = '#ff9a2b';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(e.x * T + 8, e.y * T + 8, Math.max(1, e.r * T * k), 0, Math.PI * 2);
+        ctx.ellipse(c.x, c.y, Math.max(1, e.r * (TW / 2) * k * 1.4), Math.max(1, e.r * (TH / 2) * k * 1.4), 0, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
@@ -600,57 +723,59 @@ export class BoardRenderer {
     // ---- screen space (crisp text and icons)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    const ts = T * s;
-    for (const d of list) {
+    for (const d of this.disp.values()) {
       const u = this.unit(d.id);
       if (!u || d.alpha < 1) continue;
-      const p = this.toScreen(d.x * T, d.y * T);
-      if (d.block > 0) this.badge(p.x - 2, p.y + ts - 12, 'icon_shield', String(d.block), '#29f0ff');
+      const c = this.centre(d.x, d.y);
+      const head = this.toScreen(c.x, c.y - UNIT - 1);
+      // HP bar over the head.
+      const bw = 26, ratio = clamp(d.hp / d.maxHp, 0, 1);
+      ctx.fillStyle = '#05060c';
+      ctx.fillRect(head.x - bw / 2 - 1, head.y - 1, bw + 2, 5);
+      ctx.fillStyle = u.team === 'player' ? '#29f0ff' : '#ff3355';
+      ctx.fillRect(head.x - bw / 2, head.y, Math.max(1, Math.round(bw * ratio)), 3);
+      if (d.block > 0) this.badge(head.x - bw / 2 - 26, head.y - 4, 'icon_shield', String(d.block), '#29f0ff');
       let i = 0;
       for (const [st, ic] of Object.entries(STATUS_ICON)) {
-        if (u.status[st] > 0 && u.alive) {
-          this.icon(ic, p.x + ts - 9, p.y + 1 + i * 10, 9);
-          i++;
-        }
+        if (u.status[st] > 0 && u.alive) { this.icon(ic, head.x + bw / 2 + 2 + i * 10, head.y - 3, 9); i++; }
       }
-      if (!this.busy && u.team === 'enemy' && u.alive && u.intent) this.intentPlate(u, p.x + ts / 2, p.y);
+      if (!this.busy && u.team === 'enemy' && u.alive && u.intent) this.intentPlate(u, head.x, head.y - 16);
     }
 
     if (!this.busy && ov.threats && ov.threats.length) {
-      // Total damage label on the threatened square.
       const total = ov.threats.reduce((a, b) => a + b.damage, 0);
-      const sp = this.toScreen((ov.threatTarget.x + 0.5) * T, ov.threatTarget.y * T);
-      ctx.font = 'bold 12px ui-monospace, Consolas, monospace';
+      const c = this.centre(ov.threatTarget.x, ov.threatTarget.y);
+      const sp = this.toScreen(c.x, c.y);
+      ctx.font = `bold 12px ${FONT}`;
       ctx.textAlign = 'center';
       const label = `-${total}`;
       const w = ctx.measureText(label).width + 8;
       ctx.fillStyle = '#ff3355';
-      ctx.fillRect(sp.x - w / 2, sp.y - 15, w, 14);
+      ctx.fillRect(sp.x - w / 2, sp.y + 6, w, 14);
       ctx.fillStyle = '#fff';
-      ctx.fillText(label, sp.x, sp.y - 4);
+      ctx.fillText(label, sp.x, sp.y + 17);
     }
     if (!this.busy) {
-      ctx.font = 'bold 11px ui-monospace, Consolas, monospace';
+      ctx.font = `bold 11px ${FONT}`;
       ctx.textAlign = 'center';
-      // Step numbers along the planned path, so you can count your moves.
       if (ov.path) {
         ov.path.forEach((p, i) => {
-          const sp = this.toScreen((p.x + 0.5) * T, (p.y + 0.5) * T);
+          const c = this.centre(p.x, p.y);
+          const sp = this.toScreen(c.x, c.y);
           ctx.fillStyle = 'rgba(4,5,11,0.85)';
           ctx.fillRect(sp.x - 7, sp.y - 7, 14, 14);
           ctx.fillStyle = '#29f0ff';
           ctx.fillText(String(i + 1), sp.x, sp.y + 4);
         });
       }
-      // Moves left, right at your feet.
       const hero = this.disp.get(this.state.activeUnitId);
       if (hero && ov.heroMoveLeft != null) {
-        const hp = this.toScreen(hero.x * T, hero.y * T);
-        const txt = `${ov.heroMoveLeft}`;
+        const c = this.centre(hero.x, hero.y);
+        const sp = this.toScreen(c.x + 9, c.y + 1);
         ctx.fillStyle = ov.heroMoveLeft > 0 ? '#29f0ff' : '#6b7a9c';
-        ctx.fillRect(hp.x + ts - 12, hp.y + ts - 12, 13, 13);
+        ctx.fillRect(sp.x - 6, sp.y - 6, 13, 13);
         ctx.fillStyle = '#04050b';
-        ctx.fillText(txt, hp.x + ts - 5.5, hp.y + ts - 2);
+        ctx.fillText(String(ov.heroMoveLeft), sp.x + 0.5, sp.y + 4);
       }
     }
 
@@ -660,13 +785,13 @@ export class BoardRenderer {
       const k = (now - f.t0) / f.dur;
       const p = this.toScreen(f.wx, f.wy);
       ctx.globalAlpha = 1 - k * k;
-      ctx.font = `bold ${f.big ? 17 : 13}px ui-monospace, Consolas, monospace`;
+      ctx.font = `bold ${f.big ? 18 : 14}px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#000';
-      ctx.strokeText(f.text, p.x, p.y - 4 - 20 * k);
+      ctx.strokeText(f.text, p.x, p.y - 22 * k);
       ctx.fillStyle = f.color;
-      ctx.fillText(f.text, p.x, p.y - 4 - 20 * k);
+      ctx.fillText(f.text, p.x, p.y - 22 * k);
       ctx.globalAlpha = 1;
     }
 
@@ -683,7 +808,7 @@ export class BoardRenderer {
         ctx.fillStyle = b.color;
         ctx.fillRect(0, this.cssH / 2 - 24, this.cssW, 1);
         ctx.fillRect(0, this.cssH / 2 + 23, this.cssW, 1);
-        ctx.font = 'bold 22px ui-monospace, Consolas, monospace';
+        ctx.font = `bold 22px ${FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.shadowColor = b.color;
@@ -706,9 +831,14 @@ export class BoardRenderer {
     ctx.stroke();
   }
 
+  icon(name, x, y, size) {
+    const im = this.img[name];
+    if (im) this.ctx.drawImage(im, Math.round(x), Math.round(y), size, size);
+  }
+
   badge(x, y, iconName, text, color) {
     const ctx = this.ctx;
-    ctx.font = 'bold 10px ui-monospace, Consolas, monospace';
+    ctx.font = `bold 10px ${FONT}`;
     const w = 12 + ctx.measureText(text).width + 3;
     ctx.fillStyle = 'rgba(4,5,11,0.85)';
     ctx.fillRect(x, y, w, 11);
@@ -733,20 +863,20 @@ export class BoardRenderer {
       stunned: ['icon_stun', '', '#ffe14d'],
     };
     const [ic, text, color] = map[it.type] || ['icon_alert', '?', '#fff'];
-    ctx.font = 'bold 11px ui-monospace, Consolas, monospace';
+    ctx.font = `bold 11px ${FONT}`;
     const tw = text ? ctx.measureText(text).width + 3 : 0;
-    const w = 14 + tw;
-    const x = Math.round(cx - w / 2), y = Math.round(top - 9);
-    ctx.fillStyle = 'rgba(4,5,11,0.88)';
-    ctx.fillRect(x, y, w, 13);
+    const w = 15 + tw;
+    const x = Math.round(cx - w / 2), y = Math.round(top);
+    ctx.fillStyle = 'rgba(4,5,11,0.9)';
+    ctx.fillRect(x, y, w, 14);
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, 12);
-    this.icon(ic, x + 2, y + 2, 9);
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, 13);
+    this.icon(ic, x + 3, y + 3, 9);
     if (text) {
       ctx.fillStyle = color;
       ctx.textAlign = 'left';
-      ctx.fillText(text, x + 13, y + 10);
+      ctx.fillText(text, x + 12 + 2, y + 11);
     }
   }
 }
