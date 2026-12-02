@@ -44,6 +44,8 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
     objective: mission.objective, exit: gen ? gen.exit : null, spawns: gen ? gen.spawns : [],
     // Loot only exists on mission maps; the bag is lost if you die.
     loot: gen ? [] : null, bag: [], nextPileId: 1,
+    // Medkits you brought (later: bought at the hub and packed before a mission).
+    medkits: mission.medkits ?? CONFIG.medkit.default, medkitsUsedThisTurn: 0,
     waves: mission.waves || null, alarm: { on: false, next: 0, count: 0 },
     fog: null,
     units: [], nextUnitId: 1, turn: 1, phase: 'setup',
@@ -77,10 +79,14 @@ function startPlayerTurn(state, events) {
     if (u.team !== 'player' || !u.alive) continue;
     u.block = 0;
     tickStatuses(state, u, events);
+    // Owner, round 12: 20 squares while nobody knows you're there, 5 in combat.
+    u.move = inCombat(state) ? CONFIG.player.move : CONFIG.player.exploreMove;
     u.moveLeft = u.status.freeze > 0 ? 0 : u.move;
+    u.stepsThisTurn = 0;
     u.movedThisTurn = false; // for the guns' steady-aim bonus
     if (u.status.freeze > 0) u.status.freeze--;
   }
+  state.medkitsUsedThisTurn = 0;
   if (state.phase !== 'player') return; // a status effect finished you off
   // Energy refills fully, guns get a fresh magazine, RAM regenerates part-way.
   const gear = GEAR[state.gearId];
@@ -118,6 +124,7 @@ export function playerMove(state, x, y) {
     if (spottersOf(state, hero).length) break;
   }
   hero.moveLeft -= walked.length;
+  hero.stepsThisTurn = (hero.stepsThisTurn || 0) + walked.length;
   if (walked.length) hero.movedThisTurn = true;
   events.push({ t: 'move', id: hero.id, path: walked });
   // Grab loot from every square walked over.
@@ -276,6 +283,13 @@ function afterAction(state, events) {
   updateFog(state);
   updateAlarm(state, events);
   const hero = getHero(state);
+  // Combat started this turn: from now on you only get the combat allowance
+  // (counting what you already walked), so sneaking up isn't a free 20 squares.
+  if (inCombat(state) && hero.move > CONFIG.player.move) {
+    hero.move = CONFIG.player.move;
+    hero.moveLeft = Math.max(0, Math.min(hero.moveLeft, CONFIG.player.move - (hero.stepsThisTurn || 0)));
+    events.push({ t: 'combat' });
+  }
   if (state.exit && hero.x === state.exit.x && hero.y === state.exit.y) {
     state.phase = 'won';
     events.push({ t: 'end', result: 'extracted' });
@@ -389,6 +403,35 @@ function applyEffect(state, hero, target, def, eff, events) {
     default:
       throw new Error(`Unknown skill effect: ${eff.op}`);
   }
+}
+
+/** Someone knows you're there (you get the short combat move). */
+export function inCombat(state) {
+  return livingEnemies(state).some((e) => e.aware);
+}
+
+// ---------------------------------------------------------------- medkits
+
+export function canUseMedkit(state) {
+  const hero = getHero(state);
+  if (state.phase !== 'player' || !hero) return { ok: false, reason: 'Not your turn' };
+  if (state.medkits <= 0) return { ok: false, reason: 'No medkits left' };
+  if (hero.hp >= hero.maxHp) return { ok: false, reason: 'Already at full HP' };
+  if (state.medkitsUsedThisTurn >= CONFIG.medkit.perTurn) return { ok: false, reason: 'One medkit per turn' };
+  return { ok: true };
+}
+
+/** Uses a medkit: heals the hero. Doesn't cost moves or skill resource. */
+export function useMedkit(state) {
+  const chk = canUseMedkit(state);
+  if (!chk.ok) return { ok: false, reason: chk.reason, events: [] };
+  const hero = getHero(state);
+  const amount = Math.min(CONFIG.medkit.heal, hero.maxHp - hero.hp);
+  hero.hp += amount;
+  state.medkits--;
+  state.medkitsUsedThisTurn++;
+  state.version++;
+  return { ok: true, events: [{ t: 'heal', id: hero.id, sourceId: hero.id, amount }] };
 }
 
 // ---------------------------------------------------------------- turns

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neon Vilnius — map art sheet</title>
+<style>
+  body { background: #04050b; color: #cfe3ff; font: 11px ui-monospace, Consolas, monospace; margin: 8px; }
+  .t { display: inline-block; margin: 4px; text-align: center; vertical-align: bottom; }
+  img { image-rendering: pixelated; width: 96px; display: block; margin: 0 auto 2px; }
+</style></head>
+<body>
+<p>Every map tile from tools/make_tiles.py, at 3× size.</p>
+<div id="out"></div>
+<script type="module">
+import { TILE_ASSETS } from '../data/tiles.js';
+const out = document.getElementById('out');
+for (const [name, path] of Object.entries(TILE_ASSETS)) {
+  out.insertAdjacentHTML('beforeend', `<div class="t"><img src="../${path}"><div>${name.slice(2)}</div></div>`);
+}
+</script>
+</body></html>

@@ -7,6 +7,7 @@
 //   walkable   [min, max] squares you can stand on (the map's real size)
 //   enemies    [min, max] enemies placed at the start, in groups
 //   stashes    [min, max] loot stashes hidden around the map
+//   medkits    how many you bring (later: bought at the hub and packed before a mission)
 //   objective  'extract' = reach the exit at the far end; 'clear' = kill everyone
 //   waves      null = nobody comes; otherwise reinforcements arrive once the
 //              alarm is up (anyone has spotted you): first wave 'delay' turns
@@ -17,20 +18,22 @@ export const MISSIONS = {
     name: 'Užupis back streets',
     district: 'Užupis',
     recipe: 'streets',
-    walkable: [1000, 2000],
-    enemies: [12, 16],
-    stashes: [5, 8],
+    walkable: [500, 1000],   // owner, round 12: half size while testing
+    enemies: [7, 10],
+    stashes: [3, 5],
+    medkits: 2,
     objective: 'extract',
-    waves: { delay: 2, every: 4, size: [2, 2], max: 2 },
-    brief: 'A gang has taken the courtyards behind the old bakery. Cut through, grab what you can, get out at the far end. If they raise the alarm, more will come.',
+    waves: null,             // owner, round 12: waves only for special events (tower assaults)
+    brief: 'A gang has taken the courtyards behind the old bakery. Cut through, grab what you can, get out at the far end. Shops, stalls and back yards: watch the corners.',
   },
   warehouse: {
     name: 'Vilnelė riverside warehouse',
     district: 'Užupis',
     recipe: 'warehouse',
-    walkable: [1100, 2000],
-    enemies: [12, 16],
-    stashes: [6, 9],
+    walkable: [550, 1000],
+    enemies: [7, 10],
+    stashes: [3, 5],
+    medkits: 2,
     objective: 'extract',
     waves: null,
     brief: 'A smuggler warehouse on the river. Guards, turrets, crates of stolen tech. No backup is coming for them, but they are dug in. The loading dock at the far end is your way out.',
@@ -40,6 +43,7 @@ export const MISSIONS = {
     district: 'Užupis',
     map: 'underpass',
     objective: 'clear',
+    medkits: 2,
     waves: null,
     brief: 'The small test fight: one street, clear every hostile.',
   },

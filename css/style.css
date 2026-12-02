@@ -166,6 +166,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 #controls { display: flex; gap: 6px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); }
 #btn-threat.off { color: var(--dim); }
 #btn-end { flex: 1; }
+#feed { position: absolute; left: 6px; top: 6px; right: 60px; pointer-events: none; font-size: 11px; line-height: 1.35; }
+#feed div { display: inline-block; clear: left; float: left; background: rgba(8,10,20,0.72); border-left: 2px solid #ff3355; padding: 1px 6px; margin-bottom: 2px; color: #cfe3ff; transition: opacity 0.6s; }
+#feed div.old { opacity: 0; }
+#feed b { color: #ff9ab0; font-weight: normal; }
+#btn-med { color: var(--green, #4dff88); min-width: 52px; }
+#btn-med:disabled { color: var(--dim); }
 button.primary {
   color: #fff;
   font-weight: bold;

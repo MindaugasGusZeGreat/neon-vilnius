@@ -1,4 +1,5 @@
 // The one place that maps every image name to a file.
+import { TILE_ASSETS } from './tiles.js';
 // To drop in real art, overwrite the file (keep the size: units are 32x32
 // enemies (Juggernaut 48x48), drawn 1:1; hero sheets are laid out in data/sprites.js; icons 8x8, tiles as noted below; bigger art works if proportions match).
 export const ASSETS = {
@@ -51,4 +52,8 @@ export const ASSETS = {
   icon_blade: 'assets/icons/blade.png',
   icon_fist: 'assets/icons/fist.png',
   icon_explode: 'assets/icons/explode.png',
+
+  // Map art (floors, walls, cover objects), drawn by tools/make_tiles.py.
+  // Names start with t_; see tests/tiles.html for all of them.
+  ...TILE_ASSETS,
 };

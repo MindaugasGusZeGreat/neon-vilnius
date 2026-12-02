@@ -6,7 +6,7 @@ import { CONFIG } from '../data/config.js';
 import { GEAR, STYLES, RESOURCE } from '../data/gear.js';
 import {
   createCombat, playerMove, useSkill, endTurn, canUseSkill, validTargets, heroReach,
-  previewAttack, skillDef,
+  previewAttack, skillDef, useMedkit, canUseMedkit, inCombat,
 } from './core/combat.js';
 import { dangerMap, enemyReach, threatsAt } from './core/enemyAI.js';
 import { spottersOf } from './core/stealth.js';
@@ -44,6 +44,7 @@ async function boot() {
   new ResizeObserver(() => renderer.resize()).observe($('board-wrap'));
   attachBoardInput($('board'), renderer, { onTap: onTileTap });
   $('btn-end').addEventListener('click', onEndTurn);
+  $('btn-med').addEventListener('click', onMedkit);
   $('btn-threat').addEventListener('click', () => {
     save.settings.showDanger = !save.settings.showDanger;
     writeSave(save);
@@ -58,8 +59,9 @@ async function boot() {
   // A big button as an alternative to tapping the same square twice.
   $('btn-confirm').addEventListener('click', onConfirm);
   renderer.speed = save.settings.speed;
+  renderer.onFeed = hud.renderFeed;
   // Test hook: lets automated checks drive the game. Harmless for players.
-  window.__game = { get state() { return state; }, ui, get renderer() { return renderer; }, startFight, onTileTap, onSkillTap, onEndTurn };
+  window.__game = { get state() { return state; }, ui, get renderer() { return renderer; }, startFight, onTileTap, onSkillTap, onEndTurn, onMedkit };
   showTitle();
 }
 
@@ -73,6 +75,8 @@ function startFight(gearId, forceKinds = null, missionId = null) {
   clearSelection();
   hud.hideOverlay();
   renderer.setState(state);
+  renderer.feed = [];
+  hud.renderFeed([]);
   refresh();
   const tiers = state.units.filter((u) => u.team === 'enemy' && u.tier !== 'basic');
   const warn = tiers.some((u) => u.tier === 'legendary')
@@ -134,7 +138,9 @@ function refresh() {
   hud.renderHud(state, ui.danger[key(g, hero.x, hero.y)]);
   hud.renderSkills(state, ui, onSkillTap);
   $('btn-end').disabled = !myTurn;
-  $('btn-threat').textContent = save.settings.showDanger ? 'THREAT ON' : 'THREAT OFF';
+  $('btn-med').textContent = `✚ ${state.medkits}`;
+  $('btn-med').disabled = !myTurn || !canUseMedkit(state).ok;
+  $('btn-threat').textContent = 'THREAT';
   $('btn-threat').classList.toggle('off', !save.settings.showDanger);
   const conf = $('btn-confirm');
   const label = !myTurn ? null : ui.pendingTarget != null ? 'CONFIRM ATTACK' : ui.pendingMove ? 'CONFIRM MOVE' : null;
@@ -295,6 +301,14 @@ function doUse(i, targetId) {
   run(r.events);
 }
 
+function onMedkit() {
+  if (!state || ui.busy || state.phase !== 'player') return;
+  const r = useMedkit(state);
+  if (!r.ok) { hud.setInfo(`${r.reason}.`); return; }
+  clearSelection();
+  run(r.events);
+}
+
 function onEndTurn() {
   if (!state || ui.busy || state.phase !== 'player') return;
   clearSelection();
@@ -363,7 +377,7 @@ function showHelp(fromTitle) {
   hud.showOverlay(
     `<h2>HOW TO PLAY</h2>
      <ul class="help">
-       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. 4 squares per turn, up/down/left/right, split as you like. The number by your feet is what's left.</li>
+       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. 20 squares per turn while nobody knows you're there, 5 once you're in combat (red COMBAT chip). Up/down/left/right, split as you like. The number by your feet is what's left.</li>
        <li><b>Skills:</b> your gear gives 4 skills. Tap one, then tap a pink enemy, then tap it again or press CONFIRM. Self skills: tap twice. Use as many as your resource allows: melee <b>energy</b> refills every turn, guns get a fresh <b>magazine</b> every turn, the hacking chip has 8 <b>RAM</b> and gets +3 back each turn.</li>
        <li><b>Threat:</b> red lines show which enemies will hit you where you stand (or where you plan to move) and for how much. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
        <li><b>Enemies:</b> grey ring = basic (fast, weak), purple = epic (slower, hits hard), gold = LEGENDARY (very slow, huge damage, slams the ground: get out of the red squares, hit and run).</li>
@@ -371,8 +385,8 @@ function showHelp(fromTitle) {
        <li><b>Cover:</b> stand beside a barrier or wall to halve gunfire from that side. Walls block line of sight; hacks go through them.</li>
        <li><b>Missions:</b> reach the green <b>EXIT</b> at the far end (an arrow points to it). Grey areas are places you haven't seen yet: you see the layout, not who is there. Enemies out of your sight are hidden, but one about to attack you is always shown.</li>
        <li><b>Loot:</b> crates and fallen enemies leave loot; walk over it to take it (gold edge = legendary, purple = epic). It's only yours once you reach the exit. Die and you lose all of it; your gear is only damaged.</li>
-       <li><b>Alarm:</b> on some missions, once anyone has spotted you, backup arrives a few turns later through red-marked doors. Kill or lose everyone who saw you and the alarm drops.</li>
-       <li><b>End turn</b> when done. Enemies then act one by one.</li>
+       <li><b>Medkits ✚:</b> you bring 2. Tap ✚ to heal 15 HP (one per turn, costs no moves). Later you'll buy more at the hub.</li>
+       <li><b>End turn</b> when done. Enemies then act one by one; a short line at the top says what each one you can see did.</li>
      </ul>
      <p class="t-dim small">Zoom with two fingers or the + / − buttons, drag to look around.</p>
      <button class="wide primary" data-action="back">${fromTitle ? 'BACK' : 'RESUME'}</button>`,

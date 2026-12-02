@@ -24,13 +24,17 @@ const DIRS4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const FACE = { '0,-1': 'N', '1,-1': 'NE', '1,0': 'E', '1,1': 'SE', '0,1': 'S', '-1,1': 'SW', '-1,0': 'W', '-1,-1': 'NW' };
 
 const RECIPES = {
+  // Owner, round 12: streets felt too narrow. Now 3-4 wide streets between
+  // courtyards, with small shops opening off them through a doorway.
   streets: {
+    theme: 'streets',
     cw: 6, ch: 7,
-    types: [['yard', 0.45], ['alley', 0.55]],
+    types: [['yard', 0.36], ['alley', 0.46], ['shop', 0.18]],
     startType: 'yard', exitType: 'yard',
-    linkWidth: () => 2,
+    linkWidth: (a, b, rng) => (a.type === 'shop' || b.type === 'shop' ? 2 : rng() < 0.5 ? 3 : 4),
   },
   warehouse: {
+    theme: 'warehouse',
     cw: 6, ch: 6,
     types: [['hall', 0.42], ['office', 0.33], ['yard', 0.25]],
     startType: 'yard', exitType: 'yard',
@@ -76,14 +80,16 @@ function tryGenerate(mission, seed) {
   let walk = 0;
   // Grow block by block until the map is big enough.
   for (let n = 0; n < 60; n++) {
-    const from = rng() < 0.7 ? last : pick(cells);
+    const open = cells.filter((c) => c.type !== 'shop');
+    const from = rng() < 0.7 ? last : pick(open);
     const opts = DIRS4.map(([dx, dy]) => [from.cx + dx, from.cy + dy])
       .filter(([x, y]) => x >= 0 && y >= 0 && x < R.cw && y < R.ch && !cellAt(x, y));
     if (!opts.length) { if (from === last) last = pick(cells); continue; }
     // Prefer going up/sideways: the journey leads away from the start.
     opts.sort((a, b) => a[1] - b[1] + (rng() - 0.5) * 1.6);
     const [nx, ny] = opts[0];
-    last = addCell(nx, ny, rollType(), from);
+    const made = addCell(nx, ny, rollType(), from);
+    if (made.type !== 'shop') last = made; // shops are side rooms: the street carries on past them
     if (cells.length >= 6) {
       grid = carve(cells, W, H, R, rng, ri);
       walk = countWalk(grid);
@@ -97,7 +103,7 @@ function tryGenerate(mission, seed) {
     const a = pick(cells);
     const [dx, dy] = pick(DIRS4);
     const b = cellAt(a.cx + dx, a.cy + dy);
-    if (b && !a.links.includes(b)) { link(a, b); made++; }
+    if (b && !a.links.includes(b) && a.type !== 'shop' && b.type !== 'shop') { link(a, b); made++; }
   }
   grid = carve(cells, W, H, R, rng, ri);
   addCover(grid, cells, mission.recipe, rng, ri, pick);
@@ -114,11 +120,11 @@ function tryGenerate(mission, seed) {
     return best;
   };
   // Exit: the farthest dead end (or the farthest block if there is none).
-  const leaves = cells.filter((c) => c !== start && c.links.length === 1);
+  const leaves = cells.filter((c) => c !== start && c.links.length === 1 && c.type !== 'shop');
   const byFar = (leaves.length ? leaves : cells.filter((c) => c !== start)).sort((a, b) => cellDist(b) - cellDist(a));
   const exitCell = byFar[0];
   const exitPos = bestIn(grid, exitCell.rect, (x, y) => dist[y * W + x]);
-  if (!exitPos || dist[exitPos.y * W + exitPos.x] < 40) return null;
+  if (!exitPos || dist[exitPos.y * W + exitPos.x] < 28) return null;
   grid.tiles[exitPos.y * W + exitPos.x] = 'exit';
 
   // Reinforcement doors: other dead ends, else the far blocks.
@@ -135,7 +141,7 @@ function tryGenerate(mission, seed) {
   const taken = new Set();
   const free = (x, y) => grid.tiles[y * W + x] === 'floor' && !taken.has(y * W + x) &&
     dist[y * W + x] >= 10 && !(Math.abs(x - exitPos.x) + Math.abs(y - exitPos.y) < 2);
-  const groupSize = { yard: [2, 3], hall: [2, 3], office: [1, 2], alley: [0, 1] };
+  const groupSize = { yard: [2, 3], hall: [2, 3], office: [1, 2], alley: [0, 1], shop: [0, 1] };
   const target = ri(mission.enemies[0], mission.enemies[1]);
   const order = [exitCell, ...shuffle(cells.filter((c) => c !== start && c !== exitCell && cellDist(c) >= 10), rng)];
   for (let pass = 0; pass < 3 && enemies.length < target; pass++) {
@@ -154,7 +160,7 @@ function tryGenerate(mission, seed) {
         const scan = c.links.map((o) => facing(p, centre(o.rect))).filter((f, j, a) => f && a.indexOf(f) === j).slice(0, 3);
         const e = { x: p.x, y: p.y, scan: scan.length ? scan : [pick(['N', 'E', 'S', 'W'])] };
         // Alley guards walk a beat between two blocks.
-        if (c.type === 'alley' || (pass > 0 && rng() < 0.5)) {
+        if ((c.type === 'alley' || (pass > 0 && rng() < 0.5)) && c.type !== 'shop') {
           const o = pick(c.links);
           const wp = bestIn(grid, o.rect, () => rng());
           if (wp) e.patrol = [[p.x, p.y], [wp.x, wp.y]];
@@ -192,7 +198,7 @@ function tryGenerate(mission, seed) {
 function cellRect(cx, cy, type, ri) {
   const ox = cx * CELL + 2, oy = cy * CELL + 2; // +2: a solid margin round the map
   const size = {
-    yard: [[5, 8], [5, 8]], hall: [[7, 8], [7, 8]], office: [[4, 6], [4, 6]], alley: [[2, 3], [2, 3]],
+    yard: [[6, 8], [6, 8]], hall: [[7, 8], [7, 8]], office: [[4, 6], [4, 6]], alley: [[3, 5], [3, 5]], shop: [[3, 5], [3, 4]],
   }[type];
   const w = ri(size[0][0], size[0][1]), h = ri(size[1][0], size[1][1]);
   const x = ox + ri(0, CELL - 1 - w), y = oy + ri(0, CELL - 1 - h);
@@ -201,15 +207,25 @@ function cellRect(cx, cy, type, ri) {
 
 function carve(cells, W, H, R, rng, ri) {
   const tiles = new Array(W * H).fill('void');
-  const set = (x, y) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y * W + x] = 'floor'; };
-  for (const c of cells) forRect(c.rect, set);
+  // zone: what kind of place each square is, so the art can match it
+  // (0 street/passage, then the block types in ZONES order).
+  const zone = new Uint8Array(W * H);
+  let zid = 0;
+  const set = (x, y) => {
+    if (x > 0 && y > 0 && x < W - 1 && y < H - 1) {
+      tiles[y * W + x] = 'floor';
+      if (zid || !zone[y * W + x]) zone[y * W + x] = zid;
+    }
+  };
+  for (const c of cells) { zid = ZONES.indexOf(c.type); forRect(c.rect, set); }
+  zid = 0;
   const done = new Set();
   for (const a of cells) {
     for (const b of a.links) {
       const id = [a, b].map((c) => `${c.cx},${c.cy}`).sort().join('|');
       if (done.has(id)) continue;
       done.add(id);
-      const w = R.linkWidth(a, b);
+      const w = R.linkWidth(a, b, rng);
       // Join the two rooms with an L-shaped passage of width w.
       const pa = { x: a.rect.x + ri(0, a.rect.w - 1), y: a.rect.y + ri(0, a.rect.h - 1) };
       const pb = { x: b.rect.x + ri(0, b.rect.w - 1), y: b.rect.y + ri(0, b.rect.h - 1) };
@@ -246,8 +262,11 @@ function carve(cells, W, H, R, rng, ri) {
       if (near) tiles[y * W + x] = 'wall';
     }
   }
-  return { w: W, h: H, tiles };
+  return { w: W, h: H, tiles, zone, theme: R.theme, decor: {} };
 }
+
+/** Zone ids stored per square (index = id). */
+export const ZONES = ['street', 'yard', 'alley', 'shop', 'hall', 'office'];
 
 function line(a, b, w, set) {
   const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
@@ -260,16 +279,19 @@ function line(a, b, w, set) {
 /** Cover pieces as lists of [dx, dy] squares. */
 const PIECES = {
   streets: {
-    yard: [['car', [[0, 0], [1, 0]]], ['car', [[0, 0], [0, 1]]], ['bin', [[0, 0]]], ['barricade', [[0, 0], [1, 0], [2, 0]]], ['crates', [[0, 0], [1, 0], [0, 1]]]],
-    alley: [['bin', [[0, 0]]]],
+    yard: [['car', [[0, 0], [1, 0]]], ['car', [[0, 0], [0, 1]]], ['bin', [[0, 0]]], ['barricade', [[0, 0], [1, 0], [2, 0]]],
+      ['crates', [[0, 0], [1, 0], [0, 1]]], ['barrels', [[0, 0], [1, 0]]], ['planter', [[0, 0]]], ['vending', [[0, 0]]], ['stall', [[0, 0], [1, 0]]]],
+    alley: [['bin', [[0, 0]]], ['car', [[0, 0], [1, 0]]], ['car', [[0, 0], [0, 1]]], ['barrels', [[0, 0]]], ['vending', [[0, 0]]], ['crates', [[0, 0]]]],
+    shop: [['counter', [[0, 0], [1, 0]]], ['counter', [[0, 0], [0, 1]]], ['rack', [[0, 0]]]],
   },
   warehouse: {
-    hall: [['shelf', [[0, 0], [1, 0], [2, 0], [3, 0]]], ['shelf', [[0, 0], [0, 1], [0, 2], [0, 3]]], ['crates', [[0, 0], [1, 0]]], ['pillar', [[0, 0]]]],
-    office: [['desk', [[0, 0], [1, 0]]], ['desk', [[0, 0], [0, 1]]]],
-    yard: [['truck', [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]], ['crates', [[0, 0], [1, 0], [1, 1]]], ['bin', [[0, 0]]]],
+    hall: [['shelf', [[0, 0], [1, 0], [2, 0], [3, 0]]], ['shelf', [[0, 0], [0, 1], [0, 2], [0, 3]]], ['crates', [[0, 0], [1, 0]]], ['pillar', [[0, 0]]],
+      ['barrels', [[0, 0], [0, 1]]], ['pallets', [[0, 0], [1, 0]]], ['crates', [[0, 0], [1, 0], [0, 1], [1, 1]]]],
+    office: [['desk', [[0, 0], [1, 0]]], ['desk', [[0, 0], [0, 1]]], ['cabinet', [[0, 0]]], ['server', [[0, 0]]]],
+    yard: [['truck', [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]], ['crates', [[0, 0], [1, 0], [1, 1]]], ['bin', [[0, 0]]], ['barrels', [[0, 0], [1, 0]]], ['pallets', [[0, 0]]]],
   },
 };
-const AMOUNT = { yard: [3, 5], hall: [3, 6], office: [1, 2], alley: [0, 1] };
+const AMOUNT = { yard: [3, 5], hall: [3, 6], office: [1, 3], alley: [1, 2], shop: [1, 2] };
 
 function addCover(grid, cells, recipe, rng, ri, pick) {
   const { w: W, tiles } = grid;
@@ -290,6 +312,9 @@ function addCover(grid, cells, recipe, rng, ri, pick) {
       for (const [x, y] of sq) tiles[y * W + x] = kind;
       const left = countReach(grid);
       if (left !== open - sq.length) { for (const [x, y] of sq) tiles[y * W + x] = 'floor'; continue; }
+      // Remember what each square is, so the renderer draws a car, not a box.
+      const horiz = shape.every(([, dy]) => dy === 0);
+      sq.forEach(([x, y], i) => { grid.decor[y * W + x] = { n: name, i, len: sq.length, h: horiz, v: Math.floor(rng() * 4) }; });
       open -= sq.length;
       placed++;
     }

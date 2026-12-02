@@ -13,7 +13,8 @@ export const CONFIG = {
 
   player: {
     maxHp: 40,
-    move: 4,      // squares per turn (owner feedback: 8 was too much)
+    move: 5,         // squares per turn in combat (someone knows you're there)
+    exploreMove: 20, // squares per turn while no enemy is aware of you (owner, round 12)
     // Skills and their resources (energy / ammo / RAM) live with the gear in data/gear.js.
   },
 
@@ -26,6 +27,12 @@ export const CONFIG = {
     loudNoiseRadius: 7,     // loud skills alert every enemy this close to you
     alertGraceTurn: false,  // true = an enemy alerted on your turn only closes in on its next turn
                             // false = it acts straight away (usually attacks) - feedback round 2
+  },
+
+  medkit: {
+    heal: 15,               // HP restored by one medkit
+    default: 2,             // medkits per mission until the hub sells them
+    perTurn: 1,             // how many can be used in one turn
   },
 
   guns: {

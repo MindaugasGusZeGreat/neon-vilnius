@@ -44,7 +44,7 @@ Hub (heal, repair, upgrade, equip gear from the inventory) → City map (pick a 
 
 - Square grid. The camera follows the player on large maps, with pinch or buttons to zoom.
 - **One player character** for now (a squad may come later, so don't hard-code "one unit" deep in the logic).
-- **Movement:** free each turn, **4 squares**, straight steps only (owner decision; was 8). Upgrades can raise it. Tap a square to see the path, then tap again or press CONFIRM.
+- **Movement:** free each turn, straight steps only. **20 squares while no enemy knows you're there, 5 in combat** (owner decision, round 12; was 8, then 4). Upgrades can raise it. Tap a square to see the path, then tap again or press CONFIRM.
 - **Skills come from gear.** Each piece of gear gives 4 skills (a basic attack plus abilities). Each gear type spends its own resource:
   - **Melee arms** (fists, blades…): **energy**, refills fully every turn (3 for now).
   - **Guns** (shotgun, machine gun, sniper…): **ammo**, a fresh magazine every turn. Special rounds (explosive, shock) instead of a reload skill.
@@ -54,7 +54,8 @@ Hub (heal, repair, upgrade, equip gear from the inventory) → City map (pick a 
 - **Line of sight:** walls block it. **Cover:** standing next to cover reduces ranged damage taken from that side.
 - **Enemy intents:** every enemy shows an icon for its next action (attack with damage number and target squares, hide, heal, buff, call reinforcements). The player always sees the threat before acting.
 - **Stealth:** each enemy has a **vision cone** drawn on the grid. An enemy that hasn't seen you is **unaware**, and attacks on unaware enemies deal **+50%** damage. Noisy actions (shotguns, explosions) alert enemies within a radius; quiet ones (blades, hacks, silenced shots) don't.
-- **Enemies:** at most 10 active at once. More may arrive in waves.
+- **Enemies:** at most 10 active at once. Reinforcement waves only in special events such as tower assaults (owner, round 12).
+- **Medkits:** 2 per mission for now; later bought at the hub and packed before a mission.
 - **Enemy tiers** (also used for loot rarity later): each enemy rolls **basic 70% / epic 25% / legendary 5%**.
   - Basic: fast, low damage, low HP.
   - Epic: slower, hits hard, tough but beatable.
@@ -88,6 +89,8 @@ Everyone starts with the same **default cyber-skeleton** with a fixed number of 
 | Gear and implants | loot, bosses, shops | equipping your build |
 
 ## World
+
+- **Game flow (owner, round 12):** the first mission is a tutorial map. Finishing it unlocks the hub/safehouse, and from there you see the full city map and pick where to go.
 
 - **Future Vilnius** is the city map, shown as a menu of districts.
 - **Side missions** (streets, warehouses): short and repeatable; they give cash, materials and items.

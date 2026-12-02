@@ -5,7 +5,7 @@
 
 ## Status
 
-Milestone 1 is signed off. **Milestone 2 (mission prototype) is built, tested and published. Waiting for the owner's feedback.**
+Milestone 1 is signed off. Milestone 2 (mission prototype) is built; **feedback round 12 on it is built, tested and published. Waiting for the owner's feedback.**
 
 ## Done
 
@@ -159,6 +159,24 @@ Owner's answers: maps of 1000–2000 walkable squares in irregular shapes that m
 - **Extraction:** step onto the green EXIT square (an arrow points to it when it's off screen) → EXTRACTED screen with the loot you carried out.
 - **Death:** FLATLINED screen. All loot carried is lost, gear is marked as damaged (repairs come with the hub, milestone 3).
 
+## Feedback round 12 (mission feedback)
+Owner: maps too big for testing, walking too slow, no need for the camera to jump to each enemy, wants medkits, no waves for now, back alleys too narrow (should feel like a city with shops), floor/wall/crate art too plain; taller buildings OK where they don't hide the player.
+- **Maps half the size:** 500–1000 walkable squares (avg ~770), 7–10 enemies, 3–5 stashes.
+- **Movement:** 20 squares a turn while no enemy knows you're there, 5 in combat (red COMBAT chip; "SPOTTED: COMBAT MOVES" banner). If you're spotted mid-turn, what you already walked counts against the 5.
+- **Enemy turn:** the camera stays on you. A short feed at the top of the map says what each enemy you can see did ("Ganger: walked 3, spotted you!").
+- **Medkits:** 2 per mission, ✚ button next to END TURN, heals 15 HP, one per turn, costs no moves. Later bought at the hub.
+- **Waves off** on all missions (kept in the code for special events such as tower assaults). Enemies that "call backup" still can.
+- **Wider streets:** streets are 3–4 squares wide between cobbled courtyards, with small shops (2-wide doorway) opening off them.
+- **New map art** (tools/make_tiles.py, about 120 pieces, all listed in data/tiles.js, see tests/tiles.html):
+  - Floors: asphalt (cracks, manholes, drains, puddles with neon reflections, litter), pavement along building walls, old-town cobbles in courtyards, checkered shop floors; warehouse concrete (stains, steel plates, grates, hazard and lane markings), office floors.
+  - Walls: brick, peeling plaster, lit shopfronts with awnings, doors with lamps, graffiti, AC units; warehouse corrugated metal, roller shutters, panels. Back buildings are drawn 2–3 storeys tall with lit windows, only where nothing walkable is behind them.
+  - Cover: cars, dumpsters, concrete barriers, wooden and metal crates, barrels, planters, vending machines, market stalls, shop counters and racks; warehouse shelving, pallets, container truck, desks, filing cabinets, server racks, pillars.
+- Big move ranges are shown as a light tint with an outline, so the street art stays visible.
+
+## Testing done for feedback round 12
+- Map generator, 240 maps: 0 problems. Bot simulation incl. missions: 0 problems; bots now extract in about 14 turns (was 30+).
+- Phone-sized browser: 20 moves out of combat, 5 after being spotted, medkit heals and is limited to one per turn, enemy feed lines, both map types with the new art. No console errors.
+
 ## Testing done for milestone 2
 - Map generator (`tests/mapgen.html`), 240 maps: 0 problems. Back streets 1111–1523 walkable squares, warehouse about 1400; exit 67–261 steps from the start; ~10 ms per map.
 - Bot simulation incl. 18 missions per map type: 0 problems (never more than 10 aware enemies, no loot inside walls, wins only on the exit). Bots extracted 10/18 (streets) and 11/18 (warehouse).
@@ -174,7 +192,7 @@ Owner's answers: maps of 1000–2000 walkable squares in irregular shapes that m
 - Tall buildings can hide a square behind them. Tapping there still picks the hidden square, and buildings go see-through when someone stands behind them.
 - Tapping an enemy's body selects that enemy, even if it overlaps the square behind it.
 - Balance is still a guess; judge by feel.
-- Missions are long: walking to the exit can take 30+ turns at 4 squares a turn, and there's no healing during a mission yet.
+- Bots don't use medkits yet (tests only).
 - No sound yet (milestone 7).
 
 ## Decisions made
@@ -192,7 +210,7 @@ Owner's answers: maps of 1000–2000 walkable squares in irregular shapes that m
 - Being hit by an attack skill alerts the victim. Hacks don't, but a damaged victim and unaware allies within 3 squares go to investigate where the hack came from (round 5).
 - The hero's look comes from the equipped gear (`player_<gear>` sprite), so later inventory changes will show on the character.
 - Melee hits hardest per turn, as payment for standing next to enemies.
-- Missions (M2): 1000–2000 walkable squares, random each time; waves only where a mission says so; all unbanked loot lost on death, gear damaged not lost; extraction only at the far end; unexplored = grey outline.
+- Missions (M2, round 12): 500–1000 walkable squares while testing, random each time; waves only for special events (tower assaults); 20 moves out of combat / 5 in combat; 2 medkits per mission; all unbanked loot lost on death, gear damaged not lost; extraction only at the far end; unexplored = grey outline.
 
 ## Testing done for feedback round 9 (enemies redrawn)
 - Every enemy redrawn in the hero's style (tools/make_enemies.py): Street Punk (spiked pipe, overhead smash), Ganger (hood, pistol), Street Medic (lab coat, injector), Chrome Bruiser (chrome gauntlets, two-fist smash with shockwave), Gang Enforcer (riot armour, shouldered rifle, 3-round burst), Sentry Turret (scanning, recoil, smoking death), Juggernaut (bigger 96px mech, reactor core, ground pound). Same animations as the hero: idle, walk, attack, hit, death, 4 directions.
@@ -213,8 +231,8 @@ Owner's answers: maps of 1000–2000 walkable squares in irregular shapes that m
 - Story: owner's STORY.md saved in the project and linked from CLAUDE.md. The prototype fight now takes place in an Užupis back street (Užupis holds the tutorial missions in the story) instead of Žirmūnai.
 
 ## Next
-- Owner feedback on milestone 2: map size and walk length, no healing during a mission, wave strength, fog look.
-- Idea to ask: free (longer) movement while no enemy is aware, so empty stretches go faster.
+- Owner feedback on round 12 (map art, movement, medkits).
+- Planned structure (owner, round 12): the first mission is a tutorial map; finishing it unlocks the hub/safehouse; from the hub you see the whole city map and choose where to go. This shapes milestone 3/4.
 - RAM regen: revisit with the hacking talent tree (owner, round 5).
 - Milestone 3: hub with inventory and equipment, which replaces the style picker.
 

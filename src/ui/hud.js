@@ -33,16 +33,28 @@ export function renderHud(state, incoming) {
   const loot = $('loot-val');
   loot.classList.toggle('hidden', !state.loot);
   if (state.loot) loot.textContent = `LOOT ${state.bag.length}`;
+  // Red COMBAT chip while anyone knows you're there (short moves); on wave
+  // missions it also counts down to the backup.
   const al = $('alarm-val');
-  const on = !!(state.waves && state.alarm.on);
-  al.classList.toggle('hidden', !on);
-  if (on) {
+  const fighting = state.units.some((u) => u.team === 'enemy' && u.alive && u.aware);
+  al.classList.toggle('hidden', !fighting);
+  if (fighting) {
     const n = state.alarm.next - state.turn;
-    al.textContent = n > 0 ? `ALARM · backup in ${n}` : 'ALARM · backup NOW';
+    al.textContent = state.waves && state.alarm.on ? (n > 0 ? `COMBAT · backup in ${n}` : 'COMBAT · backup NOW') : 'COMBAT';
   }
   const inc = $('incoming-val');
   inc.textContent = incoming > 0 ? `⚠ -${incoming} HERE` : 'SAFE HERE';
   inc.classList.toggle('danger', incoming > 0);
+}
+
+/** Short lines about what visible enemies just did; each fades after a few seconds. */
+export function renderFeed(items) {
+  const el = $('feed');
+  const now = performance.now();
+  el.innerHTML = items.filter((it) => now - it.t < 6000)
+    .map((it) => `<div class="${now - it.t > 4500 ? 'old' : ''}"><b>${it.name}:</b> ${it.parts.join(', ')}</div>`).join('');
+  clearTimeout(renderFeed.timer);
+  if (el.innerHTML) renderFeed.timer = setTimeout(() => renderFeed(items), 500);
 }
 
 /** The 4 skill buttons of the equipped gear. */

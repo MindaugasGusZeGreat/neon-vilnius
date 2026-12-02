@@ -63,3 +63,8 @@
 - New: data/missions.js, data/loot.js, src/core/mapgen.js (seeded room/passage generator, void outside), fog.js, loot.js, waves.js, tests/mapgen.html. combat.js mission state (exit, loot piles, bag, alarm, fog); renderer fog/piles/exit arrow/banners; title mission picker; EXTRACTED / FLATLINED screens.
 - 10-aware cap: extra spotters investigate instead. Waves: delay 2, every 4, size 2, max 2 (back streets only).
 - Tests: mapgen 240 maps 0 problems; sim 0 problems; browser checks of pickup, waves, extraction, death, warehouse.
+
+## 2026-12-02 (round 12: mission feedback)
+- Maps 500-1000 walkable, wider streets (3-4) + shop rooms; waves off; 20/5 movement (inCombat), medkits (2, heal 15, 1/turn); enemy-turn feed instead of camera follow.
+- tools/make_tiles.py (121 tiles -> data/tiles.js), src/render/tilePicker.js (floor by zone, wall material per stretch + shop/door/graffiti/vents, tall back walls where nothing walkable behind, decor-based cover), tests/tiles.html.
+- Tests: mapgen 0 problems, sim 0 problems (missions ~14 turns), browser checks at 375x812.
