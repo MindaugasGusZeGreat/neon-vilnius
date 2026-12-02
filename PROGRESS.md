@@ -173,8 +173,13 @@ Owner: attacks looked weak. The punch came from the chest, the blades looked lik
 - The hero's look comes from the equipped gear (`player_<gear>` sprite), so later inventory changes will show on the character.
 - Melee hits hardest per turn, as payment for standing next to enemies.
 
+## Testing done for feedback round 9 (enemies redrawn)
+- Every enemy redrawn in the hero's style (tools/make_enemies.py): Street Punk (spiked pipe, overhead smash), Ganger (hood, pistol), Street Medic (lab coat, injector), Chrome Bruiser (chrome gauntlets, two-fist smash with shockwave), Gang Enforcer (riot armour, shouldered rifle, 3-round burst), Sentry Turret (scanning, recoil, smoking death), Juggernaut (bigger 96px mech, reactor core, ground pound). Same animations as the hero: idle, walk, attack, hit, death, 4 directions.
+- Enemies wind up before their shot / blow / heal / slam lands, the same as the hero.
+- Bot simulation: 0 rule problems (rules unchanged). In game on a phone-sized screen: enemies walk, Ganger / Medic / Punk / Enforcer attacks and the Juggernaut slam all play their animation, hero hit and death play, no console errors. Viewer shows all enemies.
+
 ## Next
-- Hero approved (round 7). Next: redraw all enemies in the hero's style with the same animations (idle, walk, attack, hit, death, 4 directions).
+- Enemies redrawn (round 9): waiting for owner feedback.
 - RAM regen: revisit with the hacking talent tree (owner, round 5).
 - Then milestone 2: 50×50 mission map with rooms and streets, following camera, enemy waves, loot (rarity by tier), extraction point.
 - Milestone 3: hub with inventory and equipment, which replaces the style picker.

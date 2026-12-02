@@ -22,6 +22,14 @@ export const SPRITES = {
   player_machinegun: HERO,
   player_sniper: HERO,
   player_hacking: HERO,
+  // Enemies use the same layout and timing. The Juggernaut is drawn bigger.
+  punk: HERO,
+  gunner: HERO,
+  medic: HERO,
+  bruiser: HERO,
+  enforcer: HERO,
+  turret: HERO,
+  juggernaut: { ...HERO, frame: 96, draw: 48, ground: 92 },
 };
 
 /** Row of the sheet for a view + animation. */

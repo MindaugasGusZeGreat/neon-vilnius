@@ -337,7 +337,7 @@ export class BoardRenderer {
   async handle(ev) {
     const A = CONFIG.anim;
     const d = ev.id != null ? this.disp.get(ev.id) : null;
-    const now = performance.now();
+    let now = performance.now();
     switch (ev.t) {
       case 'actor':
         // One enemy at a time: mark it, bring it into view, pause so it can be followed.
@@ -360,15 +360,7 @@ export class BoardRenderer {
       }
       case 'skill': {
         if (ev.targetId === ev.sourceId) return;
-        const src = this.disp.get(ev.sourceId);
-        const su = this.unit(ev.sourceId);
-        if (src && su && SPRITES[su.sprite]) {
-          // Wind-up first, so the bullet / bolt / blow lands on the attack frame.
-          const tb = this.disp.get(ev.targetId);
-          if (tb && (tb.x !== src.x || tb.y !== src.y)) src.facing = { x: Math.sign(tb.x - src.x), y: Math.sign(tb.y - src.y) };
-          src.act = { name: 'attack', t0: performance.now() };
-          await this.wait(300); // wind-up: the hit lands on the strike frame
-        }
+        await this.windUp(ev.sourceId, ev.targetId);
         const kind = ev.type === 'hack' ? 'hack' : ev.range > 1 ? 'shot' : 'melee';
         this.lineEffect(ev.sourceId, ev.targetId, kind, now, { hits: ev.hits, explode: ev.explode, blade: ev.blade });
         await this.wait(A.attackMs);
@@ -377,11 +369,13 @@ export class BoardRenderer {
       case 'slam':
         // The legendary pounds the marked squares: a flash on each, then the shockwave.
         if (d) d.hitT = 0;
+        if (await this.windUp(ev.id, null, 330)) now = performance.now();
         this.effects.push({ type: 'slam', tiles: ev.tiles, t0: now, dur: 900 / this.speed });
         this.float(d, ev.shape === 'cone' ? 'SHOCKWAVE' : 'GROUND SLAM', '#ffb02b', true);
         await this.wait(A.attackMs);
         return;
       case 'attack':
+        if (await this.windUp(ev.id, ev.targetId)) now = performance.now();
         this.lineEffect(ev.id, ev.targetId, ev.kind, now);
         if (ev.covered) this.float(this.disp.get(ev.targetId), 'COVER', '#8fa3c7');
         await this.wait(A.attackMs);
@@ -417,7 +411,10 @@ export class BoardRenderer {
       }
       case 'heal':
         if (d) { d.hp = Math.min(d.maxHp, d.hp + ev.amount); this.float(d, `+${ev.amount}`, '#4dff88'); }
-        if (ev.sourceId !== ev.id) this.lineEffect(ev.sourceId, ev.id, 'heal', now);
+        if (ev.sourceId !== ev.id) {
+          if (await this.windUp(ev.sourceId, ev.id)) now = performance.now();
+          this.lineEffect(ev.sourceId, ev.id, 'heal', now);
+        }
         await this.wait(A.attackMs);
         return;
       case 'block':
@@ -487,6 +484,19 @@ export class BoardRenderer {
    *   heal   green motes rising off the healed unit
    * Explosive rounds add a fireball at the target.
    */
+  /** Animated attackers turn to the target and play their attack; the blow,
+   *  shot or heal then lands on the strike frame. Returns true if it waited. */
+  async windUp(sourceId, targetId, ms = 300) {
+    const src = this.disp.get(sourceId);
+    const su = this.unit(sourceId);
+    if (!src || !su || !SPRITES[su.sprite]) return false;
+    const tb = targetId != null ? this.disp.get(targetId) : null;
+    if (tb && (tb.x !== src.x || tb.y !== src.y)) src.facing = { x: Math.sign(tb.x - src.x), y: Math.sign(tb.y - src.y) };
+    src.act = { name: 'attack', t0: performance.now() };
+    await this.wait(ms);
+    return true;
+  }
+
   lineEffect(fromId, toId, kind, now, { hits = 1, explode = false, blade = false } = {}) {
     const a = this.disp.get(fromId), b = this.disp.get(toId);
     if (!a || !b) return;

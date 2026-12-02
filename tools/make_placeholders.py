@@ -76,7 +76,7 @@ def put(px, x, y, code):
         px[y][x] = rgba(code)
 
 
-# Character sprites (32x32) are drawn by tools/make_sprites.py.
+# Character sprite sheets are drawn by tools/make_hero.py and tools/make_enemies.py.
 
 
 # ---------------------------------------------------------------- icons 8x8

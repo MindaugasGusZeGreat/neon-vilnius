@@ -6,7 +6,7 @@
 <title>Neon Vilnius — character viewer</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
-  /* A look at every hero animation, big, in all 4 directions. */
+  /* A look at every character animation (hero and enemies), big, in all 4 directions. */
   body { overflow: auto; }
   #v-wrap { max-width: 480px; margin: 0 auto; padding: 10px; color: var(--text); font-family: monospace; }
   #v-wrap h1 { font-size: 16px; color: var(--cyan); margin: 6px 0 10px; letter-spacing: 1px; }
@@ -27,16 +27,19 @@
   <div class="v-row" id="v-anim"></div>
   <div class="v-row" id="v-speed"></div>
   <p class="v-note">Top: facing you (right, left). Bottom: facing away (right, left).
-    In the game the hero is drawn this detailed but smaller.<br><a href="index.html">Back to the game</a></p>
+    In the game every character is drawn this detailed but smaller.<br><a href="index.html">Back to the game</a></p>
 </div>
 <script type="module">
 import { SPRITES, spriteRow } from './data/sprites.js';
 import { ASSETS } from './data/assets.js';
 
-const GEARS = ['fists', 'blades', 'shotgun', 'machinegun', 'sniper', 'hacking'];
+// Hero gear first, then every enemy.
+const GEARS = ['fists', 'blades', 'shotgun', 'machinegun', 'sniper', 'hacking',
+  'punk', 'gunner', 'medic', 'bruiser', 'enforcer', 'turret', 'juggernaut'];
+const sheet = (g) => (SPRITES[g] ? g : `player_${g}`);
 const state = { gear: 'blades', anim: 'idle', speed: 1, t0: performance.now() };
 const imgs = {};
-for (const g of GEARS) { const im = new Image(); im.src = ASSETS[`player_${g}`]; imgs[g] = im; }
+for (const g of GEARS) { const im = new Image(); im.src = ASSETS[sheet(g)]; imgs[g] = im; }
 
 function buttons(id, list, key, label = (x) => x) {
   const row = document.getElementById(id);
@@ -50,7 +53,7 @@ function buttons(id, list, key, label = (x) => x) {
   }
 }
 function refresh() {
-  buttons('v-gear', GEARS, 'gear');
+  buttons('v-gear', GEARS, 'gear', (g) => ({ gunner: 'ganger', punk: 'street punk' }[g] || g));
   buttons('v-anim', Object.keys(SPRITES.player_fists.anims), 'anim');
   buttons('v-speed', [1, 0.5, 0.25], 'speed', (s) => (s === 1 ? 'normal speed' : s === 0.5 ? 'half speed' : 'slow motion'));
 }
@@ -71,7 +74,7 @@ function floor(cx, cy) {
 }
 
 function draw(t) {
-  const def = SPRITES[`player_${state.gear}`];
+  const def = SPRITES[sheet(state.gear)];
   const im = imgs[state.gear];
   const a = def.anims[state.anim];
   const n = Math.floor(((t - state.t0) / 1000) * a.fps * state.speed);
@@ -83,7 +86,7 @@ function draw(t) {
     floor(cx, gy);
     if (!im.complete) continue;
     const row = spriteRow(def, view, state.anim);
-    const size = 192; // 3x the sheet's pixels
+    const size = def.draw > 32 ? 216 : 192; // 3x the sheet's pixels (Juggernaut a bit less so it fits)
     const x = cx - size / 2, y = gy - (def.ground / def.frame) * size;
     ctx.save();
     if (flip) { ctx.translate(x + size, y); ctx.scale(-1, 1); } else ctx.translate(x, y);

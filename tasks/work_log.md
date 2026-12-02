@@ -46,3 +46,8 @@
 
 ## 2026-12-02 (feedback round 8)
 - Keyframed attacks (kf helper): lunge punch with correct twist (yaw sign was inverted), scythe mantis blades on forearms with overhead wind-up and full-body cut, shouldered gun stance (stock mounted to shoulder in draw), sniper kneel. Attack 12 fps, renderer wind-up 300 ms.
+
+## 2026-12-02 (enemies, round 9)
+- tools/make_enemies.py: all 7 enemies on the hero rig (per-kind SPEC: build, outfit, head, weapon, attack style); turret custom tripod, Juggernaut 96px frames. tools/make_sprites.py removed.
+- Renderer windUp() helper: enemy attack / heal / slam events play the source's attack anim before effects. sprites.js + viewer list all enemies.
+- Sim 0 problems; in-game check at 375x812 of every enemy attack incl. Juggernaut slam, no console errors.

@@ -32,6 +32,6 @@ The full design brief is in `CLAUDE.md`. Progress, decisions and known bugs are 
 - Run locally: `python tools/dev_server.py 8124`, then open http://localhost:8124
   (ES modules don't load from `file://`).
 - Tests: open http://localhost:8124/tests/sim.html. Expect `problems: 0`.
-- Regenerate placeholder art: `python tools/make_placeholders.py` (tiles, icons), `python tools/make_sprites.py` (enemies) and `python tools/make_hero.py` (animated hero sheets, uses `tools/rig.py`).
+- Regenerate placeholder art: `python tools/make_placeholders.py` (tiles, icons), `python tools/make_hero.py` (animated hero sheets) and `python tools/make_enemies.py` (animated enemy sheets); both use `tools/rig.py`.
 - `viewer.html` shows every hero animation big, for checking art.
 - Live version: published from the `main` branch with GitHub Pages.
