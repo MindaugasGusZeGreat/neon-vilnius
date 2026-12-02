@@ -51,3 +51,7 @@
 - tools/make_enemies.py: all 7 enemies on the hero rig (per-kind SPEC: build, outfit, head, weapon, attack style); turret custom tripod, Juggernaut 96px frames. tools/make_sprites.py removed.
 - Renderer windUp() helper: enemy attack / heal / slam events play the source's attack anim before effects. sprites.js + viewer list all enemies.
 - Sim 0 problems; in-game check at 375x812 of every enemy attack incl. Juggernaut slam, no console errors.
+
+## 2026-12-02 (enemy fixes, round 10)
+- make_enemies.py: punk pipe pose, medic closed coat (high draw bias), shoulder bar thinner/lower + upright pitch (no hump), helmet head raised, bruiser 'brawler' head + skin upper arms + chest blob, Juggernaut 'borg' head/chest plates/flat pauldrons, turret rebuilt with box() helper. Slam fists closer so they stay in frame.
+- In-game load at fight start: no console errors.

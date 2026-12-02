@@ -20,7 +20,6 @@ from rig import (Camera, capsule, blob, poly, dots, line3, compose, sheet, ik,  
                  add, sub, mul, norm, lerp, cross, dot, rot_pitch, rot_yaw)
 from make_hero import M, kf, seg, mix, STEEL, CHROME, PLATE, SHADOW, GUNM  # noqa: E402
 from make_placeholders import write_png  # noqa: E402
-from rig import capsule as _capsule, blob as _blob, poly as _poly, dots as _dots, line3 as _line3  # noqa: E402
 
 VIEWS = {'front': 42, 'back': 140}
 ANIMS = [('idle', 8), ('walk', 8), ('attack', 8), ('hit', 4), ('death', 8)]
@@ -42,7 +41,7 @@ PUNK_PANTS = M(['09080d', '17131f', '261f33', '382e4b', '50436a'])
 HOODIE = M(['100b08', '261a11', '40301f', '5c4630', '7e6243'], 'c08a50')
 DARK_PANTS = M(['08090d', '14171f', '222631', '323846', '485062'])
 BOOTS = M(['050508', '0e0f14', '191b22', '282b35', '3e4250'])
-LABCOAT = M(['333a46', '5e6878', '949eb0', 'c4ccda', 'eaf0f8'], 'a0ffc8')
+LABCOAT = M(['333a46', '5e6878', '949eb0', 'c4ccda', 'eaf0f8'], 'd0ffe4')
 TANK = M(['0c0c10', '1a1a22', '2a2a36', '3e3e4e', '565668'])
 ARMOR = M(['0d0f17', '1f2434', '363f56', '55617e', '8391b0'], 'b48cff')
 ARMOR_D = M(['08090f', '141824', '232a3c', '363f58', '4e5a78'])
@@ -67,13 +66,13 @@ SPEC = {
     'medic': dict(size=0.98, width=0.95, outfit='labcoat', head='medmask', weapon='injector', style='inject',
                   top=LABCOAT, pants=DARK_PANTS, boots=BOOTS, sleeve=LABCOAT, fore=LABCOAT, hand=ARMOR_D,
                   skin=SKIN, hair=None, trim=None),
-    'bruiser': dict(size=1.04, width=1.4, outfit='tank', head='bald', weapon='gauntlets', style='smash',
-                    top=TANK, pants=DARK_PANTS, boots=BOOTS, sleeve=CHROME, fore=CHROME, hand=CHROME,
+    'bruiser': dict(size=1.06, width=1.22, outfit='tank', head='brawler', weapon='gauntlets', style='smash',
+                    top=TANK, pants=DARK_PANTS, boots=BOOTS, sleeve=SKIN, fore=CHROME, hand=CHROME,
                     skin=SKIN, hair=None, trim=PURPLE),
     'enforcer': dict(size=1.04, width=1.15, outfit='armor', head='helmet', weapon='rifle', style='rifle',
                      top=ARMOR, pants=ARMOR_D, boots=BOOTS, sleeve=ARMOR_D, fore=ARMOR, hand=ARMOR_D,
                      skin=SKIN, hair=None, trim=PURPLE),
-    'juggernaut': dict(size=1.5, width=1.85, outfit='mech', head='mech', weapon='mechfists', style='slam',
+    'juggernaut': dict(size=1.58, width=1.5, outfit='mech', head='borg', weapon='mechfists', style='slam',
                        top=JUG, pants=JUG_D, boots=JUG_D, sleeve=JUG_D, fore=JUG, hand=JUG,
                        skin=JUG, hair=None, trim=GOLD, frame=96, ground=92),
 }
@@ -89,21 +88,22 @@ def stance(kind):
     }
     if kind == 'punk':
         # pipe resting on the shoulder, free fist up, leaning in
-        p.update(pel=(0.0, 0.0, 27.0), pitch=0.16, footR=(3.0, -4.2, 2.4), footL=(-2.5, 4.4, 2.4),
-                 handR=(2.5, -7.0, 37.0), wdir=norm((-0.55, -0.2, 0.8)), handL=(6.0, 3.5, 36.0))
+        # pipe held low in front and resting back over the right shoulder
+        p.update(pel=(0.0, 0.0, 27.5), pitch=0.1, footR=(3.0, -4.2, 2.4), footL=(-2.5, 4.4, 2.4),
+                 handR=(4.5, -6.0, 29.5), wdir=norm((-0.42, -0.04, 0.9)), handL=(2.5, 6.8, 25.0))
     elif kind == 'gunner':
         p.update(handR=(3.0, -6.8, 26.0), wdir=norm((0.5, 0.0, -0.85)))
     elif kind == 'medic':
         p.update(handR=(6.0, -3.5, 33.0), wdir=norm((1.0, 0.05, -0.3)), handL=(3.0, 4.5, 35.0))
     elif kind == 'bruiser':
-        p.update(pel=(0.0, 0.0, 27.5), pitch=0.2, footR=(3.0, -4.5, 2.4), footL=(-2.5, 4.6, 2.4),
-                 handR=(5.0, -8.5, 25.0), handL=(4.0, 8.5, 26.0))
+        p.update(pel=(0.0, 0.0, 28.0), pitch=0.07, footR=(3.0, -4.6, 2.4), footL=(-2.5, 4.8, 2.4),
+                 handR=(4.5, -8.6, 24.0), handL=(3.5, 8.6, 24.5))
     elif kind == 'enforcer':
         p.update(gun={'grip': (6.5, -4.0, 32.5), 'dir': norm((1.0, -0.05, -0.18)), 'kick': 0.0, 'mount': 0.0},
                  footR=(2.6, -3.8, 2.4), footL=(-2.2, 4.0, 2.4))
     elif kind == 'juggernaut':
-        p.update(pel=(0.0, 0.0, 26.0), pitch=0.28, footR=(2.5, -4.6, 2.4), footL=(-2.0, 4.6, 2.4),
-                 handR=(5.0, -9.5, 15.0), handL=(4.0, 9.5, 16.0))
+        p.update(pel=(0.0, 0.0, 27.5), pitch=0.05, footR=(2.5, -5.0, 2.4), footL=(-2.0, 5.0, 2.4),
+                 handR=(3.5, -8.8, 19.0), handL=(2.5, 8.8, 19.5))
     return p
 
 
@@ -225,11 +225,11 @@ def anim_pose(kind, name, t):
         # Both fists raised overhead, then hammered down into the ground in front.
         big = style == 'slam'
         p['pitch'] = base['pitch'] - 0.25 * w + (0.7 if big else 0.6) * k
-        p['pel'] = add(base['pel'], (-1.5 * w + 4.0 * k, 0.0, 2.0 * w - (6.0 if big else 5.0) * k))
+        p['pel'] = add(base['pel'], (-1.5 * w + 2.5 * k, 0.0, 2.0 * w - (6.0 if big else 5.0) * k))
         p['footR'] = add(base['footR'], (4.0 * k, 0.0, 0.0))
         p['footL'] = add(base['footL'], (2.0 * k, 0.0, 0.0))
-        p['handR'] = lerp(lerp(base['handR'], (2.0, -3.5, 49.0), w), (16.0, -3.0, 4.0), k)
-        p['handL'] = lerp(lerp(base['handL'], (2.0, 3.5, 49.0), w), (16.0, 3.0, 4.0), k)
+        p['handR'] = lerp(lerp(base['handR'], (2.0, -3.5, 49.0), w), (10.5, -3.0, 4.5), k)
+        p['handL'] = lerp(lerp(base['handL'], (2.0, 3.5, 49.0), w), (10.5, 3.0, 4.5), k)
         p['nod'] = -0.2 * w + 0.15 * k
         p['charge'] = w
         p['flash'] = 1.0 if 0.33 <= t < 0.6 else 0.0
@@ -288,12 +288,12 @@ def draw(kind, P0, cam):
     left = norm(sub(T((0, 1, 0)), T((0, 0, 0))))
     up = norm(sub(T((0, 0, 1)), T((0, 0, 0))))
     shw = 6.4 * W
-    short_neck = sp['head'] in ('mech', 'bald')
+    short_neck = sp['head'] == 'borg'
     shR, shL = T((0.0, -shw, 15.4 + br)), T((0.0, shw, 15.4 + br))
     neck = T((0.3, 0.0, (16.4 if short_neck else 17.6) + br * 0.7))
     chest = T((0.2, 0.0, 11.0 + br * 0.6))
     waist = T((0.0, 0.0, 4.0))
-    headC = rot_pitch(T((0.9 if short_neck else 0.7, 0.0, (21.0 if sp['head'] == 'mech' else 23.2) + br * 0.4)), neck, P['nod'])
+    headC = rot_pitch(T((0.9 if short_neck else 0.7, 0.0, (21.6 if short_neck else 24.0 if sp['head'] == 'helmet' else 23.2) + br * 0.4)), neck, P['nod'])
     hfwd = norm(sub(rot_pitch(add(headC, fwd), headC, P['nod']), headC))
     hipR = rot_yaw(add(pel, (0, -3.3 * W * S, 0)), pel, P['yaw'] * 0.3)
     hipL = rot_yaw(add(pel, (0, 3.3 * W * S, 0)), pel, P['yaw'] * 0.3)
@@ -317,15 +317,13 @@ def draw(kind, P0, cam):
 
     # ---- coat / labcoat tails
     if sp['outfit'] == 'labcoat':
-        zb = lambda q: (q[0], q[1], max(0.6, q[2]))
-        tl = [add(add(waist, mul(left, 5.0 * W)), mul(fwd, -2.5)), add(add(waist, mul(left, -5.0 * W)), mul(fwd, -2.5)),
-              zb(add(pel, (-3.0, -6.0 * W, -13.0))), zb(add(pel, (-3.0, 6.0 * W, -13.0)))]
-        parts.append(poly(cam, tl, top, 'tail', bias=-0.5))
-        for sgn, side in ((1, 'L'), (-1, 'R')):
-            swing = 0.35 * (P0['foot' + side][0] - stance(kind)['foot' + side][0])
-            pts = [T((5.0, 1.0 * sgn, 13.0)), T((3.0, 6.4 * W * sgn, 14.5)),
-                   zb(add(pel, (2.6 + swing, 6.6 * W * sgn, -13.5))), zb(add(pel, (4.0 + swing, 1.6 * sgn, -13.5)))]
-            parts.append(poly(cam, pts, top, 'flap' + side, bias=-1.5))
+        # Closed coat down to the knees: drawn over the thighs so legs never poke through.
+        hem = add(pel, (0.6, 0.0, -10.5))
+        parts.append(capsule(cam, add(pel, (0.0, 0.0, 2.0)), hem, 4.6 * rS, 5.6 * rS, top, 'torso', bias=8.0))
+        parts.append(capsule(cam, add(hem, (0, -4.2, 0.2)), add(hem, (0, 4.2, 0.2)), 1.6, 1.6, top, 'torso', bias=8.1))
+        if cam.front:
+            # front opening of the coat
+            parts.append(line3(cam, T((5.4, 0.0, 3.0)), add(hem, (5.6, 0.0, 0.8)), '5e6878', bias=8.3))
         # backpack with a green status light
         bp = add(chest, mul(fwd, -5.5 * W))
         parts.append(blob(cam, bp, 4.0 * W, 5.0, ARMOR_D, 'pack', bias=-0.6))
@@ -334,7 +332,13 @@ def draw(kind, P0, cam):
     # ---- torso
     parts.append(capsule(cam, hipR, hipL, 3.7 * rS, 3.7 * rS, sp['pants'], 'torso'))
     parts.append(capsule(cam, waist, chest, 5.0 * rS, 6.0 * rS, top, 'torso'))
-    parts.append(capsule(cam, add(shR, mul(left, 1.4 * W)), add(shL, mul(left, -1.4 * W)), 5.0 * rS, 5.0 * rS, top, 'torso', bias=0.1))
+    # Shoulder line: thickness grows slowly with bulk, else broad bodies get a hump.
+    rb = 4.6 * rS ** 0.35
+    parts.append(capsule(cam, add(add(shR, mul(left, 1.4 * W)), mul(up, -1.8)), add(add(shL, mul(left, -1.4 * W)), mul(up, -1.8)),
+                         rb, rb, top, 'torso', bias=0.1))
+    if sp['outfit'] in ('tank', 'mech'):
+        # big chest pushed forward, so the mass sits in front, not on the back
+        parts.append(blob(cam, T((2.6, 0.0, 11.5 + br)), 6.2 * W * S, 5.0 * S, top, 'torso', bias=0.3))
     parts.append(capsule(cam, add(waist, add(mul(left, -4.6 * W), (0, 0, -2.6))), add(waist, add(mul(left, 4.6 * W), (0, 0, -2.6))),
                          1.4 * rS, 1.4 * rS, GUNMETAL, 'torso', bias=0.6))
     front = cam.front
@@ -364,25 +368,29 @@ def draw(kind, P0, cam):
             parts.append(dots(cam, [T((6.6, -2.0, 11.0)), T((6.6, -2.0, 9.5))], RED, bias=5))
             parts.append(line3(cam, T((6.4, -4.4, 5.6)), T((6.4, 4.4, 5.6)), PURPLE, bias=5))
         else:
-            parts.append(poly(cam, [T((-6.0, -4.0, 14.0)), T((-6.0, 4.0, 14.0)), T((-5.8, 3.6, 4.0)), T((-5.8, -3.6, 4.0))], ARMOR_D, 'torso', bias=4))
+            parts.append(poly(cam, [T((-5.4, -3.6, 13.0)), T((-5.4, 3.6, 13.0)), T((-5.2, 3.2, 4.0)), T((-5.2, -3.2, 4.0))], ARMOR_D, 'torso', bias=4))
             parts.append(dots(cam, [T((-6.4, k, 12.0)) for k in (-2.0, 0.0, 2.0)], RED, bias=5))
         for sh, sgn, g in ((shR, -1, 'armR'), (shL, 1, 'armL')):
-            parts.append(blob(cam, add(sh, add(mul(left, 1.2 * sgn), (0, 0, 1.4))), 4.4 * W, 3.2, HELMET, g, bias=0.4))
+            parts.append(blob(cam, add(sh, add(mul(left, 0.9 * sgn), (0, 0, 0.4))), 3.6, 2.5, HELMET, g, bias=0.4))
     if o == 'mech':
-        # reactor core in the chest, vents, hazard stripes, huge pauldrons
+        # Armoured chest plates around a red-hot reactor, gold hazard trim,
+        # flat pauldrons, cooling fins on the back.
         if front:
-            core = T((6.6 * W * 0.85, 0.0, 9.5))
-            parts.append(blob(cam, core, 4.2, 4.2, M(['5a2008', '8f3a10', 'ff9a2b', 'ffe14d', 'fff6c8']), 'core', bias=4))
+            for sgn in (-1, 1):
+                plate = [T((6.2, 0.6 * sgn, 15.0)), T((5.4, 6.6 * W * sgn, 15.2)), T((5.0, 5.6 * W * sgn, 8.0)), T((6.4, 0.6 * sgn, 7.0))]
+                parts.append(poly(cam, plate, JUG, 'torso', bias=3.6, edge='ffd27a'))
+            core = T((7.0, 0.0, 10.0))
+            parts.append(blob(cam, core, 3.4, 3.4, M(['5a0810', '9a1020', 'ff3355', 'ff9a6a', 'fff0e0']), 'core', bias=4.2))
             parts.append(dots(cam, [core], 'ffffff', bias=5))
-            parts.append(dots(cam, [T((6.0 * W * 0.85, k, 3.0)) for k in (-6, -4, -2, 0, 2, 4, 6)], GOLD, bias=4.5))
+            parts.append(dots(cam, [T((6.0, k, 4.6)) for k in (-5, -3, -1, 1, 3, 5)], GOLD, bias=4.5))
         else:
-            for k in (-3.0, 0.0, 3.0):
-                parts.append(capsule(cam, T((-6.5 * W * 0.85, k, 14.0)), T((-6.5 * W * 0.85, k, 6.0)), 1.0, 1.0, JUG_D, None, bias=4))
-                parts.append(dots(cam, [T((-7.2 * W * 0.85, k, 10.0))], ORANGE, bias=5))
+            for k in (-3.6, -1.2, 1.2, 3.6):
+                parts.append(line3(cam, T((-5.6, k, 14.0)), T((-5.6, k, 5.0)), '17181d', bias=4))
+            parts.append(dots(cam, [T((-6.0, k, 9.5)) for k in (-2.4, 0.0, 2.4)], RED, bias=5))
         for sh, sgn, g in ((shR, -1, 'armR'), (shL, 1, 'armL')):
-            pc = add(sh, add(mul(left, 1.8 * sgn), (0, 0, 2.6)))
-            parts.append(blob(cam, pc, 6.4, 4.6, JUG, g, bias=0.6))
-            parts.append(dots(cam, [add(pc, add(mul(fwd, k), (0, 0, 2.0))) for k in (-3.0, -1.0, 1.0, 3.0)], GOLD, bias=1.2))
+            pc = add(sh, add(mul(left, 1.0 * sgn), (0, 0, -0.8)))
+            parts.append(capsule(cam, add(pc, mul(fwd, -2.6)), add(pc, mul(fwd, 2.6)), 2.7 * S, 2.7 * S, JUG, g, bias=0.6))
+            parts.append(line3(cam, add(add(pc, mul(fwd, -3.0)), (0, 0, 2.6 * S)), add(add(pc, mul(fwd, 3.0)), (0, 0, 2.6 * S)), GOLD, bias=1.2))
 
     # ---- head
     hs = S * (0.85 if sp['head'] == 'mech' else 1.0)
@@ -417,12 +425,19 @@ def draw(kind, P0, cam):
             parts.append(capsule(cam, add(v, mul(left, -2.4)), add(v, mul(left, 2.0)), 1.0, 1.0, M([GREEN_D, GREEN_D, GREEN, 'a8ffc8', 'eafff2']), 'head', bias=3))
             m = add(add(headC, mul(hfwd, 3.4)), (0, 0, -2.2))
             parts.append(blob(cam, m, 2.3, 1.6, LABCOAT, 'head', bias=2.6))
-    elif h == 'bald':
-        parts.append(blob(cam, headC, 4.2 * hs, 4.6 * hs, sp['skin'], 'head'))
+    elif h == 'brawler':
+        # Human brawler: shaved head, dark stubble cap, chrome jaw, red goggle band.
+        parts.append(blob(cam, headC, 4.2 * hs, 4.8 * hs, sp['skin'], 'head'))
+        parts.append(blob(cam, add(add(headC, mul(hfwd, -0.8)), (0, 0, 1.6)), 4.0 * hs, 3.4 * hs, M(['0a0808', '161210', '241c18', '332822', '443630']), 'head', bias=0.05))
         if front:
-            v = add(add(headC, mul(hfwd, 3.5 * hs)), (0, 0, 0.6))
-            parts.append(capsule(cam, add(v, mul(left, -3.0)), add(v, mul(left, 2.6)), 1.1, 1.1, M([RED_D, RED_D, RED, RED_HOT, 'ffffff']), 'head', bias=3))
-        parts.append(dots(cam, [add(headC, add(mul(left, k), (0, 0, 3.8 * hs))) for k in (-1.5, 0.0, 1.5)], '8fa3c7', bias=2))  # skull bolts
+            v = add(add(headC, mul(hfwd, 3.7 * hs)), (0, 0, 0.6))
+            parts.append(capsule(cam, add(v, mul(left, -2.8)), add(v, mul(left, 2.4)), 1.2, 1.2, M([RED_D, RED_D, RED, RED_HOT, 'ffffff']), 'head', bias=3))
+            j = add(add(headC, mul(hfwd, 3.2 * hs)), (0, 0, -2.6))
+            parts.append(capsule(cam, add(j, mul(left, -2.0)), add(j, mul(left, 1.8)), 1.5, 1.5, CHROME, 'head', bias=2.6))
+            parts.append(dots(cam, [add(j, mul(left, -0.6)), add(j, mul(left, 0.6))], '30333e', bias=3))
+        else:
+            parts.append(line3(cam, add(add(headC, mul(left, -3.8)), (0, 0, 0.6)), add(add(headC, mul(left, 3.8)), (0, 0, 0.6)), RED_D, bias=1))
+            parts.append(dots(cam, [add(add(headC, mul(hfwd, -3.6)), (0, 0, -1.0 + k)) for k in (0.0, 1.4)], '8fa3c7', bias=2))
     elif h == 'helmet':
         parts.append(blob(cam, headC, 4.6 * hs, 5.0 * hs, HELMET, 'head'))
         parts.append(capsule(cam, add(headC, add(mul(hfwd, -2.5), (0, 0, 3.8))), add(headC, add(mul(hfwd, 2.5), (0, 0, 4.0))), 1.0, 1.0, ARMOR_D, 'head', bias=0.1))
@@ -430,12 +445,22 @@ def draw(kind, P0, cam):
             v = add(add(headC, mul(hfwd, 4.0)), (0, 0, 0.6))
             parts.append(capsule(cam, add(v, mul(left, -2.8)), add(v, mul(left, 2.4)), 0.9, 0.9, M([RED_D, RED_D, RED, RED_HOT, 'ffffff']), 'head', bias=3))
             parts.append(blob(cam, add(add(headC, mul(hfwd, 3.6)), (0, 0, -2.4)), 2.2, 1.4, ARMOR_D, 'head', bias=2.5))
-    elif h == 'mech':
-        parts.append(blob(cam, headC, 4.6 * hs * 1.3, 4.0 * hs * 1.3, JUG_D, 'head'))
+    elif h == 'borg':
+        # Full-conversion cyborg: armoured cowl, bare chrome skull face, red optics.
+        parts.append(blob(cam, add(headC, mul(hfwd, -0.6)), 4.4 * hs, 4.6 * hs, JUG_D, 'head'))
         if front:
-            v = add(add(headC, mul(hfwd, 4.6 * hs)), (0, 0, 0.5))
-            parts.append(capsule(cam, add(v, mul(left, -3.2)), add(v, mul(left, 3.0)), 1.2, 1.2, SHADOW, 'head', bias=3))
-            parts.append(dots(cam, [add(v, mul(left, -1.6)), add(v, mul(left, 1.4))], 'ffe14d', bias=4))
+            face = add(headC, mul(hfwd, 2.4 * hs))
+            parts.append(blob(cam, add(face, (0, 0, -0.4)), 3.0 * hs, 3.6 * hs, CHROME, 'head', bias=1.0))
+            eye = add(add(headC, mul(hfwd, 4.0 * hs)), (0, 0, 0.8))
+            for sx in (-1.5, 1.4):
+                parts.append(blob(cam, add(eye, mul(left, sx)), 1.7, 1.4, M(['050508'] * 5), 'head', bias=2.6))
+            parts.append(blob(cam, add(eye, mul(left, -1.5)), 1.1, 0.9, M([RED_D, RED, RED_HOT, 'ffffff', 'ffffff']), 'head', bias=3))
+            parts.append(blob(cam, add(eye, mul(left, 1.4)), 1.1, 0.9, M([RED_D, RED, RED_HOT, 'ffffff', 'ffffff']), 'head', bias=3))
+            jaw = add(add(headC, mul(hfwd, 3.9 * hs)), (0, 0, -2.6))
+            parts.append(dots(cam, [add(jaw, mul(left, k)) for k in (-1.6, -0.5, 0.6, 1.7)], '1c1e26', bias=3))
+            parts.append(line3(cam, add(eye, mul(left, -3.0)), add(eye, mul(left, -4.4)), RED, bias=3))
+        else:
+            parts.append(dots(cam, [add(add(headC, mul(hfwd, -4.2 * hs)), (0, 0, k)) for k in (-1.5, 0.0, 1.5)], RED, bias=2))
 
     # ---- arms
     def arm(side, sh, hand, pole, sleeve, fore, fore_r, hand_r, hand_mat, hb=0.2):
@@ -580,64 +605,96 @@ def draw_geo(kind, P, cam):
 
 
 # ------------------------------------------------------------------ turret
+def box(cam, c, hx, hy, hz, yaw, mat, group, bias=0.0, pivot=None, edge=None):
+    """Solid box (only faces the camera sees), flat-toned per face."""
+    pv = pivot or c
+    corners = {}
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                q = add(c, (sx * hx, sy * hy, sz * hz))
+                corners[(sx, sy, sz)] = rot_yaw(q, pv, yaw)
+    out = []
+    faces = [((1, 0, 0), 2), ((-1, 0, 0), 1), ((0, 1, 0), 1), ((0, -1, 0), 2), ((0, 0, 1), 3)]
+    for n, tone_i in faces:
+        nn = rot_yaw(n, (0, 0, 0), yaw)
+        depth = nn[0] * math.cos(cam.psi) - nn[1] * math.sin(cam.psi)
+        if n[2] == 0 and depth <= 0.02:
+            continue
+        ax = [i for i in range(3) if n[i] != 0][0]
+        others = [i for i in range(3) if i != ax]
+        quad = []
+        for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            key = [0, 0, 0]
+            key[ax] = n[ax]
+            key[others[0]] = u
+            key[others[1]] = v
+            quad.append(corners[tuple(key)])
+        col = mat['ramp'][tone_i]
+        if n[2] == 0 and n[0] == 0:
+            col = mat['ramp'][1 if depth < 0.6 else 2]
+        out.append(poly(cam, quad, M([col] * 5), group, bias=bias + (0.3 if n[2] else 0.0), shade='flat', edge=edge if n[2] else None))
+    return out
+
+
 def draw_turret(P, cam):
-    """Tripod auto-turret: armoured housing, long barrel, red sensor."""
+    """Armoured sentry gun: braced four-leg base, turning gun housing with a
+    front shield, twin barrels, a big red sensor eye and an ammo drum."""
     parts = []
-    Z = 1.4  # turret drawn bigger than a person-sized rig would make it
-
-    def _sp(v):
-        return mul(v, Z)
-
-    def capsule(cam, a, b, ra, rb, *k, **kw):
-        return _capsule(cam, _sp(a), _sp(b), ra * Z, rb * Z, *k, **kw)
-
-    def blob(cam, c, rx, rz, *k, **kw):
-        return _blob(cam, _sp(c), rx * Z, rz * Z, *k, **kw)
-
-    def poly(cam, pts, *k, **kw):
-        return _poly(cam, [_sp(q) for q in pts], *k, **kw)
-
-    def dots(cam, pts, *k, **kw):
-        return _dots(cam, [_sp(q) for q in pts], *k, **kw)
-
-    def line3(cam, a, b, *k, **kw):
-        return _line3(cam, _sp(a), _sp(b), *k, **kw)
+    Z = 1.25
     yaw = P.get('yaw', 0.0)
-    ctr = (0.0, 0.0, 19.0)
     dead = P.get('dead', 0.0)
-
-    def Y(p3):
-        q = rot_yaw(p3, ctr, yaw)
-        return rot_pitch(q, ctr, 0.45 * dead) if dead else q
-    leg = M(['0e1018', '2a3244', '4a5670', '6e7c98', '9aaac6'])
-    for a in (math.pi * 0.15, math.pi * 0.85, math.pi * 1.5):
-        foot = (9.0 * math.cos(a), 9.0 * math.sin(a), 0.8)
-        parts.append(capsule(cam, (0.0, 0.0, 14.0), foot, 1.3, 1.0, leg, 'legs'))
-        parts.append(blob(cam, foot, 1.8, 1.0, leg, 'legs'))
-    parts.append(capsule(cam, (0.0, 0.0, 13.0), (0.0, 0.0, 17.0), 2.6, 2.6, GUNMETAL, 'post'))
     k = P.get('kick', 0.0)
-    parts.append(capsule(cam, Y((-5.0, 0.0, 20.0)), Y((4.0, 0.0, 20.0)), 5.0, 5.0, ARMOR, 'head'))
-    parts.append(poly(cam, [Y((-5.0, -5.4, 23.0)), Y((4.0, -5.4, 23.0)), Y((4.0, -5.4, 18.0)), Y((-5.0, -5.4, 18.0))], ARMOR_D, 'head', bias=0.5))
-    parts.append(dots(cam, [Y((-4.0 + i * 1.5, -5.6, 20.5)) for i in range(6)], GOLD if i % 2 == 0 else '0b0d14', bias=1) if False else
-                 dots(cam, [Y((-4.0 + i * 1.5, -5.7, 20.5)) for i in range(0, 6, 2)], GOLD, bias=1.2))
-    parts.append(blob(cam, Y((-6.5, 3.5, 19.0)), 2.6, 2.6, GUNMETAL, 'head', bias=-0.3))  # ammo box
-    parts.append(capsule(cam, Y((4.0 - k, 0.0, 20.5)), Y((17.0 - k, 0.0, 20.5)), 1.3, 1.2, GUNMETAL, 'barrel', bias=0.5))
-    parts.append(capsule(cam, Y((15.0 - k, 0.0, 20.5)), Y((17.5 - k, 0.0, 20.5)), 1.9, 1.9, GUNMETAL, 'barrel', bias=0.6))
-    sensor = Y((4.2, -1.6, 22.6))
+    hz = 15.0 * Z - 4.0 * dead          # housing sags when destroyed
+
+    def H(x, y, z):
+        """Point on the turning housing (local x forward)."""
+        q = (x * Z, y * Z, hz + z * Z)
+        q = rot_yaw(q, (0, 0, hz), yaw)
+        return rot_pitch(q, (0, 0, hz), 0.35 * dead) if dead else q
+    leg = M(['0b0c10', '1f2330', '343b4e', '515b74', '7a86a0'])
+    # four braced legs with foot pads
+    for a in (0.25, 0.75, 1.25, 1.75):
+        ang = math.pi * a
+        foot = (10.0 * Z * math.cos(ang), 10.0 * Z * math.sin(ang), 1.0)
+        knee = (6.5 * Z * math.cos(ang), 6.5 * Z * math.sin(ang), 5.5 * Z)
+        parts.append(capsule(cam, (0, 0, 7.0 * Z), knee, 1.6, 1.4, leg, 'legs'))
+        parts.append(capsule(cam, knee, foot, 1.4, 1.2, leg, 'legs'))
+        parts.append(blob(cam, foot, 2.2, 1.1, GUNMETAL, 'legs'))
+    parts.extend(box(cam, (0, 0, 6.5 * Z), 3.6 * Z, 3.6 * Z, 1.6 * Z, 0.0, ARMOR_D, 'base', edge='8391b0'))
+    parts.append(capsule(cam, (0, 0, 8.0 * Z), (0, 0, hz - 3.0 * Z), 2.2 * Z, 2.2 * Z, GUNMETAL, 'post'))
+    # gun housing
+    parts.extend(box(cam, (0, 0, hz), 4.6 * Z, 3.6 * Z, 3.0 * Z, yaw, ARMOR, 'head', edge='a2b2d0'))
+    # hazard stripes along the housing sides
+    parts.append(dots(cam, [H(-3.0 + i * 1.5, s2 * 3.8, -1.6) for i in range(5) for s2 in (-1, 1)], GOLD, bias=1.0))
+    # front shield plate, angled
+    sh = [H(5.0, -4.6, 3.6), H(5.0, 4.6, 3.6), H(6.0, 4.6, -2.8), H(6.0, -4.6, -2.8)]
+    parts.append(poly(cam, sh, HELMET, 'shield', bias=0.8, edge='a2b2d0'))
+    # twin barrels through the shield
+    for yy in (-1.5, 1.5):
+        parts.append(capsule(cam, H(4.0 - k, yy, 0.2), H(15.0 - k, yy, 0.2), 0.9 * Z, 0.8 * Z, GUNMETAL, 'barrel', bias=1.0))
+        parts.append(capsule(cam, H(13.0 - k, yy, 0.2), H(15.0 - k, yy, 0.2), 1.2 * Z, 1.2 * Z, GUNMETAL, 'barrel', bias=1.1))
+    # sensor eye on top
     lit = P.get('sensor', 1.0)
-    parts.append(blob(cam, sensor, 1.6, 1.6, M([RED_D, RED_D, RED, RED_HOT, 'ffffff']) if lit > 0.5 else M(['3a0810'] * 5), 'head', bias=1.5))
-    parts.append(line3(cam, Y((-1.0, 0.0, 25.0)), Y((-2.5, 0.5, 30.0)), '8fa3c7', bias=0.2))
-    parts.append(dots(cam, [Y((-2.5, 0.5, 30.0))], RED if lit > 0.5 else RED_D, bias=0.4))
+    eye_mat = M([RED_D, RED_D, RED, RED_HOT, 'ffffff']) if lit > 0.5 else M(['2a0610'] * 5)
+    parts.extend(box(cam, (1.5 * Z, 0, hz + 4.0 * Z), 2.2 * Z, 1.8 * Z, 1.2 * Z, yaw, GUNMETAL, 'eyebox', pivot=(0, 0, hz)))
+    parts.append(blob(cam, H(3.9, 0.0, 4.0), 1.6, 1.4, eye_mat, 'eyebox', bias=2.0))
+    if lit > 0.5 and not dead:
+        parts.append(line3(cam, H(4.2, 0.0, 4.0), H(14.0, 0.0, 1.5), '7a1424', bias=1.5))
+    # ammo drum on the side, feed belt
+    parts.append(blob(cam, H(-1.5, 5.4, -0.5), 2.6, 2.6, GUNMETAL, 'drum', bias=-0.4))
+    parts.append(dots(cam, [H(0.5 + i, 4.6, 0.0) for i in range(3)], ORANGE, bias=0.5))
     if P.get('flash'):
-        tip = Y((18.5 - k, 0.0, 20.5))
-        A = norm(sub(Y((1.0, 0, 20.5)), Y((0.0, 0, 20.5))))
-        cone = [tip, add(tip, add(mul(A, 6.0), (0, 0, 2.4))), add(tip, mul(A, 9.0)), add(tip, add(mul(A, 6.0), (0, 0, -2.4)))]
-        parts.append(poly(cam, cone, FIRE, None, line=False, bias=12))
-        parts.append(line3(cam, tip, add(tip, mul(A, 12.0)), 'fff6c8', bias=12.5))
+        A = norm(sub(H(1.0, 0, 0), H(0.0, 0, 0)))
+        for yy in (-1.5, 1.5):
+            tip = H(15.6 - k, yy, 0.2)
+            cone = [tip, add(tip, add(mul(A, 5.0), (0, 0, 2.0))), add(tip, mul(A, 8.0)), add(tip, add(mul(A, 5.0), (0, 0, -2.0)))]
+            parts.append(poly(cam, cone, FIRE, None, line=False, bias=12))
+        parts.append(line3(cam, H(16.0 - k, 0, 0.2), add(H(16.0 - k, 0, 0.2), mul(A, 12.0)), 'fff6c8', bias=12.5))
     if dead > 0.3:
-        parts.append(dots(cam, [Y((0.0, 0.0, 26.0 + 4 * dead)), Y((1.5, 0.5, 28.0 + 5 * dead)), Y((-1.0, -0.5, 30.0 + 4 * dead))], '5c6880', bias=10))
+        parts.append(dots(cam, [H(0.0, 0.0, 6.0 + 4 * dead), H(1.5, 0.5, 8.0 + 5 * dead), H(-1.0, -0.5, 10.0 + 4 * dead)], '5c6880', bias=10))
         if dead < 0.8:
-            parts.append(dots(cam, [Y((3.0, -2.0, 24.0)), Y((-2.0, 2.0, 23.0))], 'ffe14d', bias=10))
+            parts.append(dots(cam, [H(3.0, -2.0, 3.0), H(-2.0, 2.0, 2.0), H(5.0, 1.0, 1.0)], 'ffe14d', bias=10))
     return compose(parts, cam.w, cam.h)
 
 

@@ -178,8 +178,17 @@ Owner: attacks looked weak. The punch came from the chest, the blades looked lik
 - Enemies wind up before their shot / blow / heal / slam lands, the same as the hero.
 - Bot simulation: 0 rule problems (rules unchanged). In game on a phone-sized screen: enemies walk, Ganger / Medic / Punk / Enforcer attacks and the Juggernaut slam all play their animation, hero hit and death play, no console errors. Viewer shows all enemies.
 
+## Feedback round 10 (enemy fixes)
+- Punk: pipe now held low in front and resting over the shoulder (the arm looked dislocated). Free arm hangs relaxed.
+- Medic: one closed knee-length coat drawn over the legs (the open flaps let the legs show through).
+- Hunched backs fixed for every broad enemy: thinner, lower shoulder line, upright posture, smaller shoulder pads.
+- Bruiser reworked as a human brawler: shaved head, chrome jaw, red goggles, bare arms into chrome gauntlets, big chest.
+- Turret reworked: braced four-leg emplacement, armoured housing with a front shield, twin barrels, red sensor eye with a targeting line, ammo drum.
+- Juggernaut reworked: towering upright full-conversion cyborg, chrome skull face with red optics, armoured chest around a red-hot reactor, flat pauldrons, cooling fins on the back. (Owner asked for an "Adam Smasher" feel; kept as an original design per the no-trademarks rule.)
+- Slam fists pulled in so the ground punch stays inside the frame.
+
 ## Next
-- Enemies redrawn (round 9): waiting for owner feedback.
+- Enemy fixes (round 10): waiting for owner feedback.
 - RAM regen: revisit with the hacking talent tree (owner, round 5).
 - Then milestone 2: 50×50 mission map with rooms and streets, following camera, enemy waves, loot (rarity by tier), extraction point.
 - Milestone 3: hub with inventory and equipment, which replaces the style picker.
