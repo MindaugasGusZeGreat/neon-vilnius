@@ -23,3 +23,9 @@
 - Enemy tiers (basic/epic/legendary 70/25/5), 4 new sprites, Juggernaut ground slam with telegraphed 3x3 area.
 - Walls: LED strips + wall lamps. Save v2 (lastGear). Brief rewritten for gear skills.
 - Sim: 0 problems; bot fixed to use walking distance (was stuck behind walls).
+
+## 2026-12-02 (feedback round 4)
+- Juggernaut: heavy intents (5x5 ground slam / 4-long cone / advance), no direct hits.
+- Guns steady-aim +30% if not moved; machine gun skills reworked; fists 4 energy + Servo Sprint; sniper nerf.
+- Attack animations (lunge, slash, impact, bullets, muzzle flash, hack bolt, fireball, heal motes).
+- HUD moved to the bottom above the skills. Sim 0 problems.

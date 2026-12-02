@@ -9,20 +9,6 @@
 </head>
 <body>
 <div id="app">
-  <header id="hud">
-    <div id="hp-row">
-      <span class="lbl">HP</span>
-      <div class="bar"><div id="hp-fill" class="fill"></div></div>
-      <span id="hp-val">50/50</span>
-      <span id="block-val" class="chip block">▣ 0</span>
-    </div>
-    <div id="stat-row">
-      <span id="res-val" class="chip"></span>
-      <span id="move-val" class="chip move"></span>
-      <span id="incoming-val" class="chip"></span>
-      <span id="turn-val" class="chip dim"></span>
-    </div>
-  </header>
 
   <main id="board-wrap">
     <canvas id="board"></canvas>
@@ -34,6 +20,22 @@
   </main>
 
   <div id="info"><div id="info-text"></div><button id="btn-confirm" class="primary hidden">CONFIRM</button></div>
+  <!-- Small status bar just above the skills (owner asked for it at the bottom). -->
+  <section id="hud">
+    <div id="hp-row">
+      <span class="lbl">HP</span>
+      <div class="bar"><div id="hp-fill" class="fill"></div></div>
+      <span id="hp-val">50/50</span>
+      <span id="block-val" class="chip block">▣ 0</span>
+    </div>
+    <div id="stat-row">
+      <span id="res-val" class="chip"></span>
+      <span id="move-val" class="chip move"></span>
+      <span id="incoming-val" class="chip"></span>
+      <span id="aim-val" class="chip aim hidden">AIM +30%</span>
+      <span id="turn-val" class="chip dim"></span>
+    </div>
+  </section>
   <div id="hand" aria-label="Skills"></div>
 
   <footer id="controls">

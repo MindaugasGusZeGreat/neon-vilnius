@@ -60,8 +60,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* ---- status bar */
 #hud {
-  padding: 6px 8px 5px;
-  border-bottom: 1px solid var(--edge);
+  padding: 5px 8px 4px;
+  border-top: 1px solid var(--edge);
   background: linear-gradient(#0e1428, #0a0d1a);
 }
 #hp-row { display: flex; align-items: center; gap: 6px; }
@@ -69,7 +69,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bar { flex: 1; height: 12px; border: 1px solid var(--red); background: #1a0710; }
 .fill { height: 100%; width: 100%; background: linear-gradient(90deg, #8f1426, var(--red)); transition: width 0.3s; }
 #hp-val { min-width: 44px; text-align: right; }
-#stat-row { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+#stat-row { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.chip.aim { color: var(--cyan); border-color: var(--cyan); }
 .chip { display: inline-block; padding: 2px 5px; border: 1px solid #2c3a5c; font-size: 11px; white-space: nowrap; }
 .chip.dim { color: var(--dim); }
 .chip.block { color: var(--cyan); border-color: #127a8f; }
@@ -109,7 +110,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .small { font-size: 11px; }
 
 /* ---- hand */
-#hand { display: flex; gap: 4px; padding: 14px 6px 4px; height: 128px; align-items: flex-end; justify-content: center; }
+#hand { display: flex; gap: 4px; padding: 12px 6px 4px; height: 128px; align-items: flex-end; justify-content: center; }
 .empty-hand { color: var(--dim); align-self: center; }
 .card {
   --c: #8fa3c7;

@@ -232,6 +232,7 @@ function previewText(i, enemy) {
   const p = previewAttack(state, i, enemy.id);
   const bits = [];
   if (p && p.total > 0) bits.push(`${p.hits > 1 ? `${p.perHit}×${p.hits} = ` : ''}${p.total} damage`);
+  if (p && p.steady) bits.push('<span class="t-cyan">steady aim +30%</span>');
   if (p && p.unaware) bits.push('<span class="t-yellow">unaware +50%</span>');
   if (p && p.covered) bits.push('<span class="t-dim">in cover −50%</span>');
   if (p && p.block) bits.push(`${p.block} block absorbs first`);

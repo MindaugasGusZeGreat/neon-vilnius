@@ -49,6 +49,7 @@ function startPlayerTurn(state, events) {
     u.block = 0;
     tickStatuses(state, u, events);
     u.moveLeft = u.status.freeze > 0 ? 0 : u.move;
+    u.movedThisTurn = false; // for the guns' steady-aim bonus
     if (u.status.freeze > 0) u.status.freeze--;
   }
   if (state.phase !== 'player') return; // a status effect finished you off
@@ -88,6 +89,7 @@ export function playerMove(state, x, y) {
     if (spottersOf(state, hero).length) break;
   }
   hero.moveLeft -= walked.length;
+  if (walked.length) hero.movedThisTurn = true;
   events.push({ t: 'move', id: hero.id, path: walked });
   checkDetection(state, events);
   state.version++;
@@ -103,14 +105,28 @@ export function skillDef(state, i) {
 
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-/** Living enemies on the 8 squares around a point. */
-export function enemiesAround(state, p) {
-  const out = [];
-  for (const [dx, dy] of AROUND) {
-    const u = unitAt(state, p.x + dx, p.y + dy);
-    if (u && u.team === 'enemy') out.push(u);
+/** Living enemies within `radius` squares of a point (diagonals count; 1 = the 8 around it). */
+export function enemiesAround(state, p, radius = 1) {
+  if (radius === 1) {
+    const out = [];
+    for (const [dx, dy] of AROUND) {
+      const u = unitAt(state, p.x + dx, p.y + dy);
+      if (u && u.team === 'enemy') out.push(u);
+    }
+    return out;
   }
-  return out;
+  return livingEnemies(state).filter((u) => (u.x !== p.x || u.y !== p.y) &&
+    Math.max(Math.abs(u.x - p.x), Math.abs(u.y - p.y)) <= radius);
+}
+
+/** Guns hit harder if you haven't moved yet this turn. */
+export function steadyAim(state) {
+  const hero = getHero(state);
+  return GEAR[state.gearId].slot === 'gun' && hero && !hero.movedThisTurn;
+}
+
+function aimed(state, amount) {
+  return steadyAim(state) ? Math.round(amount * (1 + CONFIG.guns.steadyAimBonus)) : amount;
 }
 
 /** Where a Lunge would land: the closest free square beside the target. */
@@ -169,9 +185,9 @@ export function previewAttack(state, i, targetId) {
   const dmgEff = def.effects.find((e) => e.op === 'damage');
   if (!dmgEff) return { total: 0, hits: 0, perHit: 0, unaware: !t.aware, covered: false, block: t.block };
   const dash = def.effects.some((e) => e.op === 'dash') ? dashSpot(state, hero, t, def.range) : null;
-  const r = calcAttackDamage(state, hero, t, dmgEff.amount, { ignoresCover: def.type === 'hack', fromPos: dash });
+  const r = calcAttackDamage(state, hero, t, aimed(state, dmgEff.amount), { ignoresCover: def.type === 'hack', fromPos: dash });
   const hits = dmgEff.hits || 1;
-  return { total: r.amount * hits, hits, perHit: r.amount, unaware: r.unaware, covered: r.covered, block: t.block };
+  return { total: r.amount * hits, hits, perHit: r.amount, unaware: r.unaware, covered: r.covered, block: t.block, steady: steadyAim(state) };
 }
 
 export function useSkill(state, i, targetId = null) {
@@ -189,11 +205,12 @@ export function useSkill(state, i, targetId = null) {
     if (spot.path.length) {
       hero.x = spot.x;
       hero.y = spot.y;
+      hero.movedThisTurn = true;
       events.push({ t: 'move', id: hero.id, path: spot.path });
     }
   }
   if (target !== hero) faceToward(hero, target);
-  if (target !== hero) events.push({ t: 'skill', type: def.type, range: def.range || 0, sourceId: hero.id, targetId: target.id });
+  if (target !== hero) events.push({ t: 'skill', ...skillFx(def), sourceId: hero.id, targetId: target.id });
   for (const eff of def.effects) {
     if (state.phase !== 'player') break;
     applyEffect(state, hero, target, def, eff, events);
@@ -213,8 +230,21 @@ export function useSkill(state, i, targetId = null) {
   return { ok: true, events };
 }
 
+/** What the screen needs to animate a skill: punch, bullets, hack bolt, explosion. */
+function skillFx(def) {
+  const dmg = def.effects.find((e) => e.op === 'damage') ||
+    (def.effects.find((e) => e.op === 'around') || { effects: [] }).effects.find((e) => e.op === 'damage');
+  return {
+    type: def.type,
+    range: def.range || 1,
+    hits: (dmg && dmg.hits) || 1,
+    explode: def.effects.some((e) => e.op === 'splash' && e.amount > 0),
+    blade: def.icon === 'icon_blade',
+  };
+}
+
 function hitOnce(state, hero, target, def, amount, events) {
-  const r = calcAttackDamage(state, hero, target, amount, { ignoresCover: def.type === 'hack' });
+  const r = calcAttackDamage(state, hero, target, aimed(state, amount), { ignoresCover: def.type === 'hack' });
   dealDamage(state, target, r.amount, events, { cause: r.unaware ? 'ambush' : null });
 }
 
@@ -242,7 +272,7 @@ function applyEffect(state, hero, target, def, eff, events) {
     }
     case 'splash': {
       // Everyone standing next to the target also gets hit.
-      for (const u of enemiesAround(state, target)) {
+      for (const u of enemiesAround(state, target, eff.radius || 1)) {
         if (u === target) continue;
         if (eff.amount > 0) hitOnce(state, hero, u, def, eff.amount, events);
         if (eff.status) addStatus(u, eff.status, eff.statusAmount || 1, events);
@@ -253,7 +283,7 @@ function applyEffect(state, hero, target, def, eff, events) {
       for (const u of enemiesAround(state, hero)) {
         if (state.phase !== 'player') return;
         faceToward(hero, u);
-        events.push({ t: 'skill', type: def.type, range: 1, sourceId: hero.id, targetId: u.id });
+        events.push({ t: 'skill', ...skillFx(def), range: 1, sourceId: hero.id, targetId: u.id });
         for (const sub of eff.effects) applyEffect(state, hero, u, def, sub, events);
       }
       return;

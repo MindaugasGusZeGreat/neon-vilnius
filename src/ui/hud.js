@@ -24,6 +24,9 @@ export function renderHud(state, incoming) {
   res.title = r.label;
   $('move-val').textContent = `MOVE ${hero.moveLeft}/${hero.move}`;
   $('turn-val').textContent = `T${state.turn}`;
+  // Guns: lit while you haven't moved yet this turn.
+  const gun = GEAR[state.gearId].slot === 'gun';
+  $('aim-val').classList.toggle('hidden', !(gun && state.phase === 'player' && !hero.movedThisTurn));
   const inc = $('incoming-val');
   inc.textContent = incoming > 0 ? `⚠ -${incoming} HERE` : 'SAFE HERE';
   inc.classList.toggle('danger', incoming > 0);

@@ -27,6 +27,10 @@ export const CONFIG = {
                             // false = it acts straight away (usually attacks) - feedback round 2
   },
 
+  guns: {
+    steadyAimBonus: 0.3,    // +30% gun damage if you haven't moved yet this turn
+  },
+
   cover: {
     rangedReduction: 0.5,   // cover halves ranged damage coming from its side
   },

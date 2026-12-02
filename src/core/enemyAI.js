@@ -54,7 +54,7 @@ export function planIntent(state, e) {
     if (type === 'call' && (e.calledBackup || livingEnemies(state).length >= CONFIG.enemies.maxActive)) continue;
     if (type === 'heal' && !mostInjuredAlly(state, e)) continue;
     e.patternIndex = (e.patternIndex + i + 1) % pat.length;
-    if (type === 'slam') return (e.intent = slamIntent(state, e));
+    if (type === 'heavy') return (e.intent = heavyIntent(state, e));
     return (e.intent = buildIntent(e, type));
   }
   return (e.intent = buildIntent(e, 'attack'));
@@ -83,23 +83,45 @@ function patrolIntent(state, e) {
 }
 
 /**
- * Legendary ground slam. If it can reach you to punch, it punches. Otherwise it
- * marks a 3x3 patch of ground centred on where you stand now; whoever is still
- * on those squares when it acts takes the hit. Out of slam range: it walks closer.
+ * Legendary heavy attacks. They always wind up: planned (and shown) one turn
+ * ahead, and it stands still to deliver them, so you can always step clear.
+ *   - You're within 2 squares: GROUND SLAM on every square around it.
+ *   - You're in front of it, up to 4 away with a clear line: SHOCKWAVE cone at you.
+ *   - Otherwise it ADVANCES (walks closer) and does not attack that turn.
  */
-function slamIntent(state, e) {
+function heavyIntent(state, e) {
   const hero = getHero(state);
-  const sl = e.def.slam;
-  if (!hero || bestAttackPlan(state, e, hero)) return buildIntent(e, 'attack');
-  if (gridDist(e, hero) > sl.range) return buildIntent(e, 'attack');
+  const def = e.def;
+  if (!hero) return { type: 'advance' };
+  const g = state.grid;
+  const cheb = Math.max(Math.abs(hero.x - e.x), Math.abs(hero.y - e.y));
+  if (cheb <= def.slam.radius) {
+    const tiles = [];
+    const r = def.slam.radius;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const x = e.x + dx, y = e.y + dy;
+        if ((dx || dy) && isWalkable(g, x, y, false)) tiles.push({ x, y });
+      }
+    }
+    return { type: 'slam', shape: 'around', damage: def.slam.damage + e.dmgBonus, tiles };
+  }
+  // Shockwave: the cone opens toward you along the main direction you're in.
+  const dx = hero.x - e.x, dy = hero.y - e.y;
+  const dir = Math.abs(dx) >= Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
   const tiles = [];
-  for (let dy = -sl.radius; dy <= sl.radius; dy++) {
-    for (let dx = -sl.radius; dx <= sl.radius; dx++) {
-      const x = hero.x + dx, y = hero.y + dy;
-      if (isWalkable(state.grid, x, y, false)) tiles.push({ x, y });
+  for (let f = 1; f <= def.cone.length; f++) {
+    const w = Math.floor(f / 2);
+    for (let l = -w; l <= w; l++) {
+      const x = e.x + dir.x * f + (dir.y !== 0 ? l : 0);
+      const y = e.y + dir.y * f + (dir.x !== 0 ? l : 0);
+      if (isWalkable(g, x, y, false) && hasLOS(g, e, { x, y })) tiles.push({ x, y });
     }
   }
-  return { type: 'slam', damage: sl.damage + e.dmgBonus, tiles };
+  if (tiles.some((t) => t.x === hero.x && t.y === hero.y)) {
+    return { type: 'slam', shape: 'cone', damage: def.cone.damage + e.dmgBonus, tiles, dir };
+  }
+  return { type: 'advance' };
 }
 
 function inSlam(it, pos) {
@@ -255,9 +277,12 @@ function act(state, e, events) {
       }
       return;
     }
+    case 'advance':
+      approach(state, e, hero, events);
+      return;
     case 'slam': {
-      faceToward(e, it.tiles[Math.floor(it.tiles.length / 2)]);
-      events.push({ t: 'slam', id: e.id, tiles: it.tiles });
+      if (it.dir) e.facing = { ...it.dir };
+      events.push({ t: 'slam', id: e.id, tiles: it.tiles, shape: it.shape });
       for (const u of state.units) {
         if (u.alive && u.team === 'player' && inSlam(it, u)) dealDamage(state, u, it.damage, events);
       }

@@ -5,7 +5,7 @@
 
 ## Status
 
-Milestone 1 (combat prototype) plus feedback rounds 1–3 are built, tested and published. Round 3 replaced cards with gear skills and added enemy tiers. **Waiting for the owner's feedback on the new version.**
+Milestone 1 (combat prototype) plus feedback rounds 1–4 are built, tested and published. **Plan agreed with the owner:** once this round feels right, milestone 1 is signed off and we move to milestone 2 (mission map, waves, loot, extraction). **Waiting for the owner's feedback on the new version.**
 
 ## Done
 
@@ -54,6 +54,19 @@ Owner: the card plan isn't working; attacks should come from equipment. Damage a
 - **Wall lights** are now LED strips under the wall tops and caged wall lamps, not window-like dots.
 - The brief (CLAUDE.md) was updated: gear skills instead of cards, enemy tiers, 4-square movement.
 
+### Feedback round 4 (2026-12-02)
+Owner: Blades fun, Fists a bit slow, guns underwhelming ("shoot, shoot, shoot"), the Juggernaut one-shots you and slams at range, wants attack animations, and wants the HP/resource bar at the bottom.
+- **Juggernaut reworked.** It never punches directly any more, and every attack is wound up a turn ahead while it stands still:
+  - You're within 2 squares: **Ground Slam** on every square around it (5×5), 22 damage.
+  - You're in front of it, up to 4 away: **Shockwave** in a widening cone toward you, 16 damage.
+  - Otherwise it **advances** 2 squares and doesn't attack that turn.
+- **Guns: Steady Aim.** +30% gun damage while you haven't moved yet this turn (the "AIM +30%" chip lights up). Shoot first, then move.
+- **Machine Gun** skills now differ: Burst (3×3) · Pinning Fire (freezes the target in place) · Spray (hits everyone within 2 squares of the target) · Explosive Rounds.
+- **Fists:** 4 energy (was 3). Brace was replaced by **Servo Sprint** (+3 move, +5 block) so you can close in.
+- **Sniper** toned down a little (it was the strongest by far).
+- **Attack animations:** melee lunge plus slash arcs (blades) or impact burst (fists); guns fire muzzle flashes and visible tracer bullets, one per shot in a burst; hacks shoot a flickering electric bolt; explosive rounds burst into a fireball; heals give rising green crosses.
+- **HUD** (HP, block, energy/ammo/RAM, moves, danger) moved to the bottom, just above the skills.
+
 ## Testing done for M1
 - Bot simulation (`tests/sim.html`), 240 fights with the real rules: 0 rule problems. A careful bot wins almost all fights (Netrunner build lost 6 of 60) with about 24–33 of 40 HP left. A reckless bot lost 20 of 20.
 - Played in a phone-sized browser (375×812): moving, card targeting, shooting, noise alerting enemies, enemy turn, losing and winning. No console errors.
@@ -75,7 +88,14 @@ Owner: the card plan isn't working; attacks should come from equipment. Damage a
   - Reckless bot loses 20 of 20.
 - Played on a phone-sized screen: style picker, skill bar, Jab and Haymaker by real taps (energy spent, knockback, kill), Juggernaut slam marked in red with a −16 threat line. Standing in the slam cost 16 HP. Stepping out took only the 9 damage the preview predicted. RAM regains +3 per turn, guns reload to full every turn. No console errors.
 
+## Testing done for feedback round 4
+- Bot simulation: 0 rule problems.
+  - Normal fights, careful bot wins: Fists 56, Blades 49, Shotgun 54, Machine Gun 56, Sniper 57, Hacking 55 (out of 60).
+  - Juggernaut fights (out of 30): Fists 27, Blades 8, Shotgun 20, Machine Gun 25, Sniper 27, Hacking 18. The bot's Blades result is low because it lunges in last and can't step back out. A person can (lunge, then move away).
+- Phone-sized check: bottom HUD, AIM chip, bullets/muzzle flash, fireball, hack bolt, Lunge dash, Juggernaut cone (−16) and ground slam (−22) shown a turn ahead. No console errors.
+
 ## Known issues / limits
+- Guns may still feel plain. Ideas for later: overwatch (leftover ammo shoots enemies that move into view), bonus from cover, headshots on unaware targets.
 - Sniper is the strongest style and Shotgun/Blades the riskiest. Judge by feel.
 - Skills don't have their own art yet (placeholder icons).
 - In the close-up view a square is about 57 px wide on a phone. In the whole-map view squares are small; zoom in to tap precisely. Moves and attacks always need CONFIRM, so a mis-tap never acts by itself.
@@ -89,7 +109,8 @@ Owner: the card plan isn't working; attacks should come from equipment. Damage a
 - Skill text is generated from the gear data, so text and numbers can't disagree.
 - Cards are gone (feedback round 3). Skills come from gear, each gear type with its own resource: energy (full refill), ammo (fresh magazine), RAM (8, +3 per turn).
 - Enemy tier odds 70/25/5 are in `data/config.js`. Loot rarity will use the same odds.
-- Legendaries are immune to stun, freeze and knockback.
+- Legendaries are immune to stun, freeze and knockback, and their attacks are always wound up a turn ahead (never instant).
+- Guns get +30% damage if you haven't moved yet this turn (steady aim).
 - Movement is 4 squares, straight steps only (feedback round 1). Range is counted the same way.
 - Enemies are mostly humans with cyberware; at most one machine per fight.
 - Block resets at the start of its owner's turn (like Slay the Spire).

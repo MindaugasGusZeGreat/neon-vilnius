@@ -14,8 +14,9 @@
 //   'heal'   patch up the most damaged ally (skipped if nobody is hurt)
 //   'buff'   close in and permanently raise its own damage
 //   'call'   call one reinforcement (once per enemy)
-//   'slam'   hit an area of ground around where you stand (shown in advance).
-//            If it could reach you to punch instead, it does that.
+//   'heavy'  legendary wind-up attacks, always shown a turn ahead and delivered
+//            standing still: a ground slam around itself if you're close, a
+//            shockwave cone if you're in front of it, otherwise it just walks closer.
 // Unaware enemies ignore the pattern: they patrol their route (see maps.js)
 // or stand and look around.
 // patrolMove: squares per turn while patrolling unaware.
@@ -68,10 +69,12 @@ export const ENEMIES = {
     tier: 'legendary', name: 'Juggernaut', sprite: 'juggernaut', hp: 90, move: 2, patrolMove: 1, flying: false,
     scale: 1.4, maxPerFight: 1,
     immune: ['stun', 'freeze', 'push'], // too heavy to lock down or knock back
-    attack: { damage: 26, range: 1, los: true, kind: 'melee' },
-    // Ground slam: 3x3 squares centred where you stood when it planned it.
-    slam: { damage: 16, range: 9, radius: 1 },
-    pattern: ['slam'],
+    // Never punches directly (owner feedback: it one-shot you). 'attack' only
+    // tells it how close it wants to walk.
+    attack: { damage: 0, range: 1, los: true, kind: 'melee' },
+    slam: { damage: 22, radius: 2 },   // every square within 2 of it (5x5)
+    cone: { damage: 16, length: 4 },   // widening cone toward you, 4 long
+    pattern: ['heavy'],
   },
 };
 

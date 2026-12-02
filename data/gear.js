@@ -10,6 +10,8 @@
 //     ram     hacking chip: max is the pool, regen is added every turn
 //   max, regen (ram only)
 //   skills    list of 4 skills
+// Guns get STEADY AIM: +30% damage while you haven't moved yet this turn
+// (config.js guns.steadyAimBonus). Shoot first, then move.
 //
 // Skill fields:
 //   name     shown on the button
@@ -22,7 +24,7 @@
 //   icon     image name from data/assets.js
 //   effects  what it does, in order:
 //     { op:'damage', amount, hits }     hit the target (hits = repeat count)
-//     { op:'splash', amount }           also hit enemies standing next to the target
+//     { op:'splash', amount, radius }   also hit enemies near the target (radius 1 = next to it)
 //     { op:'around', effects:[...] }    apply these effects to every enemy next to you
 //     { op:'push' }                     knock the target 1 square away (into a wall = +4 damage)
 //     { op:'dash' }                     jump next to the target first (needs a free square)
@@ -33,8 +35,8 @@
 export const GEAR = {
   // ---------------------------------------------------------------- arms (melee)
   fists: {
-    name: 'Servo Fists', slot: 'arms', resource: 'energy', max: 3,
-    desc: 'Heavy chrome arms. Big hits up close, knockback, stuns.',
+    name: 'Servo Fists', slot: 'arms', resource: 'energy', max: 4,
+    desc: '4 energy. Heavy chrome arms: big hits, knockback, stuns, a sprint to close in.',
     skills: [
       { name: 'Jab', type: 'attack', cost: 1, target: 'enemy', range: 1, los: true, noise: 'quiet', icon: 'icon_fist',
         effects: [{ op: 'damage', amount: 9 }] },
@@ -42,8 +44,8 @@ export const GEAR = {
         effects: [{ op: 'damage', amount: 17 }, { op: 'push' }] },
       { name: 'Ground Slam', type: 'attack', cost: 3, target: 'self', noise: 'loud', icon: 'icon_slam',
         effects: [{ op: 'around', effects: [{ op: 'damage', amount: 12 }, { op: 'status', status: 'stun', amount: 1 }] }] },
-      { name: 'Brace', type: 'defence', cost: 1, target: 'self', noise: 'quiet', icon: 'icon_shield',
-        effects: [{ op: 'block', amount: 8 }] },
+      { name: 'Servo Sprint', type: 'movement', cost: 1, target: 'self', noise: 'quiet', icon: 'icon_move',
+        effects: [{ op: 'move', amount: 3 }, { op: 'block', amount: 5 }] },
     ],
   },
   blades: {
@@ -78,16 +80,16 @@ export const GEAR = {
   },
   machinegun: {
     name: 'Machine Gun', slot: 'gun', resource: 'ammo', max: 6,
-    desc: '6 rounds per turn. Mid range, many small hits. Loud.',
+    desc: '6 rounds per turn. Spray groups, pin enemies in place. Loud.',
     skills: [
       { name: 'Burst', type: 'attack', cost: 2, target: 'enemy', range: 6, los: true, noise: 'loud', icon: 'icon_shot',
         effects: [{ op: 'damage', amount: 3, hits: 3 }] },
-      { name: 'Roll Shot', type: 'attack', cost: 2, target: 'enemy', range: 6, los: true, noise: 'loud', icon: 'icon_move',
-        effects: [{ op: 'damage', amount: 3, hits: 2 }, { op: 'move', amount: 2 }] },
+      { name: 'Pinning Fire', type: 'attack', cost: 2, target: 'enemy', range: 6, los: true, noise: 'loud', icon: 'icon_freeze',
+        effects: [{ op: 'damage', amount: 3, hits: 2 }, { op: 'status', status: 'freeze', amount: 1 }] },
+      { name: 'Spray', type: 'attack', cost: 3, target: 'enemy', range: 6, los: true, noise: 'loud', icon: 'icon_shot',
+        effects: [{ op: 'damage', amount: 5 }, { op: 'splash', amount: 5, radius: 2 }] },
       { name: 'Explosive Rounds', type: 'attack', cost: 4, target: 'enemy', range: 6, los: true, noise: 'loud', icon: 'icon_explode',
         effects: [{ op: 'damage', amount: 4, hits: 3 }, { op: 'splash', amount: 5 }] },
-      { name: 'Shock Rounds', type: 'attack', cost: 3, target: 'enemy', range: 6, los: true, noise: 'loud', icon: 'icon_stun',
-        effects: [{ op: 'damage', amount: 3, hits: 2 }, { op: 'status', status: 'stun', amount: 1 }] },
     ],
   },
   sniper: {
@@ -95,13 +97,13 @@ export const GEAR = {
     desc: '2 rounds per turn. Silenced, very long range, hits hard.',
     skills: [
       { name: 'Aimed Shot', type: 'attack', cost: 1, target: 'enemy', range: 12, los: true, noise: 'quiet', icon: 'icon_shot',
-        effects: [{ op: 'damage', amount: 10 }] },
+        effects: [{ op: 'damage', amount: 8 }] },
       { name: 'Roll Shot', type: 'attack', cost: 1, target: 'enemy', range: 10, los: true, noise: 'quiet', icon: 'icon_move',
-        effects: [{ op: 'damage', amount: 6 }, { op: 'move', amount: 2 }] },
+        effects: [{ op: 'damage', amount: 5 }, { op: 'move', amount: 2 }] },
       { name: 'Explosive Round', type: 'attack', cost: 2, target: 'enemy', range: 12, los: true, noise: 'loud', icon: 'icon_explode',
-        effects: [{ op: 'damage', amount: 16 }, { op: 'splash', amount: 6 }] },
+        effects: [{ op: 'damage', amount: 13 }, { op: 'splash', amount: 5 }] },
       { name: 'Shock Round', type: 'attack', cost: 2, target: 'enemy', range: 12, los: true, noise: 'quiet', icon: 'icon_stun',
-        effects: [{ op: 'damage', amount: 10 }, { op: 'status', status: 'stun', amount: 1 }] },
+        effects: [{ op: 'damage', amount: 8 }, { op: 'status', status: 'stun', amount: 1 }] },
     ],
   },
 

@@ -358,7 +358,7 @@ export class BoardRenderer {
       case 'skill': {
         if (ev.targetId === ev.sourceId) return;
         const kind = ev.type === 'hack' ? 'hack' : ev.range > 1 ? 'shot' : 'melee';
-        this.lineEffect(ev.sourceId, ev.targetId, kind, now);
+        this.lineEffect(ev.sourceId, ev.targetId, kind, now, { hits: ev.hits, explode: ev.explode, blade: ev.blade });
         await this.wait(A.attackMs);
         return;
       }
@@ -366,7 +366,7 @@ export class BoardRenderer {
         // The legendary pounds the marked squares: a flash on each, then the shockwave.
         if (d) d.hitT = 0;
         this.effects.push({ type: 'slam', tiles: ev.tiles, t0: now, dur: 900 / this.speed });
-        this.float(d, 'GROUND SLAM', '#ffb02b', true);
+        this.float(d, ev.shape === 'cone' ? 'SHOCKWAVE' : 'GROUND SLAM', '#ffb02b', true);
         await this.wait(A.attackMs);
         return;
       case 'attack':
@@ -460,12 +460,39 @@ export class BoardRenderer {
     }
   }
 
-  lineEffect(fromId, toId, kind, now) {
+  /**
+   * Attack animations, by kind:
+   *   melee  the attacker lunges, then slash arcs (blades) or an impact burst (fists)
+   *   shot   muzzle flash, then one tracer per bullet, sparks where it lands
+   *   hack   a flickering electric bolt, sparks on the target
+   *   heal   green motes rising off the healed unit
+   * Explosive rounds add a fireball at the target.
+   */
+  lineEffect(fromId, toId, kind, now, { hits = 1, explode = false, blade = false } = {}) {
     const a = this.disp.get(fromId), b = this.disp.get(toId);
     if (!a || !b) return;
-    const color = kind === 'heal' ? '#4dff88' : KIND_COLOR[kind] || '#fff';
-    this.effects.push({ type: 'line', a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y }, color, t0: now, dur: 450 / this.speed });
     if (kind !== 'heal' && (b.x !== a.x || b.y !== a.y)) a.facing = { x: Math.sign(b.x - a.x), y: Math.sign(b.y - a.y) };
+    const A = { x: a.x, y: a.y }, B = { x: b.x, y: b.y };
+    const sp = this.speed;
+    const fx = (o) => this.effects.push({ ...o, t0: now + (o.delay || 0) / sp, dur: o.dur / sp });
+    if (kind === 'melee') {
+      a.lunge = { to: B, t0: now, dur: 260 / sp };
+      fx({ type: blade ? 'slash' : 'impact', p: B, delay: 120, dur: 320, color: blade ? '#e6f1ff' : '#ffb02b' });
+      fx({ type: 'sparks', p: B, delay: 140, dur: 380, color: blade ? '#ff2bd6' : '#ffe14d', seed: Math.random() * 1e3 });
+    } else if (kind === 'shot') {
+      const n = Math.min(4, hits);
+      for (let i = 0; i < n; i++) {
+        fx({ type: 'flash', p: A, delay: i * 110, dur: 90 });
+        fx({ type: 'bullet', a: A, b: B, delay: i * 110, dur: 170, color: '#ffe14d' });
+        fx({ type: 'sparks', p: B, delay: i * 110 + 170, dur: 260, color: '#ff9a2b', seed: Math.random() * 1e3 });
+      }
+      if (explode) fx({ type: 'fireball', p: B, delay: n * 110 + 80, dur: 520 });
+    } else if (kind === 'hack') {
+      fx({ type: 'bolt', a: A, b: B, dur: 520, seed: Math.random() * 1e3 });
+      fx({ type: 'sparks', p: B, delay: 120, dur: 420, color: '#29f0ff', seed: Math.random() * 1e3 });
+    } else if (kind === 'heal') {
+      fx({ type: 'motes', p: B, dur: 700, seed: Math.random() * 1e3 });
+    }
   }
 
   // ------------------------------------------------------------ drawing
@@ -502,6 +529,127 @@ export class BoardRenderer {
     return c;
   }
 
+  /** Chest height of a square, where shots come from and land. */
+  chest(p) {
+    const c = this.centre(p.x, p.y);
+    return { x: c.x, y: c.y - 11 };
+  }
+
+  /** Draws one attack effect. Returns false for types handled elsewhere. */
+  drawFx(e, k, t) {
+    const ctx = this.ctx;
+    // Small deterministic random so particles don't jitter between frames.
+    const rnd = (i) => { const v = Math.sin((e.seed || 1) * 12.9898 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
+    switch (e.type) {
+      case 'bullet': {
+        const a = this.chest(e.a), b = this.chest(e.b);
+        const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = e.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x - ux * 11, y - uy * 11);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+        return true;
+      }
+      case 'flash': {
+        const p = this.chest(e.p);
+        ctx.fillStyle = '#ffe14d';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4 * (1 - k) + 1, 0, Math.PI * 2);
+        ctx.fill();
+        return true;
+      }
+      case 'sparks': {
+        const p = this.chest(e.p);
+        ctx.fillStyle = e.color;
+        for (let i = 0; i < 7; i++) {
+          const ang = rnd(i) * Math.PI * 2, sp = 6 + rnd(i + 9) * 9;
+          ctx.fillRect(p.x + Math.cos(ang) * sp * k - 0.75, p.y + Math.sin(ang) * sp * k * 0.7 + 6 * k * k - 0.75, 1.5, 1.5);
+        }
+        return true;
+      }
+      case 'slash': {
+        // Three quick blade arcs across the target.
+        const p = this.chest(e.p);
+        ctx.strokeStyle = e.color;
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 3; i++) {
+          const kk = Math.min(1, k * 3 - i * 0.4);
+          if (kk <= 0) continue;
+          const tilt = (i - 1) * 0.6;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 7 + i, Math.PI * 1.1 + tilt, Math.PI * 1.1 + tilt + Math.PI * 0.9 * kk);
+          ctx.stroke();
+        }
+        return true;
+      }
+      case 'impact': {
+        // Fist hit: an expanding shock ring and a white star.
+        const p = this.chest(e.p);
+        ctx.strokeStyle = e.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, 3 + 10 * k, 2 + 6 * k, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        const r = 5 * (1 - k);
+        ctx.fillRect(p.x - r, p.y - 0.75, r * 2, 1.5);
+        ctx.fillRect(p.x - 0.75, p.y - r, 1.5, r * 2);
+        return true;
+      }
+      case 'bolt': {
+        // Hack: a jagged electric arc that re-jags every few frames.
+        const a = this.chest(e.a), b = this.chest(e.b);
+        const seg = 8, jag = Math.floor(t / 60);
+        const pts = [];
+        for (let i = 0; i <= seg; i++) {
+          const f = i / seg;
+          const off = i === 0 || i === seg ? 0 : (rnd(i + jag * 13) - 0.5) * 9;
+          const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+          pts.push({ x: a.x + dx * f - (dy / len) * off, y: a.y + dy * f + (dx / len) * off });
+        }
+        for (const [w, col] of [[3, 'rgba(155,92,255,0.55)'], [1.2, '#b8fbff']]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+          ctx.stroke();
+        }
+        return true;
+      }
+      case 'fireball': {
+        const p = this.chest(e.p);
+        const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 4 + 18 * k);
+        g.addColorStop(0, 'rgba(255,240,180,0.95)');
+        g.addColorStop(0.4, 'rgba(255,154,43,0.8)');
+        g.addColorStop(1, 'rgba(255,51,85,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4 + 18 * k, 0, Math.PI * 2);
+        ctx.fill();
+        return true;
+      }
+      case 'motes': {
+        const p = this.chest(e.p);
+        ctx.fillStyle = '#4dff88';
+        for (let i = 0; i < 6; i++) {
+          const x = p.x + (rnd(i) - 0.5) * 14, y = p.y + 6 - k * (12 + rnd(i + 5) * 8);
+          ctx.fillRect(x - 1, y - 3, 2, 6);
+          ctx.fillRect(x - 3, y - 1, 6, 2);
+        }
+        return true;
+      }
+      default:
+        return false;
+    }
+  }
+
   /** Figure standing on square (fx, fy): feet at the diamond centre. */
   drawFigure(u, d, t) {
     const ctx = this.ctx;
@@ -510,6 +658,17 @@ export class BoardRenderer {
     const flying = u.def && u.def.flying;
     const bob = flying ? Math.round(Math.sin(t / 260 + d.id)) - 6 : 0;
     const size = Math.round(UNIT * ((u.def && u.def.scale) || 1));
+    if (d.lunge) {
+      // Melee lunge: lean in toward the target and back.
+      const lk = (performance.now() - d.lunge.t0) / d.lunge.dur;
+      if (lk >= 1) d.lunge = null;
+      else {
+        const to = this.centre(d.lunge.to.x, d.lunge.to.y), fr = this.centre(d.x, d.y);
+        const amt = Math.sin(lk * Math.PI) * 0.35;
+        c.x += (to.x - fr.x) * amt;
+        c.y += (to.y - fr.y) * amt;
+      }
+    }
     // Shadow on the floor.
     ctx.globalAlpha = d.alpha;
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
@@ -729,8 +888,10 @@ export class BoardRenderer {
     // Effects.
     this.effects = this.effects.filter((e) => now - e.t0 < e.dur);
     for (const e of this.effects) {
+      if (now < e.t0) continue; // scheduled for later (e.g. the 2nd bullet of a burst)
       const k = (now - e.t0) / e.dur;
       ctx.globalAlpha = 1 - k;
+      if (this.drawFx(e, k, t)) { ctx.globalAlpha = 1; continue; }
       if (e.type === 'line') {
         const a = this.centre(e.a.x, e.a.y), b = this.centre(e.b.x, e.b.y);
         ctx.strokeStyle = e.color;
@@ -905,6 +1066,7 @@ export class BoardRenderer {
       react: ['icon_alert', '', '#ffe14d'],
       stunned: ['icon_stun', '', '#ffe14d'],
       slam: ['icon_slam', String(it.damage), '#ffb02b'],
+      advance: ['icon_move', '', '#ffb02b'],
     };
     const [ic, text, color] = map[it.type] || ['icon_alert', '?', '#fff'];
     ctx.font = `bold 11px ${FONT}`;

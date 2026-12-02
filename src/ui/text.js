@@ -17,7 +17,7 @@ const DIR_NAMES = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S
 function effShort(e) {
   switch (e.op) {
     case 'damage': return `${e.amount}${e.hits > 1 ? '×' + e.hits : ''} dmg`;
-    case 'splash': return e.amount > 0 ? `+${e.amount} splash` : `spreads ${STATUS_NAME[e.status]} ${e.statusAmount}`;
+    case 'splash': return e.amount > 0 ? `+${e.amount} splash${e.radius > 1 ? ' R' + e.radius : ''}` : `spreads ${STATUS_NAME[e.status]} ${e.statusAmount}`;
     case 'around': return `all around: ${e.effects.map(effShort).join(', ')}`;
     case 'push': return 'knockback';
     case 'dash': return 'dash';
@@ -33,7 +33,7 @@ function effLong(e) {
   switch (e.op) {
     case 'damage': return `Deal ${e.amount} damage${e.hits > 1 ? ` ${e.hits} times` : ''}`;
     case 'splash': return e.amount > 0
-      ? `Enemies next to the target take ${e.amount}`
+      ? `Enemies ${e.radius > 1 ? `within ${e.radius} squares of` : 'next to'} the target take ${e.amount}`
       : `Enemies next to the target get ${STATUS_NAME[e.status]} ${e.statusAmount}`;
     case 'around': return `Every enemy next to you (diagonals too): ${e.effects.map(effLong).join(', ').toLowerCase()}`;
     case 'push': return 'Knock it back 1 square (into a wall: +4 damage)';
@@ -77,7 +77,10 @@ export function intentText(u) {
   const it = u.intent || {};
   switch (it.type) {
     case 'attack': return `Attack for ${it.damage} (${it.kind === 'melee' ? 'melee' : 'range ' + it.range})`;
-    case 'slam': return `GROUND SLAM for ${it.damage} on the red squares. Get out of them`;
+    case 'slam': return it.shape === 'cone'
+      ? `SHOCKWAVE for ${it.damage} in a cone in front of it. Step out of the red squares`
+      : `GROUND SLAM for ${it.damage} on every square around it. Get 3+ squares away`;
+    case 'advance': return 'Advancing: walks closer, no attack this turn';
     case 'cover': return `Take cover (+${it.block} block)`;
     case 'heal': return `Heal an ally (+${it.amount} HP)`;
     case 'buff': return `Close in and power up (+${it.amount} damage)`;
