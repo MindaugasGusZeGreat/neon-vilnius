@@ -319,7 +319,7 @@ def draw(kind, P0, cam):
     if sp['outfit'] == 'labcoat':
         # Closed coat down to the knees: drawn over the thighs so legs never poke through.
         hem = add(pel, (0.6, 0.0, -10.5))
-        parts.append(capsule(cam, add(pel, (0.0, 0.0, 2.0)), hem, 4.6 * rS, 5.6 * rS, top, 'torso', bias=8.0))
+        parts.append(capsule(cam, add(pel, (0.0, 0.0, -1.5)), hem, 4.6 * rS, 5.6 * rS, top, 'torso', bias=8.0))
         parts.append(capsule(cam, add(hem, (0, -4.2, 0.2)), add(hem, (0, 4.2, 0.2)), 1.6, 1.6, top, 'torso', bias=8.1))
         if cam.front:
             # front opening of the coat
@@ -514,14 +514,14 @@ def draw(kind, P0, cam):
         body = WHITE_GUN if wp == 'injector' else GUNMETAL
         pts = [add(handR, add(mul(wd, -1.0), mul(upv, 1.8))), add(handR, add(mul(wd, L), mul(upv, 1.8))),
                add(handR, add(mul(wd, L), mul(upv, 0.4))), add(handR, add(mul(wd, -1.0), mul(upv, -0.4)))]
-        parts.append(poly(cam, pts, body, 'weapon', bias=7, edge='8a98b8' if wp == 'pistol' else 'ffffff'))
-        parts.append(capsule(cam, add(handR, mul(upv, -0.6)), add(handR, add(mul(wd, -0.6), mul(upv, -2.6))), 0.8, 0.8, body, 'weapon', bias=6.8))
+        parts.append(poly(cam, pts, body, 'weapon', bias=11, edge='8a98b8' if wp == 'pistol' else 'ffffff'))
+        parts.append(capsule(cam, add(handR, mul(upv, -0.6)), add(handR, add(mul(wd, -0.6), mul(upv, -2.6))), 0.8, 0.8, body, 'weapon', bias=10.8))
         if wp == 'injector':
             vial = add(handR, add(mul(wd, 3.0), mul(upv, 2.8)))
-            parts.append(capsule(cam, add(vial, mul(wd, -1.5)), add(vial, mul(wd, 1.5)), 1.1, 1.1, GREEN_FIRE, 'weapon', bias=7.2))
-            parts.append(line3(cam, add(handR, add(mul(wd, L), mul(upv, 1.1))), add(handR, add(mul(wd, L + 2.5), mul(upv, 1.1))), 'e6f1ff', bias=7.2))
+            parts.append(capsule(cam, add(vial, mul(wd, -1.5)), add(vial, mul(wd, 1.5)), 1.1, 1.1, GREEN_FIRE, 'weapon', bias=11.2))
+            parts.append(line3(cam, add(handR, add(mul(wd, L), mul(upv, 1.1))), add(handR, add(mul(wd, L + 2.5), mul(upv, 1.1))), 'e6f1ff', bias=11.2))
         else:
-            parts.append(dots(cam, [add(handR, add(mul(wd, 1.0), mul(upv, 2.0)))], RED, bias=7.3))
+            parts.append(dots(cam, [add(handR, add(mul(wd, 1.0), mul(upv, 2.0)))], RED, bias=11.3))
         if flash:
             mz = add(handR, add(mul(wd, L + 0.5), mul(upv, 1.1)))
             mat = GREEN_FIRE if wp == 'injector' else FIRE

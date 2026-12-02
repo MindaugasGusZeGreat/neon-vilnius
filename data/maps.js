@@ -11,7 +11,7 @@
 // 'patrol' is a list of [x, y] waypoints an unaware enemy walks between, in a loop.
 export const MAPS = {
   underpass: {
-    name: 'Žirmūnai underpass',
+    name: 'Užupis back street',
     rows: [
       '############',
       '#...#R.....#',

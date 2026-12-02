@@ -321,7 +321,7 @@ function showTitle() {
   hud.showOverlay(
     `<h1 class="title">NEON VILNIUS</h1>
      <p class="sub">COMBAT PROTOTYPE</p>
-     <p class="flavor">The rain hasn't stopped in years. A gang holds the Žirmūnai underpass. Clear it.</p>
+     <p class="flavor">Vilnius, 2089. The rain hasn't stopped in years. A gang holds an Užupis back street. Clear it.</p>
      <p class="t-dim small">Pick your play style. (Later this will be the gear you equip at the hub.) Enemies are random: 70% basic, 25% epic, 5% legendary.</p>
      ${html}
      <button class="wide" data-action="boss">⚠ TEST: FIGHT A LEGENDARY (${GEAR[save.settings.lastGear].name})</button>

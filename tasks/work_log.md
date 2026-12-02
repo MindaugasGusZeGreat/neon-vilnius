@@ -55,3 +55,6 @@
 ## 2026-12-02 (enemy fixes, round 10)
 - make_enemies.py: punk pipe pose, medic closed coat (high draw bias), shoulder bar thinner/lower + upright pitch (no hump), helmet head raised, bruiser 'brawler' head + skin upper arms + chest blob, Juggernaut 'borg' head/chest plates/flat pauldrons, turret rebuilt with box() helper. Slam fists closer so they stay in frame.
 - In-game load at fight start: no console errors.
+
+## 2026-12-02 (round 11)
+- Medic injector bias above coat, coat top lowered. STORY.md added + linked in CLAUDE.md; prototype map renamed to 'Užupis back street'.

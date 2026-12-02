@@ -187,8 +187,12 @@ Owner: attacks looked weak. The punch came from the chest, the blades looked lik
 - Juggernaut reworked: towering upright full-conversion cyborg, chrome skull face with red optics, armoured chest around a red-hot reactor, flat pauldrons, cooling fins on the back. (Owner asked for an "Adam Smasher" feel; kept as an original design per the no-trademarks rule.)
 - Slam fists pulled in so the ground punch stays inside the frame.
 
+## Round 11
+- Medic: injector gun now drawn over the coat (it was hidden inside it).
+- Story: owner's STORY.md saved in the project and linked from CLAUDE.md. The prototype fight now takes place in an Užupis back street (Užupis holds the tutorial missions in the story) instead of Žirmūnai.
+
 ## Next
-- Enemy fixes (round 10): waiting for owner feedback.
+- Owner approved the enemies for now. Next dev step: milestone 2 (mission map, waves, loot, extraction), using STORY.md for names and places.
 - RAM regen: revisit with the hacking talent tree (owner, round 5).
 - Then milestone 2: 50×50 mission map with rooms and streets, following camera, enemy waves, loot (rarity by tier), extraction point.
 - Milestone 3: hub with inventory and equipment, which replaces the style picker.

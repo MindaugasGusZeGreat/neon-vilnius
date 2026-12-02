@@ -2,6 +2,8 @@
 
 > Working title. This file is the single source of truth for the project. Read it fully before writing any code, and re-read it at the start of every session.
 
+Story, world, map, towers and bosses are defined in STORY.md — read it before writing any story, level, enemy or boss content.
+
 ## Who you are working with
 
 - The owner is **not a programmer**. They can't run scripts, use a terminal or set up dev tools. You do all the technical work.
