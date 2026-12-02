@@ -14,7 +14,7 @@ import {
   dealDamage, tickStatuses, faceToward, unitAt, rollEnemyKind,
 } from './units.js';
 import { spottersOf, checkDetection, alertEnemy, makeNoise, vanish } from './stealth.js';
-import { planIntents, runEnemyTurn } from './enemyAI.js';
+import { planIntents, planIntent, runEnemyTurn } from './enemyAI.js';
 
 export function createCombat({ mapId = 'underpass', gearId = 'fists', seed = Date.now(), forceKinds = null } = {}) {
   const mapDef = MAPS[mapId];
@@ -30,6 +30,7 @@ export function createCombat({ mapId = 'underpass', gearId = 'fists', seed = Dat
     version: 0,
   };
   const hero = addPlayerUnit(state, playerStart.x, playerStart.y);
+  hero.sprite = `player_${gearId}`; // the hero visibly carries the chosen gear
   state.activeUnitId = hero.id;
   // Each slot rolls its enemy (basic 70% / epic 25% / legendary 5%) unless fixed.
   mapDef.enemies.forEach((ed, i) => {
@@ -218,6 +219,7 @@ export function useSkill(state, i, targetId = null) {
   if (state.phase === 'player') {
     if (def.noise === 'loud') makeNoise(state, hero, CONFIG.stealth.loudNoiseRadius, events);
     // Getting hit gives you away; hacks stay invisible to their victim.
+    if (def.type === 'hack' && target.team === 'enemy') alarmHack(state, hero, target, events);
     if (def.type === 'attack') {
       const hit = target.team === 'enemy' ? [target] : [];
       if (def.effects.some((e) => e.op === 'around')) hit.push(...enemiesAround(state, hero));
@@ -228,6 +230,23 @@ export function useSkill(state, i, targetId = null) {
   }
   state.version++;
   return { ok: true, events };
+}
+
+/**
+ * A hack doesn't reveal you, but it doesn't go unnoticed either: the victim (if
+ * it survives) and unaware allies within a few squares of it go to investigate
+ * the square the hack came from (where you stand now).
+ */
+function alarmHack(state, hero, target, events) {
+  const r = CONFIG.stealth.hackAlarmRadius;
+  for (const u of livingEnemies(state)) {
+    if (u.aware || u.def.machine) continue;
+    if (u !== target && Math.max(Math.abs(u.x - target.x), Math.abs(u.y - target.y)) > r) continue;
+    const fresh = !u.investigate;
+    u.investigate = { x: hero.x, y: hero.y };
+    planIntent(state, u);
+    if (fresh) events.push({ t: 'text', id: u.id, text: '?!', color: '#ffe14d' });
+  }
 }
 
 /** What the screen needs to animate a skill: punch, bullets, hack bolt, explosion. */

@@ -16,7 +16,7 @@ import { coneTiles } from '../core/stealth.js';
 const TW = 32;          // diamond width in art pixels
 const TH = 16;          // diamond height
 const WALL_H = 20;      // street/room walls: a little taller than a person
-const UNIT = 24;        // figures are 16x16 art drawn at 24x24 (1.5x)
+const UNIT = 32;        // figures are 32x32 art drawn 1:1 (same pixel size as the tiles)
 const TOP_PAD = WALL_H + 30; // room above the map for walls and intent plates
 const NEON = ['#ff2bd6', '#29f0ff', '#9b5cff'];
 const KIND_COLOR = { melee: '#ff2bd6', shot: '#ff9a2b', hack: '#9b5cff' };
@@ -529,10 +529,34 @@ export class BoardRenderer {
     return c;
   }
 
+  /** On-screen size of a figure: its art is drawn 1:1, so the image decides. */
+  figSize(u) {
+    const im = this.img[u.sprite];
+    return im && im.width ? im.width : Math.round(UNIT * ((u.def && u.def.scale) || 1));
+  }
+
+  /** A one-colour copy of a sprite (cached), used for the hit flash. */
+  tinted(name, im, col) {
+    this.tintCache = this.tintCache || {};
+    const key = name + col;
+    if (!this.tintCache[key]) {
+      const cv = document.createElement('canvas');
+      cv.width = im.width;
+      cv.height = im.height;
+      const g = cv.getContext('2d');
+      g.drawImage(im, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = col;
+      g.fillRect(0, 0, cv.width, cv.height);
+      this.tintCache[key] = cv;
+    }
+    return this.tintCache[key];
+  }
+
   /** Chest height of a square, where shots come from and land. */
   chest(p) {
     const c = this.centre(p.x, p.y);
-    return { x: c.x, y: c.y - 11 };
+    return { x: c.x, y: c.y - 15 };
   }
 
   /** Draws one attack effect. Returns false for types handled elsewhere. */
@@ -657,7 +681,7 @@ export class BoardRenderer {
     const im = this.img[u.sprite];
     const flying = u.def && u.def.flying;
     const bob = flying ? Math.round(Math.sin(t / 260 + d.id)) - 6 : 0;
-    const size = Math.round(UNIT * ((u.def && u.def.scale) || 1));
+    const size = this.figSize(u);
     if (d.lunge) {
       // Melee lunge: lean in toward the target and back.
       const lk = (performance.now() - d.lunge.t0) / d.lunge.dur;
@@ -711,13 +735,17 @@ export class BoardRenderer {
       ctx.drawImage(im, 0, 0, size, size);
       ctx.restore();
     } else ctx.drawImage(im, x0, y0, size, size);
-    // Brief red flash when hit.
-    if (d.hitT && t - d.hitT < 180) {
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = '#ff3355';
-      ctx.fillRect(x0 + 4, y0 + 2, size - 8, size - 4);
-      ctx.globalCompositeOperation = 'source-over';
+    // Brief red flash when hit: a red copy of the figure's own shape.
+    if (im && d.hitT && t - d.hitT < 180) {
+      ctx.globalAlpha = 0.7;
+      const red = this.tinted(u.sprite, im, '#ff3355');
+      if (flip) {
+        ctx.save();
+        ctx.translate(x0 + size, y0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(red, 0, 0, size, size);
+        ctx.restore();
+      } else ctx.drawImage(red, x0, y0, size, size);
     }
     ctx.globalAlpha = 1;
   }
@@ -784,11 +812,13 @@ export class BoardRenderer {
       }
       // Patrol routes: where unaware guards walk next turn.
       for (const u of this.state.units) {
-        if (!u.alive || u.team !== 'enemy' || !u.intent || u.intent.type !== 'patrol') continue;
-        ctx.fillStyle = 'rgba(255,225,77,0.85)';
+        // Patrols (yellow) and hack investigations (orange) show their next walk.
+        if (!u.alive || u.team !== 'enemy' || !u.intent || (u.intent.type !== 'patrol' && u.intent.type !== 'investigate')) continue;
+        const col = u.intent.type === 'investigate' ? 'rgba(255,154,43,0.95)' : 'rgba(255,225,77,0.85)';
+        ctx.fillStyle = col;
         for (const p of u.intent.path) { const c = this.centre(p.x, p.y); ctx.fillRect(c.x - 1, c.y - 1, 2, 2); }
         const last = u.intent.path[u.intent.path.length - 1];
-        if (last) { ctx.strokeStyle = 'rgba(255,225,77,0.85)'; ctx.lineWidth = 1; this.diamond(ctx, last.x, last.y, 4); ctx.stroke(); }
+        if (last) { ctx.strokeStyle = col; ctx.lineWidth = 1; this.diamond(ctx, last.x, last.y, 4); ctx.stroke(); }
       }
       if (ov.path && ov.path.length) {
         const e = ov.path[ov.path.length - 1];
@@ -931,7 +961,7 @@ export class BoardRenderer {
       const u = this.unit(d.id);
       if (!u || d.alpha < 1) continue;
       const c = this.centre(d.x, d.y);
-      const head = this.toScreen(c.x, c.y - Math.round(UNIT * ((u.def && u.def.scale) || 1)) - 1);
+      const head = this.toScreen(c.x, c.y - this.figSize(u) + 2);
       // HP bar over the head.
       const bw = 26, ratio = clamp(d.hp / d.maxHp, 0, 1);
       ctx.fillStyle = '#05060c';
@@ -1063,6 +1093,7 @@ export class BoardRenderer {
       call: ['icon_call', '', '#9b5cff'],
       scan: ['icon_eye', '', '#ffe14d'],
       patrol: ['icon_patrol', '', '#ffe14d'],
+      investigate: ['icon_eye', '?', '#ff9a2b'],
       react: ['icon_alert', '', '#ffe14d'],
       stunned: ['icon_stun', '', '#ffe14d'],
       slam: ['icon_slam', String(it.damage), '#ffb02b'],

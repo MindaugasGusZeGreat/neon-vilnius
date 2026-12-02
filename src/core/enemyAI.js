@@ -46,7 +46,10 @@ export function planIntents(state) {
 
 export function planIntent(state, e) {
   if (e.status.stun > 0) return (e.intent = { type: 'stunned' });
-  if (!e.aware) return (e.intent = e.patrol ? patrolIntent(state, e) : scanIntent(e));
+  if (!e.aware) {
+    if (e.investigate) return (e.intent = investigateIntent(state, e));
+    return (e.intent = e.patrol ? patrolIntent(state, e) : scanIntent(e));
+  }
   const pat = e.pattern;
   for (let i = 0; i < pat.length; i++) {
     const type = pat[(e.patternIndex + i) % pat.length];
@@ -65,21 +68,39 @@ export function planIntent(state, e) {
  * squares are stored on the intent so the player can see the route coming.
  */
 function patrolIntent(state, e) {
-  const g = state.grid;
   let wp = e.patrol[e.patrolIndex];
   if (e.x === wp.x && e.y === wp.y) {
     e.patrolIndex = (e.patrolIndex + 1) % e.patrol.length;
     wp = e.patrol[e.patrolIndex];
   }
   const steps = Math.min(e.def.patrolMove ?? 2, moveRangeOf(e));
+  return { type: 'patrol', path: walkToward(state, e, wp, steps) };
+}
+
+/**
+ * Something hacked it (or an ally next to it): still unaware, but it walks at
+ * full speed toward where the hack came from, looking that way. Its vision cone
+ * moves with it, so it may spot you. Once there, it goes back to normal duty.
+ */
+function investigateIntent(state, e) {
+  const wp = e.investigate;
+  if (gridDist(e, wp) <= 1) {
+    e.investigate = null;
+    return e.patrol ? patrolIntent(state, e) : scanIntent(e);
+  }
+  return { type: 'investigate', path: walkToward(state, e, wp, moveRangeOf(e)), to: { ...wp } };
+}
+
+/** Squares to walk this turn to get as close to `wp` as possible within `steps`. */
+function walkToward(state, e, wp, steps) {
+  const g = state.grid;
   const reach = findReachable(g, e, steps, { flying: e.def.flying, blocked: blockedKeys(state, [e.id]) });
   const field = distanceField(g, wp, e.def.flying);
   let best = null;
   for (const [k, n] of reach) {
     if (!best || field[k] < best.d || (field[k] === best.d && n.cost < best.cost)) best = { k, d: field[k], cost: n.cost };
   }
-  const path = best ? pathTo(reach, best.k) : [];
-  return { type: 'patrol', path };
+  return best ? pathTo(reach, best.k) : [];
 }
 
 /**
@@ -252,6 +273,7 @@ function act(state, e, events) {
     case 'react':
       approach(state, e, hero, events);
       return;
+    case 'investigate':
     case 'patrol': {
       // Walk the planned route, stopping early if someone now stands in the way.
       const walked = [];
@@ -264,6 +286,12 @@ function act(state, e, events) {
         walked.push(p);
       }
       if (walked.length) events.push({ t: 'move', id: e.id, path: walked, facing: { ...e.facing } });
+      // Investigators look toward where the hack came from.
+      if (it.type === 'investigate') {
+        faceToward(e, it.to);
+        events.push({ t: 'face', id: e.id, facing: { ...e.facing } });
+        if (gridDist(e, it.to) <= 1) e.investigate = null;
+      }
       return;
     }
     case 'attack': {

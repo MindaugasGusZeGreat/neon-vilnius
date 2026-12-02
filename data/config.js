@@ -22,6 +22,7 @@ export const CONFIG = {
     visionRange: 5,         // how far an unaware enemy sees along its cone (squares)
     visionHalfAngle: 50,    // degrees either side of where it faces (100° cone)
     shoutRadius: 4,         // an enemy that spots you alerts unaware allies this close
+    hackAlarmRadius: 3,     // hacking an unaware enemy sends it and allies this close to investigate
     loudNoiseRadius: 7,     // loud skills alert every enemy this close to you
     alertGraceTurn: false,  // true = an enemy alerted on your turn only closes in on its next turn
                             // false = it acts straight away (usually attacks) - feedback round 2

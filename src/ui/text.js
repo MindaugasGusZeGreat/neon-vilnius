@@ -86,6 +86,7 @@ export function intentText(u) {
     case 'buff': return `Close in and power up (+${it.amount} damage)`;
     case 'call': return 'Call for backup';
     case 'patrol': return 'Patrolling (yellow dots = where it walks next)';
+    case 'investigate': return 'Investigating the hack: walking toward where it came from (orange dots)';
     case 'scan': return `Scanning (will turn ${DIR_NAMES[it.facing] || 'around'})`;
     case 'react': return 'Alerted: will close in, no attack yet';
     case 'stunned': return 'Stunned: skips its action';

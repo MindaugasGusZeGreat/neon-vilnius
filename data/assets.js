@@ -1,9 +1,15 @@
 // The one place that maps every image name to a file.
-// To drop in real art, overwrite the file (keep the size: units are 16x16
-// figures, icons 8x8, tiles as noted below; bigger art works if proportions match).
+// To drop in real art, overwrite the file (keep the size: units are 32x32
+// figures (Juggernaut 48x48), drawn 1:1, icons 8x8, tiles as noted below; bigger art works if proportions match).
 export const ASSETS = {
   // Units
-  player: 'assets/units/player.png',
+  // The hero has one look per play style, so you can see what you carry.
+  player_fists: 'assets/units/player_fists.png',
+  player_blades: 'assets/units/player_blades.png',
+  player_shotgun: 'assets/units/player_shotgun.png',
+  player_machinegun: 'assets/units/player_machinegun.png',
+  player_sniper: 'assets/units/player_sniper.png',
+  player_hacking: 'assets/units/player_hacking.png',
   gunner: 'assets/units/gunner.png',
   medic: 'assets/units/medic.png',
   turret: 'assets/units/turret.png',

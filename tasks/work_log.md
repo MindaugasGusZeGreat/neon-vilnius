@@ -29,3 +29,8 @@
 - Guns steady-aim +30% if not moved; machine gun skills reworked; fists 4 energy + Servo Sprint; sniper nerf.
 - Attack animations (lunge, slash, impact, bullets, muzzle flash, hack bolt, fireball, heal motes).
 - HUD moved to the bottom above the skills. Sim 0 problems.
+
+## 2026-12-02 (feedback round 5)
+- 32x32 procedural sprites (tools/make_sprites.py): 6 hero variants per gear, all enemies redrawn, Juggernaut 48x48. Renderer draws art 1:1 (UNIT 32), tinted hit flash.
+- Hack investigation: hacked unaware enemy + unaware allies within 3 walk to the hack origin (config hackAlarmRadius).
+- Sim 0 problems; browser check at 375x812, no console errors.

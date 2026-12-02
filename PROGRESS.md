@@ -5,7 +5,7 @@
 
 ## Status
 
-Milestone 1 (combat prototype) plus feedback rounds 1–4 are built, tested and published. **Plan agreed with the owner:** once this round feels right, milestone 1 is signed off and we move to milestone 2 (mission map, waves, loot, extraction). **Waiting for the owner's feedback on the new version.**
+Milestone 1 (combat prototype) plus feedback rounds 1–5 are built, tested and published. **Plan agreed with the owner:** once this round feels right, milestone 1 is signed off and we move to milestone 2 (mission map, waves, loot, extraction). **Waiting for the owner's feedback on the new version.**
 
 ## Done
 
@@ -67,6 +67,14 @@ Owner: Blades fun, Fists a bit slow, guns underwhelming ("shoot, shoot, shoot"),
 - **Attack animations:** melee lunge plus slash arcs (blades) or impact burst (fists); guns fire muzzle flashes and visible tracer bullets, one per shot in a burst; hacks shoot a flickering electric bolt; explosive rounds burst into a fireball; heals give rising green crosses.
 - **HUD** (HP, block, energy/ammo/RAM, moves, danger) moved to the bottom, just above the skills.
 
+### Feedback round 5 (2026-12-02)
+Owner: fists, blades, guns, hacking and the Juggernaut feel good. Characters look goofy ("walking TV", "bubbles"); wants more detail and to see the hero's gear. Hacked enemies should go looking for the hacker. RAM regen maybe a bit low, to be solved with talents later (no change now).
+- **New character art at double the detail** (32×32 instead of 16×16, Juggernaut 48×48), drawn at the same pixel size as the street tiles.
+- **The hero shows the gear you picked:** chrome gorilla fists, arm blades, shotgun at the hip, machine gun with drum mag and ammo belt, hooded sniper with a long rifle and monocle, or a hacker's purple circuit coat, antenna implant and holo-hex.
+- **Every enemy redrawn:** Punk (pink mohawk, spiked pipe), Ganger (hood, bandana, pistol), Medic (white coat, mask, injector), Bruiser (chrome arms, red visor), Enforcer (riot armour, rifle), Turret (tripod gun), Juggernaut (war frame with a glowing core).
+- Hit flash now tints the figure's own shape red instead of a box.
+- **Hack investigation:** an unaware enemy damaged by a hack, and unaware allies within 3 squares of it, shout "?!" and walk toward the spot the hack came from (orange "?" plate, orange dots for their path). They stay unaware until they actually see you.
+
 ## Testing done for M1
 - Bot simulation (`tests/sim.html`), 240 fights with the real rules: 0 rule problems. A careful bot wins almost all fights (Netrunner build lost 6 of 60) with about 24–33 of 40 HP left. A reckless bot lost 20 of 20.
 - Played in a phone-sized browser (375×812): moving, card targeting, shooting, noise alerting enemies, enemy turn, losing and winning. No console errors.
@@ -94,7 +102,12 @@ Owner: Blades fun, Fists a bit slow, guns underwhelming ("shoot, shoot, shoot"),
   - Juggernaut fights (out of 30): Fists 27, Blades 8, Shotgun 20, Machine Gun 25, Sniper 27, Hacking 18. The bot's Blades result is low because it lunges in last and can't step back out. A person can (lunge, then move away).
 - Phone-sized check: bottom HUD, AIM chip, bullets/muzzle flash, fireball, hack bolt, Lunge dash, Juggernaut cone (−16) and ground slam (−22) shown a turn ahead. No console errors.
 
+## Testing done for feedback round 5
+- Bot simulation: 0 rule problems; win rates unchanged from round 4.
+- Browser check: hacking an unaware Bruiser sent it and a nearby Ganger walking toward the hacker; next turn they spotted the hero. New sprites checked on a phone-sized screen in close-up and whole-map view, attacks and hit flash work, no console errors.
+
 ## Known issues / limits
+- Character art is still generated placeholder art (better than before, not final). It faces right and is mirrored when facing left.
 - Guns may still feel plain. Ideas for later: overwatch (leftover ammo shoots enemies that move into view), bonus from cover, headshots on unaware targets.
 - Sniper is the strongest style and Shotgun/Blades the riskiest. Judge by feel.
 - Skills don't have their own art yet (placeholder icons).
@@ -116,11 +129,13 @@ Owner: Blades fun, Fists a bit slow, guns underwhelming ("shoot, shoot, shoot"),
 - Block resets at the start of its owner's turn (like Slay the Spire).
 - Burn deals 3 damage per turn for N turns. Poison deals N, then N−1, and so on. Both ignore block.
 - An enemy alerted during your turn acts normally on its next turn (no grace turn, feedback round 2). The old grace turn can be switched back on in `data/config.js` (`alertGraceTurn`).
-- Being hit by an attack skill alerts the victim. Hacks don't.
+- Being hit by an attack skill alerts the victim. Hacks don't, but a damaged victim and unaware allies within 3 squares go to investigate where the hack came from (round 5).
+- The hero's look comes from the equipped gear (`player_<gear>` sprite), so later inventory changes will show on the character.
 - Melee hits hardest per turn, as payment for standing next to enemies.
 
 ## Next
-- Collect feedback on gear skills and enemy tiers, and adjust.
+- Collect feedback on the new character art and hack investigation.
+- RAM regen: revisit with the hacking talent tree (owner, round 5).
 - Then milestone 2: 50×50 mission map with rooms and streets, following camera, enemy waves, loot (rarity by tier), extraction point.
 - Milestone 3: hub with inventory and equipment, which replaces the style picker.
 
