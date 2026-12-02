@@ -24,6 +24,8 @@ export const CONFIG = {
     visionHalfAngle: 50,    // degrees either side of where it faces (100° cone)
     shoutRadius: 4,         // an enemy that spots you alerts unaware allies this close
     loudNoiseRadius: 7,     // loud cards alert every enemy this close to you
+    alertGraceTurn: false,  // true = an enemy alerted on your turn only closes in on its next turn
+                            // false = it acts straight away (usually attacks) - feedback round 2
   },
 
   cover: {

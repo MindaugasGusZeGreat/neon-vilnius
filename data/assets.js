@@ -11,7 +11,7 @@ export const ASSETS = {
   turret: 'assets/units/turret.png',
 
   // Isometric map tiles. Floor diamonds are 32x16; blocks are the same diamond
-  // raised up (wall 32x48, cover 32x25) with the top face in the top 16 rows.
+  // raised up (wall 32x36, cover 32x25) with the top face in the top 16 rows.
   tile_floor: 'assets/iso/floor.png',
   tile_floor2: 'assets/iso/floor2.png',
   tile_wall: 'assets/iso/wall.png',

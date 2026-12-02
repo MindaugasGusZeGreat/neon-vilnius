@@ -22,12 +22,13 @@ export const CARDS = {
   servo_punch: {
     name: 'Servo Punch', dir: 'chrome', type: 'attack', cost: 1,
     target: 'enemy', range: 1, los: true, noise: 'quiet', icon: 'icon_melee',
-    effects: [{ op: 'damage', amount: 6 }],
+    // Melee hits harder than guns and guards you a little: you're standing in their face.
+    effects: [{ op: 'damage', amount: 10 }, { op: 'block', amount: 3 }],
   },
   twin_blades: {
     name: 'Twin Blades', dir: 'chrome', type: 'attack', cost: 2,
     target: 'enemy', range: 1, los: true, noise: 'quiet', icon: 'icon_melee',
-    effects: [{ op: 'damage', amount: 6, hits: 2 }],
+    effects: [{ op: 'damage', amount: 8, hits: 2 }],
   },
   wrist_dart: {
     name: 'Wrist Dart', dir: 'chrome', type: 'attack', cost: 1,

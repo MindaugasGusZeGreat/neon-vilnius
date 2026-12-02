@@ -296,7 +296,7 @@ async function run(events) {
   if (state.phase === 'won' || state.phase === 'lost') { setTimeout(showEnd, 500); return; }
   const spotted = events.some((e) => e.t === 'spotted');
   hud.setInfo(spotted
-    ? '<span class="t-yellow">You were spotted.</span> Alerted enemies close in this turn and attack after that. ' + defaultInfo()
+    ? '<span class="t-yellow">You were spotted.</span> Alerted enemies will attack on their turn: check the red lines. ' + defaultInfo()
     : defaultInfo());
 }
 

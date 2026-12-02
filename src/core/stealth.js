@@ -3,6 +3,7 @@ import { CONFIG } from '../../data/config.js';
 import { hasLOS, tileAt, euclid } from './grid.js';
 import { getHero, livingEnemies } from './units.js';
 import { interruptIntent } from './intents.js';
+import { planIntent } from './enemyAI.js';
 
 const S = CONFIG.stealth;
 
@@ -40,15 +41,18 @@ export function spottersOf(state, pos) {
 }
 
 /**
- * Makes an enemy aware of you. If it happens during your turn, its next action
- * becomes 'react' (it closes in but doesn't attack yet) - a grace turn that
- * keeps stealth mistakes from being instantly punished.
+ * Makes an enemy aware of you. If it happens during your turn, it immediately
+ * picks a real plan (usually an attack) so it acts on its next turn - unless
+ * the optional grace turn is on, in which case it only closes in first.
  */
 export function alertEnemy(state, e, events, { shout = false } = {}) {
   if (!e.alive || e.aware) return;
   e.aware = true;
   events.push({ t: 'alert', id: e.id });
-  if (state.phase === 'player') interruptIntent(e, 'react');
+  if (state.phase === 'player') {
+    if (S.alertGraceTurn) interruptIntent(e, 'react');
+    else planIntent(state, e);
+  }
   if (shout) {
     for (const o of livingEnemies(state)) {
       if (!o.aware && euclid(o, e) <= S.shoutRadius) alertEnemy(state, o, events);

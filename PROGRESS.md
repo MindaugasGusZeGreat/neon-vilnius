@@ -5,7 +5,7 @@
 
 ## Status
 
-Milestone 1 (combat prototype) plus all changes from feedback round 1 are built, tested and published. **Waiting for the owner's feedback on the new version.**
+Milestone 1 (combat prototype) plus all changes from feedback rounds 1 and 2 are built, tested and published. **Waiting for the owner's feedback on the new version.**
 
 ## Done
 
@@ -29,6 +29,13 @@ Owner's notes after first play, and what changed (owner picked option A on every
 - **Step 2, enemies:** mostly humans with cyberware now: Street Thug (chrome arm), Ganger (smart eye, calls backup), Street Medic (heals allies). Machines are rare: one Sentry Turret on this map. Some enemies walk patrol routes (yellow dots), others stand and scan. The red threat squares were replaced with red threat lines from where each enemy would attack, plus the damage number.
 - **Step 3, isometric view:** the map is drawn as a diamond grid with tall buildings, low barriers, standing figures and neon signs on the walls, like Into the Breach. It opens zoomed in on you and follows you and each acting enemy. The ⤢ button switches between the whole map and the close-up. Buildings turn see-through when someone stands behind them; the map's near edges are low barriers so they never hide the street.
 
+### Feedback round 2 (2026-12-02)
+Owner: "way better". Speed is good. Notes and changes:
+- **Walls looked like buildings, too big next to people.** They're now brick street walls a bit taller than a person, with pipes and graffiti, so the map reads as a street rather than a city block.
+- **Fights a bit too easy.** Enemies spotted on your turn no longer get a "close in first" grace turn; they act on their next turn, usually attacking (the red line shows it). Enemies hit harder and have more HP (Thug 28 HP / 10 dmg, Ganger 20 / 9, Medic 16 / 5, Turret 24 / 9). A second Ganger guards the west side.
+- **Melee felt pointless.** Servo Punch now deals 10 damage plus 3 block. Twin Blades deal 8 twice. Other cards are unchanged.
+- Deferred: real rooms/indoor maps come with milestone 2 (mission maps).
+
 ## Testing done for M1
 - Bot simulation (`tests/sim.html`), 240 fights with the real rules: 0 rule problems. A careful bot wins almost all fights (Netrunner build lost 6 of 60) with about 24–33 of 40 HP left. A reckless bot lost 20 of 20.
 - Played in a phone-sized browser (375×812): moving, card targeting, shooting, noise alerting enemies, enemy turn, losing and winning. No console errors.
@@ -38,11 +45,16 @@ Owner's notes after first play, and what changed (owner picked option A on every
 - Bot simulation after each step: 0 rule problems. Careful bot wins 60/60 with every build (about 27–37 of 40 HP left); reckless bot loses 20/20.
 - Phone-sized browser (375×812): planning and confirming a move by tapping diamonds, enemy turn with camera follow, threat line with damage, whole-map toggle. No console errors.
 
+## Testing done for feedback round 2
+- Bot simulation: 0 rule problems. A careful bot now ends fights with about 21–31 of 40 HP (before: 33–36). It loses 1–2 of 60 fights with mixed, Chrome and Ballistics, and 13 of 60 with Netrunner. A reckless bot loses 20 of 20.
+- Phone-sized view checked: new walls, no console errors. A Street Thug spotted on your turn switches straight to "Attack 10".
+
 ## Known issues / limits
+- The Netrunner build is now the hardest (careful bot loses about 1 in 5). Watch it in play.
 - In the close-up view a square is about 57 px wide on a phone. In the whole-map view squares are small; zoom in to tap precisely. Moves and attacks always need CONFIRM, so a mis-tap never acts by itself.
 - Tall buildings can hide a square behind them. Tapping there still picks the hidden square, and buildings go see-through when someone stands behind them.
 - Tapping an enemy's body selects that enemy, even if it overlaps the square behind it.
-- Balance: a careful player wins comfortably. Worth judging by feel.
+- Balance is still a guess; judge by feel.
 - Balance is a first guess.
 - No sound yet (milestone 7).
 
@@ -53,9 +65,9 @@ Owner's notes after first play, and what changed (owner picked option A on every
 - Enemies are mostly humans with cyberware; at most one machine per fight.
 - Block resets at the start of its owner's turn (like Slay the Spire).
 - Burn deals 3 damage per turn for N turns. Poison deals N, then N−1, and so on. Both ignore block.
-- An enemy alerted during your turn won't attack on its next turn; it closes in first. This is a grace turn for stealth mistakes.
+- An enemy alerted during your turn acts normally on its next turn (no grace turn, feedback round 2). The old grace turn can be switched back on in `data/config.js` (`alertGraceTurn`).
 - Being hit by an attack card alerts the victim. Hacks don't.
-- Starting values: player 40 HP. Thug 24 HP / 8 dmg. Gunner 18 HP / 7 dmg. Drone 12 HP / 5 dmg.
+- Melee is the highest damage per energy and gives some block, as payment for standing next to enemies.
 
 ## Next
 - Collect feedback on the isometric version and adjust.

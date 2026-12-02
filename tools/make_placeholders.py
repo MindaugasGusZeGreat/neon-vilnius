@@ -353,24 +353,31 @@ def iso_floor(seed, puddle):
 
 
 def iso_wall():
-    H = 32
+    # Street / room wall, a bit taller than a person (figures are ~22 px):
+    # grimy concrete blocks with a dark base strip, a few graffiti tags and pipes.
+    H = 20
     rnd = random.Random(5)
-    def windows(px, x, edge):
-        # Window columns every 5 px; some lit like apartments at night.
-        if x % 5 in (2, 3) and 2 < x < 30:
-            for row in (7, 17, 25):
-                y = edge + row
-                if y + 2 < len(px):
-                    lit = rnd.random()
-                    c = 'ffe14d' if lit < 0.12 else '29f0ff' if lit < 0.18 else '2c3a5c'
-                    for dy in range(3):
-                        px[y + dy][x] = rgba(c)
-        if x in (0, 31) or x == 15 or x == 16:
-            pass
-    px = block(H, '191426', '2a2048', '1d1636', windows)
-    for x in range(ISO_W):  # roof lip highlight
+    def bricks(px, x, edge):
+        for dy in range(1, H + 1):
+            y = edge + dy
+            if y >= len(px):
+                break
+            row = dy // 5
+            # Mortar lines: horizontal every 5 px, vertical joints offset per row.
+            if dy % 5 == 0 or (x + row * 4) % 8 == 0:
+                px[y][x] = rgba('140f22' if x < 16 else '0f0b1a')
+            elif dy > H - 3:
+                px[y][x] = rgba('0d0a16')  # wet grime at the base
+            elif rnd.random() < 0.04:
+                px[y][x] = rgba('ff2bd6' if rnd.random() < 0.5 else '29f0ff')  # graffiti flecks
+        if x in (5, 6) and edge + 3 < len(px):  # a drainpipe on the left face
+            for dy in range(2, H):
+                if edge + dy < len(px):
+                    px[edge + dy][x] = rgba('4a4466' if x == 5 else '2c2840')
+    px = block(H, '241d38', '3a2f58', '2a2244', bricks)
+    for x in range(ISO_W):  # top lip highlight
         edge = 8 + x // 2 if x < 16 else 16 - (x - 16) // 2 - 1
-        px[edge][x] = rgba('3a2f66')
+        px[edge][x] = rgba('4a3f78')
     return px
 
 

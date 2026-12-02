@@ -35,6 +35,7 @@ export const MAPS = {
       { kind: 'medic', x: 6, y: 4, scan: ['S', 'W', 'N', 'E'] },
       { kind: 'thug', x: 5, y: 6, scan: ['E'], patrol: [[5, 6], [9, 6]] },
       { kind: 'thug', x: 9, y: 9, scan: ['S'], patrol: [[9, 9], [10, 13]] },
+      { kind: 'gunner', x: 2, y: 9, scan: ['E', 'S', 'N'] },
     ],
     reinforcement: { kind: 'thug' },
   },

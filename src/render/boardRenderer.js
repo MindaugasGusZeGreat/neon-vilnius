@@ -1,5 +1,5 @@
 // Draws the combat board on a <canvas> in an isometric (Into the Breach style)
-// view: diamond floor tiles, raised buildings and barriers, standing figures,
+// view: diamond floor tiles, street walls and barriers, standing figures,
 // vision cones, threat lines, intents and hit effects. It only READS game state.
 //
 // Animation: game rules resolve instantly and hand us a list of events. We keep
@@ -15,7 +15,7 @@ import { coneTiles } from '../core/stealth.js';
 
 const TW = 32;          // diamond width in art pixels
 const TH = 16;          // diamond height
-const WALL_H = 32;      // how tall buildings stand
+const WALL_H = 20;      // street/room walls: a little taller than a person
 const UNIT = 24;        // figures are 16x16 art drawn at 24x24 (1.5x)
 const TOP_PAD = WALL_H + 30; // room above the map for walls and intent plates
 const NEON = ['#ff2bd6', '#29f0ff', '#9b5cff'];

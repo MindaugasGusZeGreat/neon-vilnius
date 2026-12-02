@@ -14,29 +14,29 @@
 export const ENEMIES = {
   thug: {
     // Human, one chrome arm.
-    name: 'Street Thug', sprite: 'thug', hp: 24, move: 4, patrolMove: 2, flying: false,
-    attack: { damage: 8, range: 1, los: true, kind: 'melee' },
+    name: 'Street Thug', sprite: 'thug', hp: 28, move: 4, patrolMove: 2, flying: false,
+    attack: { damage: 10, range: 1, los: true, kind: 'melee' },
     pattern: ['attack', 'attack', 'buff'],
     buff: { damage: 2 },
   },
   gunner: {
     // Human, smart-eye implant.
-    name: 'Ganger', sprite: 'gunner', hp: 18, move: 2, patrolMove: 2, flying: false,
-    attack: { damage: 7, range: 7, los: true, kind: 'shot' },
+    name: 'Ganger', sprite: 'gunner', hp: 20, move: 2, patrolMove: 2, flying: false,
+    attack: { damage: 9, range: 7, los: true, kind: 'shot' },
     pattern: ['attack', 'cover', 'attack'],
     cover: { block: 6 },
   },
   medic: {
     // Human, cyber-eyes. Keeps the others standing; weak pistol.
-    name: 'Street Medic', sprite: 'medic', hp: 14, move: 3, patrolMove: 2, flying: false,
-    attack: { damage: 4, range: 4, los: true, kind: 'shot' },
+    name: 'Street Medic', sprite: 'medic', hp: 16, move: 3, patrolMove: 2, flying: false,
+    attack: { damage: 5, range: 4, los: true, kind: 'shot' },
     pattern: ['heal', 'attack'],
     heal: { amount: 7, range: 3 },
   },
   turret: {
     // Machine (rare). Bolted down: never moves, hits hard at range.
-    name: 'Sentry Turret', sprite: 'turret', hp: 22, move: 0, patrolMove: 0, flying: false, machine: true,
-    attack: { damage: 7, range: 9, los: true, kind: 'shot' },
+    name: 'Sentry Turret', sprite: 'turret', hp: 24, move: 0, patrolMove: 0, flying: false, machine: true,
+    attack: { damage: 9, range: 9, los: true, kind: 'shot' },
     pattern: ['attack'],
   },
   drone: {
