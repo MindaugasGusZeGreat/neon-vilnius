@@ -6,6 +6,7 @@
 //   P  player start
 // Enemy facing letters: N, NE, E, SE, S, SW, W, NW. 'scan' is the list of
 // directions an unaware enemy turns through, one per turn.
+// 'patrol' is a list of [x, y] waypoints an unaware enemy walks between, in a loop.
 export const MAPS = {
   underpass: {
     name: 'Žirmūnai underpass',
@@ -29,11 +30,11 @@ export const MAPS = {
     ],
     legend: { '#': 'wall', '.': 'floor', c: 'cover', R: 'spawn', P: 'floor' },
     enemies: [
-      { kind: 'gunner', x: 2, y: 2, scan: ['S', 'E'] },
+      { kind: 'turret', x: 2, y: 2, scan: ['S', 'SE', 'E', 'SE'] },
       { kind: 'gunner', x: 8, y: 2, scan: ['S', 'W'], pattern: ['call', 'attack', 'cover', 'attack'] },
-      { kind: 'drone', x: 6, y: 4, scan: ['S', 'W', 'N', 'E'] },
-      { kind: 'thug', x: 5, y: 6, scan: ['S', 'E'] },
-      { kind: 'thug', x: 9, y: 9, scan: ['N', 'W'] },
+      { kind: 'medic', x: 6, y: 4, scan: ['S', 'W', 'N', 'E'] },
+      { kind: 'thug', x: 5, y: 6, scan: ['E'], patrol: [[5, 6], [9, 6]] },
+      { kind: 'thug', x: 9, y: 9, scan: ['S'], patrol: [[9, 9], [10, 13]] },
     ],
     reinforcement: { kind: 'thug' },
   },

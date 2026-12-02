@@ -51,6 +51,8 @@ export function spawnEnemy(state, kind, x, y, opts = {}) {
     facing: { ...FACING[scan[0]] }, scan, scanIndex: 0, aware: !!opts.aware,
     pattern: opts.pattern || def.pattern, patternIndex: 0, attack: { ...def.attack },
     dmgBonus: 0, calledBackup: false, intent: { type: 'react' },
+    // Patrol route as waypoints; patrolIndex is the waypoint it is heading to.
+    patrol: opts.patrol ? opts.patrol.map(([px, py]) => ({ x: px, y: py })) : null, patrolIndex: 0,
   };
   state.units.push(u);
   return u;

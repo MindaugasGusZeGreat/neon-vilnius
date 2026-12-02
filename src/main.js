@@ -9,7 +9,7 @@ import {
   createCombat, playerMove, playCard, endTurn, canPlayCard, validTargets, heroReach,
   previewAttack, cardInHand,
 } from './core/combat.js';
-import { dangerMap, enemyReach } from './core/enemyAI.js';
+import { dangerMap, enemyReach, threatsAt } from './core/enemyAI.js';
 import { spottersOf } from './core/stealth.js';
 import { getHero, unitAt } from './core/units.js';
 import { pathTo, key, gridDist, hasLOS, tileAt } from './core/grid.js';
@@ -92,8 +92,6 @@ function refresh() {
   ui.danger = dangerMap(state);
 
   const ov = {
-    danger: save.settings.showDanger ? ui.danger : null,
-    threat: ui.inspectId != null ? dangerMap(state, ui.inspectId) : null,
     moveTiles: null, path: null, targets: null, rangeTiles: null,
     pendingTarget: ui.pendingTarget, inspectId: ui.inspectId,
   };
@@ -102,6 +100,15 @@ function refresh() {
     if (e && e.alive) ov.enemyReach = [...enemyReach(state, e).keys()];
   }
   ov.heroMoveLeft = myTurn ? hero.moveLeft : null;
+  // Threat lines toward where you plan to stand (or where you stand now).
+  if (myTurn) {
+    const at = ui.pendingMove ? { x: ui.pendingMove.x, y: ui.pendingMove.y } : { x: hero.x, y: hero.y };
+    let threats = threatsAt(state, at);
+    if (ui.inspectId != null) threats = threats.filter((t) => t.id === ui.inspectId);
+    else if (!save.settings.showDanger) threats = [];
+    ov.threats = threats;
+    ov.threatTarget = at;
+  }
   if (ui.reach) ov.moveTiles = [...ui.reach.keys()].filter((k) => k !== key(g, hero.x, hero.y));
   if (ui.pendingMove) ov.path = ui.pendingMove.path;
   if (myTurn && ui.selectedCard != null) {
@@ -201,11 +208,12 @@ function onTileTap(tx, ty) {
     ui.pendingMove = { x: tx, y: ty, path };
     ui.inspectId = null;
     const seenAt = path.findIndex((p) => spottersOf(state, p).length > 0);
-    const dmg = ui.danger[k];
+    const lines = threatsAt(state, { x: tx, y: ty });
+    const dmg = lines.reduce((a, b) => a + b.damage, 0);
     hud.setInfo(
       `Move ${path.length} square${path.length > 1 ? 's' : ''}. ` +
       (seenAt >= 0 ? `<span class="t-yellow">⚠ Crosses a vision cone: you'll be spotted and stop there.</span> ` : '') +
-      (dmg > 0 ? `<span class="t-red">Enemies can hit you here for ${dmg}.</span> ` : 'No planned attack reaches this square. ') +
+      (dmg > 0 ? `<span class="t-red">${lines.length} enem${lines.length > 1 ? 'ies' : 'y'} can hit you here: -${dmg}.</span> ` : 'No planned attack reaches this square. ') +
       '<b>Tap again or press CONFIRM.</b>');
     refresh();
     return;
@@ -302,7 +310,7 @@ function showTitle() {
   hud.showOverlay(
     `<h1 class="title">NEON VILNIUS</h1>
      <p class="sub">COMBAT PROTOTYPE · M1</p>
-     <p class="flavor">The rain hasn't stopped in years. Five hostiles hold the Žirmūnai underpass. Clear it.</p>
+     <p class="flavor">The rain hasn't stopped in years. A gang holds the Žirmūnai underpass. Clear it.</p>
      <h3>Choose a build</h3>${builds}
      <button class="wide" data-action="help">HOW TO PLAY</button>
      <p class="t-dim small">Record: ${rec.wins} cleared · ${rec.losses} flatlined</p>`,
@@ -315,8 +323,8 @@ function showHelp(fromTitle) {
      <ul class="help">
        <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. 4 squares per turn, up/down/left/right, split as you like. The number by your feet is what's left.</li>
        <li><b>Cards:</b> tap a card, then tap a pink enemy, then tap it again or press CONFIRM. Self cards: tap the card twice. 3 energy per turn.</li>
-       <li><b>Threat:</b> red squares = where planned attacks will hit you. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
-       <li><b>Stealth:</b> yellow cones = what unaware enemies see. Walk in and you're spotted. Hitting unaware enemies deals +50%. LOUD cards alert everyone nearby.</li>
+       <li><b>Threat:</b> red lines show which enemies will hit you where you stand (or where you plan to move) and for how much. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
+       <li><b>Stealth:</b> yellow cones = what unaware enemies see; yellow dots = where a patrolling guard walks next. Walk in and you're spotted. Hitting unaware enemies deals +50%. LOUD cards alert everyone nearby.</li>
        <li><b>Cover:</b> stand beside a barrier or wall to halve gunfire from that side. Walls block line of sight; hacks go through them.</li>
        <li><b>End turn</b> when done. Unused cards are discarded; you draw 5 new ones.</li>
      </ul>

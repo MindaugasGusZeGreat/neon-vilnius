@@ -46,7 +46,7 @@ export function planIntents(state) {
 
 export function planIntent(state, e) {
   if (e.status.stun > 0) return (e.intent = { type: 'stunned' });
-  if (!e.aware) return (e.intent = scanIntent(e));
+  if (!e.aware) return (e.intent = e.patrol ? patrolIntent(state, e) : scanIntent(e));
   const pat = e.pattern;
   for (let i = 0; i < pat.length; i++) {
     const type = pat[(e.patternIndex + i) % pat.length];
@@ -57,6 +57,28 @@ export function planIntent(state, e) {
     return (e.intent = buildIntent(e, type));
   }
   return (e.intent = buildIntent(e, 'attack'));
+}
+
+/**
+ * Unaware patrol: walk a few squares toward the current waypoint. The planned
+ * squares are stored on the intent so the player can see the route coming.
+ */
+function patrolIntent(state, e) {
+  const g = state.grid;
+  let wp = e.patrol[e.patrolIndex];
+  if (e.x === wp.x && e.y === wp.y) {
+    e.patrolIndex = (e.patrolIndex + 1) % e.patrol.length;
+    wp = e.patrol[e.patrolIndex];
+  }
+  const steps = Math.min(e.def.patrolMove ?? 2, moveRangeOf(e));
+  const reach = findReachable(g, e, steps, { flying: e.def.flying, blocked: blockedKeys(state, [e.id]) });
+  const field = distanceField(g, wp, e.def.flying);
+  let best = null;
+  for (const [k, n] of reach) {
+    if (!best || field[k] < best.d || (field[k] === best.d && n.cost < best.cost)) best = { k, d: field[k], cost: n.cost };
+  }
+  const path = best ? pathTo(reach, best.k) : [];
+  return { type: 'patrol', path };
 }
 
 function buildIntent(e, type) {
@@ -112,6 +134,32 @@ export function dangerMap(state, onlyId = null) {
   return out;
 }
 
+/**
+ * Who would hit someone standing at `pos` at the end of your turn, from where,
+ * and for how much. Same choice as the real attack (bestAttackPlan scoring).
+ */
+export function threatsAt(state, pos) {
+  const g = state.grid;
+  const hero = getHero(state);
+  const target = { x: pos.x, y: pos.y, team: 'player' };
+  const out = [];
+  for (const e of livingEnemies(state)) {
+    if (!e.aware || !e.intent || e.intent.type !== 'attack') continue;
+    const reach = reachOf(state, e, hero ? [hero.id] : []);
+    let best = null;
+    for (const n of reach.values()) {
+      if (n.x === pos.x && n.y === pos.y) continue;
+      if (!canAttackFrom(g, e, n, target)) continue;
+      const dmg = calcAttackDamage(state, e, target, e.attack.damage, { fromPos: n }).amount;
+      const safe = e.attack.range > 1 && isCoveredFrom(g, n, target) ? 3 : 0;
+      const score = dmg * 10 + safe - n.cost;
+      if (!best || score > best.score) best = { score, from: { x: n.x, y: n.y }, damage: dmg };
+    }
+    if (best) out.push({ id: e.id, from: best.from, damage: best.damage, kind: e.attack.kind });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- enemy turn
 
 export function runEnemyTurn(state, events) {
@@ -149,6 +197,20 @@ function act(state, e, events) {
     case 'react':
       approach(state, e, hero, events);
       return;
+    case 'patrol': {
+      // Walk the planned route, stopping early if someone now stands in the way.
+      const walked = [];
+      for (const p of it.path || []) {
+        if (unitAt(state, p.x, p.y)) break;
+        const dx = Math.sign(p.x - e.x), dy = Math.sign(p.y - e.y);
+        if (dx || dy) e.facing = { x: dx, y: dy };
+        e.x = p.x;
+        e.y = p.y;
+        walked.push(p);
+      }
+      if (walked.length) events.push({ t: 'move', id: e.id, path: walked, facing: { ...e.facing } });
+      return;
+    }
     case 'attack': {
       const plan = bestAttackPlan(state, e, hero);
       if (plan) {

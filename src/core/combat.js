@@ -34,7 +34,7 @@ export function createCombat({ mapId = 'underpass', loadoutId = 'mixed', seed = 
   state.activeUnitId = hero.id;
   state.deck = createDeck(LOADOUTS[loadoutId].cards, rng);
   for (const ed of mapDef.enemies) {
-    spawnEnemy(state, ed.kind, ed.x, ed.y, { scan: ed.scan, pattern: ed.pattern });
+    spawnEnemy(state, ed.kind, ed.x, ed.y, { scan: ed.scan, pattern: ed.pattern, patrol: ed.patrol });
   }
   planIntents(state);
   startPlayerTurn(state, []);

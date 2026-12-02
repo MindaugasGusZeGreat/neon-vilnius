@@ -60,9 +60,10 @@ export function intentText(u) {
   switch (it.type) {
     case 'attack': return `Attack for ${it.damage} (${it.kind === 'melee' ? 'melee' : 'range ' + it.range})`;
     case 'cover': return `Take cover (+${it.block} block)`;
-    case 'heal': return `Repair an ally (+${it.amount} HP)`;
+    case 'heal': return `Heal an ally (+${it.amount} HP)`;
     case 'buff': return `Close in and power up (+${it.amount} damage)`;
     case 'call': return 'Call for backup';
+    case 'patrol': return 'Patrolling (yellow dots = where it walks next)';
     case 'scan': return `Scanning (will turn ${DIR_NAMES[it.facing] || 'around'})`;
     case 'react': return 'Alerted: will close in, no attack yet';
     case 'stunned': return 'Stunned: skips its action';
@@ -78,5 +79,5 @@ export function enemyInfo(u) {
     ` · ${u.aware ? '<span class="t-red">ALERT</span>' : '<span class="t-yellow">UNAWARE (+50% dmg to it)</span>'}` +
     (st.length ? ` · ${st.join(', ')}` : '') +
     `<br>Next: ${intentText(u)}.` +
-    (u.intent?.type === 'attack' ? ' Red squares = where it can hit you.' : '');
+    (u.intent?.type === 'attack' ? ' Red line = it can hit you where you stand.' : '');
 }

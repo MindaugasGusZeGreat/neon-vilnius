@@ -7,6 +7,8 @@ export const ASSETS = {
   thug: 'assets/units/thug.png',
   gunner: 'assets/units/gunner.png',
   drone: 'assets/units/drone.png',
+  medic: 'assets/units/medic.png',
+  turret: 'assets/units/turret.png',
 
   // Map tiles
   tile_floor: 'assets/tiles/floor.png',
@@ -33,4 +35,5 @@ export const ASSETS = {
   icon_hack: 'assets/icons/hack.png',
   icon_ghost: 'assets/icons/ghost.png',
   icon_energy: 'assets/icons/energy.png',
+  icon_patrol: 'assets/icons/patrol.png',
 };

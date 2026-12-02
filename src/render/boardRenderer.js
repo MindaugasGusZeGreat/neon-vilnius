@@ -276,7 +276,8 @@ export class BoardRenderer {
       case 'move': {
         if (!d) return;
         for (const p of ev.path) {
-          if (p.x !== Math.round(d.x)) d.facing = { x: Math.sign(p.x - d.x), y: 0 };
+          const fx = Math.sign(p.x - Math.round(d.x)), fy = Math.sign(p.y - Math.round(d.y));
+          if (fx || fy) d.facing = { x: fx, y: fy };
           await this.tween(d, p, A.stepMs);
           this.follow(d);
         }
@@ -472,18 +473,13 @@ export class BoardRenderer {
     }
 
     if (!this.busy) {
-      // Threat: one inspected enemy (strong) or every planned attack (graded by damage).
-      const dmap = ov.threat || ov.danger;
-      if (dmap) {
-        for (let k = 0; k < dmap.length; k++) {
-          const v = dmap[k];
-          if (v <= 0) continue;
-          const px = (k % g.w) * T, py = Math.floor(k / g.w) * T;
-          ctx.fillStyle = rgba('#ff3355', ov.threat ? 0.36 : Math.min(0.34, 0.1 + v * 0.018));
-          ctx.fillRect(px, py, T, T);
-          ctx.fillStyle = rgba('#ff3355', 0.35); // hatch so threat reads even on red-ish tiles
-          for (let i = 2; i < T; i += 5) ctx.fillRect(px + i, py + T - 1 - i, 1, 1);
-        }
+      // Patrol routes of unaware enemies: where they will walk next turn.
+      ctx.fillStyle = 'rgba(255,225,77,0.75)';
+      for (const u of this.state.units) {
+        if (!u.alive || u.team !== 'enemy' || !u.intent || u.intent.type !== 'patrol') continue;
+        for (const p of u.intent.path) ctx.fillRect(p.x * T + 7, p.y * T + 7, 2, 2);
+        const last = u.intent.path[u.intent.path.length - 1];
+        if (last) { ctx.strokeStyle = 'rgba(255,225,77,0.75)'; ctx.lineWidth = 1; ctx.strokeRect(last.x * T + 4.5, last.y * T + 4.5, 7, 7); }
       }
       if (ov.rangeTiles) fillKeys(ov.rangeTiles, 'rgba(255,43,214,0.12)');
       if (ov.enemyReach) fillKeys(ov.enemyReach, 'rgba(255,154,43,0.2)');
@@ -546,6 +542,37 @@ export class BoardRenderer {
       }
     }
 
+    // Threat lines: each enemy that would hit the target square, from where it would shoot.
+    if (!this.busy && ov.threats && ov.threats.length) {
+      const tgt = ov.threatTarget;
+      const t = pulse;
+      for (const th of ov.threats) {
+        const d = this.disp.get(th.id);
+        if (!d) continue;
+        ctx.strokeStyle = 'rgba(255,154,43,0.55)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        if (th.from.x !== d.x || th.from.y !== d.y) {
+          ctx.beginPath();
+          ctx.moveTo(d.x * T + 8, d.y * T + 8);
+          ctx.lineTo(th.from.x * T + 8, th.from.y * T + 8);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.strokeStyle = rgba('#ff3355', 0.65 + 0.35 * t);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(th.from.x * T + 8, th.from.y * T + 8);
+        ctx.lineTo(tgt.x * T + 8, tgt.y * T + 8);
+        ctx.stroke();
+        ctx.fillStyle = '#ff3355';
+        ctx.fillRect(th.from.x * T + 6, th.from.y * T + 6, 4, 4);
+      }
+      ctx.strokeStyle = '#ff3355';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(tgt.x * T + 1, tgt.y * T + 1, T - 2, T - 2);
+    }
+
     // Effects.
     this.effects = this.effects.filter((e) => now - e.t0 < e.dur);
     for (const e of this.effects) {
@@ -589,6 +616,19 @@ export class BoardRenderer {
       if (!this.busy && u.team === 'enemy' && u.alive && u.intent) this.intentPlate(u, p.x + ts / 2, p.y);
     }
 
+    if (!this.busy && ov.threats && ov.threats.length) {
+      // Total damage label on the threatened square.
+      const total = ov.threats.reduce((a, b) => a + b.damage, 0);
+      const sp = this.toScreen((ov.threatTarget.x + 0.5) * T, ov.threatTarget.y * T);
+      ctx.font = 'bold 12px ui-monospace, Consolas, monospace';
+      ctx.textAlign = 'center';
+      const label = `-${total}`;
+      const w = ctx.measureText(label).width + 8;
+      ctx.fillStyle = '#ff3355';
+      ctx.fillRect(sp.x - w / 2, sp.y - 15, w, 14);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(label, sp.x, sp.y - 4);
+    }
     if (!this.busy) {
       ctx.font = 'bold 11px ui-monospace, Consolas, monospace';
       ctx.textAlign = 'center';
@@ -688,6 +728,7 @@ export class BoardRenderer {
       buff: ['icon_buff', `+${it.amount}`, '#ff9a2b'],
       call: ['icon_call', '', '#9b5cff'],
       scan: ['icon_eye', '', '#ffe14d'],
+      patrol: ['icon_patrol', '', '#ffe14d'],
       react: ['icon_alert', '', '#ffe14d'],
       stunned: ['icon_stun', '', '#ffe14d'],
     };
