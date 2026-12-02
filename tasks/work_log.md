@@ -39,3 +39,7 @@
 - tools/rig.py: 3D skeleton -> pixel renderer (IK limbs, cylinder shading, per-part outlines, depth sort). tools/make_hero.py: hooded hero, 6 gears, idle/walk/attack/hit/death, front+back views (mirrored = 4 dirs), 64px frames drawn at 32.
 - data/sprites.js sheet layout; renderer picks view/anim/frame, attack wind-up before effects, death anim before fade. viewer.html.
 - Sim 0 problems; anim states verified in browser.
+
+## 2026-12-02 (feedback round 7)
+- Epic gear detail in tools/make_hero.py: gauntlet pistons/vents/shockwave, curved serrated glowing mantis blades with motion smears, gun details (heat, flash cones, casings, smoke, laser, shell eject).
+- Fixed: gun shot times fell between frames, so muzzle flashes rarely showed.

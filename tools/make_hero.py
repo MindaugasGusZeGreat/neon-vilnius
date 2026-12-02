@@ -81,7 +81,7 @@ def stance(gear):
         'pel': (0.0, 0.0, 28.5), 'yaw': 0.0, 'pitch': 0.04, 'nod': 0.0, 'breath': 0.0,
         'footR': (1.8, -3.8, 2.4), 'footL': (-1.6, 3.9, 2.4),
         'handR': (1.5, -6.6, 24.0), 'handL': (0.2, 6.8, 24.5),
-        'tail': 0.0, 'blade': math.pi * 0.93, 'flash': 0.0, 'glow': 0.0,
+        'tail': 0.0, 'blade': math.pi * 0.93, 'flash': 0.0, 'glow': 0.0, 'charge': 0.0, 'impact': -1.0,
         'gun': None,
     }
     if gear == 'fists':
@@ -206,7 +206,9 @@ def anim_pose(gear, name, t):
         p['footR'] = add(base['footR'], (3.0 * k, 0.0, 0.0))
         p['handR'] = add(base['handR'], (-3.0 * wind * (1 - hit) + 11.0 * k, 1.0 * k, -1.0 * wind + 1.5 * k))
         p['handL'] = add(base['handL'], (-2.5 * k, 0.0, -1.0 * k))
-        p['flash'] = 1.0 if 0.38 <= t < 0.6 else 0.0
+        p['flash'] = 1.0 if 0.37 <= t < 0.6 else 0.0
+        p['charge'] = wind * (1 - back)
+        p['impact'] = (t - 0.37) if 0.37 <= t < 0.7 else -1.0
         return p
     if gear == 'blades':
         unfold = seg(t, 0.0, 0.22)
@@ -226,14 +228,15 @@ def anim_pose(gear, name, t):
     if gear in ('shotgun', 'machinegun', 'sniper'):
         raise_ = seg(t, 0.0, 0.22) * (1 - seg(t, 0.8, 1.0))
         p = blend(p, aim_gun(dict(p), 41.0 if gear != 'sniper' else 43.0), raise_)
-        shots = {'shotgun': [0.3], 'machinegun': [0.28, 0.43, 0.58], 'sniper': [0.42]}[gear]
+        # Shots land exactly on frames (8 frames: t = 0, 0.125, 0.25 ...).
+        shots = {'shotgun': [0.375], 'machinegun': [0.25, 0.375, 0.5], 'sniper': [0.5]}[gear]
         kick_amt = {'shotgun': 2.6, 'machinegun': 1.0, 'sniper': 3.2}[gear]
         kick = 0.0
         flash = 0.0
         for st in shots:
-            if st <= t < st + 0.13:
-                kick = max(kick, kick_amt * (1 - (t - st) / 0.13))
-            if st <= t < st + 0.07:
+            if st <= t < st + 0.2:
+                kick = max(kick, kick_amt * (1 - (t - st) / 0.2))
+            if st <= t < st + 0.1:
                 flash = 1.0
         if raise_ > 0.5:
             g = dict(p['gun'])
@@ -242,6 +245,8 @@ def anim_pose(gear, name, t):
             g['kick'] = kick
             if gear == 'shotgun':
                 g['pump'] = math.sin(math.pi * seg(t, 0.5, 0.75))
+            g['ages'] = [t - st for st in shots if t >= st]
+            g['laser'] = gear == 'sniper' and t < shots[0]
             p['gun'] = g
         p['pitch'] = base['pitch'] - 0.05 * kick
         p['flash'] = flash
@@ -390,15 +395,56 @@ def draw(gear, pose, cam):
     # armoured shoulders
     for sh, sgn, g in ((shR, -1, 'armR'), (shL, 1, 'armL')):
         parts.append(blob(cam, add(sh, add(mul(left, 0.9 * sgn), (0, 0, 1.0))), 3.7, 2.8, PLATE, g, bias=0.4))
+    pulse = 0.5 + 0.5 * math.sin(P.get('t', 0.0) * 2 * math.pi * 2)
+    geo = P.setdefault('_geo', {})
     if fists:
-        for el, hd in ((elR, handR), (elL, handL)):
-            parts.append(dots(cam, [lerp(el, hd, 0.15)], ORANGE, bias=1.5))
-            parts.append(dots(cam, [lerp(el, hd, 0.55)], 'ffe14d', bias=1.5))
-        if P['flash']:
-            parts.append(dots(cam, [add(handR, (2.5, 0, 0.5)), add(handR, (3.5, 0, 2)), add(handR, (3.5, 0, -1.5)),
-                                    add(handR, (4.5, 0, 0.5))], 'fff2c0', bias=8))
+        # Gorilla gauntlets: hydraulic pistons, elbow servo, heat vents, knuckle plates.
+        for side, el, hd in (('R', elR, handR), ('L', elL, handL)):
+            g = 'arm' + side
+            fdir = norm(sub(hd, el))
+            perp = norm(cross(fdir, (0, 0, 1))) if abs(fdir[2]) < 0.95 else (0, 1, 0)
+            upv = norm(cross(perp, fdir))
+            for o in (-1.3, 1.3):
+                pa = add(lerp(el, hd, 0.05), add(mul(perp, o), mul(upv, 3.0)))
+                pb = add(lerp(el, hd, 0.7), add(mul(perp, o), mul(upv, 2.8)))
+                parts.append(capsule(cam, pa, pb, 0.9, 0.8, CHROME, g, bias=0.6))
+            parts.append(blob(cam, el, 2.5, 2.5, GAUNT, g, bias=0.5))
+            parts.append(dots(cam, [el], ORANGE, bias=1.0))
+            heat = max(P['charge'], 0.25 + 0.25 * pulse, 1.0 if P['flash'] and side == 'R' else 0.0)
+            vent = 'fff2c0' if heat > 0.85 else 'ffe14d' if heat > 0.6 else ORANGE if heat > 0.35 else 'a0400e'
+            parts.append(dots(cam, [add(lerp(el, hd, k), mul(upv, -3.0)) for k in (0.3, 0.45, 0.6)], vent, bias=1.5))
+            parts.append(dots(cam, [add(lerp(el, hd, k), add(mul(upv, -3.0), mul(perp, 0.9))) for k in (0.3, 0.45, 0.6)], vent, bias=1.5))
+            kc = add(hd, mul(fdir, 2.2))
+            parts.append(capsule(cam, add(kc, mul(perp, -2.6)), add(kc, mul(perp, 2.6)), 1.6, 1.6, CHROME, g, bias=1.0))
+            parts.append(dots(cam, [add(kc, add(mul(fdir, 1.7), mul(perp, o))) for o in (-1.8, -0.6, 0.6, 1.8)], 'ffffff', bias=1.4))
+            geo['fist' + side] = kc
+            geo['fdir' + side] = (fdir, perp, upv)
+        if P['impact'] >= 0:
+            # Shockwave ring around the fist, sparks and speed lines.
+            kc = geo['fistR']
+            fdir, perp, upv = geo['fdirR']
+            age = P['impact'] / 0.33
+            rad = 3.0 + 9.0 * age
+            ring = [add(add(kc, mul(fdir, 2.0 + 4 * age)), add(mul(perp, rad * math.cos(a)), mul(upv, rad * math.sin(a))))
+                    for a in [i * math.pi / 8 for i in range(16)]]
+            col = 'fff2c0' if age < 0.4 else 'ffb02b' if age < 0.75 else 'a0400e'
+            for i in range(16):
+                parts.append(line3(cam, ring[i], ring[(i + 1) % 16], col, bias=11))
+            if age < 0.5:
+                parts.append(blob(cam, add(kc, mul(fdir, 2.5)), 3.4 - 2 * age, 3.4 - 2 * age,
+                                  M(['ff9a2b', 'ffb02b', 'ffe14d', 'fff2c0', 'ffffff']), None, line=False, bias=12))
+                for i in range(6):
+                    a = i * math.pi / 3 + 0.4
+                    d = add(mul(perp, math.cos(a)), mul(upv, math.sin(a)))
+                    parts.append(line3(cam, add(kc, mul(d, 4 + 4 * age)), add(kc, add(mul(d, 7 + 6 * age), mul(fdir, 2))), 'ffe14d', bias=12))
+        if P['charge'] > 0.4 and not P['flash']:
+            # charging: sparks crackle around the gauntlet
+            kc = geo['fistR']
+            parts.append(dots(cam, [add(kc, (0.5, -2.5, 2.5)), add(kc, (-1.5, 2.0, 3.5)), add(kc, (1.0, 1.5, -2.5))], 'ffe14d', bias=12))
 
     if gear == 'blades':
+        # Mantis blades: curved, serrated spine, glowing cutting edge, armoured sheath.
+        hot = bool(P['flash'])
         for side, el, hd in (('R', elR, handR), ('L', elL, handL)):
             fdir = norm(sub(hd, el))
             outer = norm(cross(fdir, (0, 1 if side == 'L' else -1, 0)))
@@ -408,20 +454,34 @@ def draw(gear, pose, cam):
             bdir = norm(add(mul(fdir, math.cos(ang)), mul(outer, math.sin(ang))))
             side_v = norm(cross(bdir, (0, 1, 0))) if abs(bdir[1]) < 0.9 else (1, 0, 0)
             base = add(hd, mul(fdir, -1.5))
-            L = 17.0
-            pts = [add(base, mul(side_v, 1.7)), add(add(base, mul(bdir, L * 0.55)), mul(side_v, 2.4)),
-                   add(base, mul(bdir, L)), add(add(base, mul(bdir, L * 0.5)), mul(side_v, -0.9)),
-                   add(base, mul(side_v, -1.2))]
+            L = 20.0
+
+            def bp(f, sd, base=base, bdir=bdir, side_v=side_v):
+                # a slight hook: the edge curves back toward the tip
+                curve = -2.2 * (f / L) ** 2
+                return add(base, add(mul(bdir, f), mul(side_v, sd + curve)))
+            belly = [bp(0, 1.8), bp(L * 0.25, 2.9), bp(L * 0.5, 3.2), bp(L * 0.75, 2.6), bp(L * 0.92, 1.4), bp(L, 0.2)]
+            spine = [bp(L * 0.9, -0.5), bp(L * 0.65, -0.9), bp(L * 0.35, -1.1), bp(0, -1.4)]
             bias = 1.0 if side == 'R' else -0.5
-            parts.append(poly(cam, pts, STEEL, 'blade' + side, bias=bias, edge='ffffff'))
-            parts.append(line3(cam, pts[1], pts[2], MAGENTA, bias=bias + 0.2))
-            parts.append(line3(cam, pts[0], pts[1], MAGENTA, bias=bias + 0.2))
-            parts.append(capsule(cam, lerp(el, hd, 0.35), lerp(el, hd, 0.95), 2.6, 2.4, PLATE, 'arm' + side, bias=0.3))
-            parts.append(dots(cam, [lerp(el, hd, 0.6)], MAGENTA, bias=1.2))
-        if P['flash']:
-            # slash trail
-            parts.append(line3(cam, (14, -4, 44), (17, 2, 24), 'ffd6f6', bias=9))
-            parts.append(line3(cam, (13, 3, 45), (18, -3, 25), 'ffd6f6', bias=9))
+            parts.append(poly(cam, belly + spine, STEEL, 'blade' + side, bias=bias, edge='ffffff'))
+            # serrations on the spine
+            parts.append(dots(cam, [bp(L * k, -1.9) for k in (0.3, 0.42, 0.54, 0.66)], '8a99b6', bias=bias + 0.1))
+            # glowing edge: outer magenta, hot white-pink core when cutting or pulsing
+            edge_col = 'ffd6f6' if hot else (MAGENTA if pulse > 0.35 else 'c21aa0')
+            for i in range(len(belly) - 1):
+                parts.append(line3(cam, belly[i], belly[i + 1], MAGENTA, bias=bias + 0.2))
+                inner_a = add(belly[i], mul(side_v, -0.8))
+                inner_b = add(belly[i + 1], mul(side_v, -0.8))
+                parts.append(line3(cam, inner_a, inner_b, edge_col, bias=bias + 0.25))
+            # sheath + hinge + lights
+            parts.append(capsule(cam, lerp(el, hd, 0.3), lerp(el, hd, 0.95), 2.7, 2.5, PLATE, 'arm' + side, bias=0.3))
+            parts.append(blob(cam, base, 1.7, 1.7, CHROME, 'arm' + side, bias=bias + 0.3))
+            parts.append(dots(cam, [lerp(el, hd, 0.5), lerp(el, hd, 0.7)], MAGENTA if pulse > 0.5 or hot else 'c21aa0', bias=1.2))
+            if 0.5 < ang < 2.7:
+                parts.append(dots(cam, [add(base, (0.5, 0.5, 1.5)), add(base, (-1.0, -0.5, 2.5)), add(base, (1.0, 0.0, -1.5))], 'ffd6f6', bias=12))
+            geo['tip' + side] = bp(L, 0.2)
+            geo['hinge' + side] = base
+            geo['mid' + side] = bp(L * 0.55, 1.0)
 
     if gun:
         parts.extend(draw_gun(cam, gear, gun, P['flash']))
@@ -441,6 +501,24 @@ def draw(gear, pose, cam):
                 parts.append(line3(cam, c0, add(c0, (12, 0, 1)), 'e6d8ff', bias=10))
                 parts.append(line3(cam, add(c0, (3, 0, 0)), add(c0, (9, 0, 3)), CYAN, bias=10))
 
+    prev = P.get('prev')
+    if prev is not None and P['flash'] and gear in ('blades', 'fists'):
+        draw(gear, prev, cam)
+        pg = prev.get('_geo', {})
+        smear = M(['c21aa0', 'e040c0', 'ff7ae6', 'ff9cee', 'ffc8f6']) if gear == 'blades' else M(['ffb02b'] * 5)
+        light = 'ffffff' if gear == 'blades' else 'fff2c0'
+        keys = (('tipR', 'hingeR'), ('tipL', 'hingeL')) if gear == 'blades' else (('fistR', 'fistR'),)
+        for tip, hinge in keys:
+            if tip in pg and tip in geo:
+                a3, b3, h3 = pg[tip], geo[tip], geo[hinge]
+                if gear == 'fists':
+                    fdir, perp, upv = geo['fdirR']
+                    pts = [add(a3, mul(upv, 1.5)), add(b3, mul(upv, 2.5)), add(b3, mul(upv, -2.5)), add(a3, mul(upv, -1.5))]
+                else:
+                    side = tip[-1]
+                    pts = [pg['mid' + side], a3, b3, geo['mid' + side]]
+                parts.append(poly(cam, pts, smear, None, line=False, bias=7.5, shade='flat' if gear == 'fists' else 'cyl'))
+                parts.append(line3(cam, a3, b3, light, bias=8))
     return compose(parts)
 
 
@@ -450,39 +528,95 @@ def draw_gun(cam, gear, g, flash):
     U = norm(sub((0, 0, 1), mul(A, A[2])))
     S = norm(cross(A, U))
     spec = {
-        'shotgun': dict(back=5.0, body=8.0, barrel=13.5, h=1.6, br=1.1),
-        'machinegun': dict(back=5.5, body=10.0, barrel=16.0, h=1.9, br=0.9),
-        'sniper': dict(back=6.5, body=10.0, barrel=21.0, h=1.4, br=0.7),
+        'shotgun': dict(back=5.0, body=8.5, barrel=14.5, h=1.9, br=1.2),
+        'machinegun': dict(back=5.5, body=10.5, barrel=18.0, h=2.1, br=0.9),
+        'sniper': dict(back=7.0, body=10.0, barrel=22.0, h=1.4, br=0.75),
     }[gear]
+    ages = g.get('ages', [])
+    heat = max([1 - a / 0.5 for a in ages if a < 0.5] + [0.0])
 
     def at(f, u=0.0, s=0.0):
         return add(G, add(mul(A, f), add(mul(U, u), mul(S, s))))
     bias = 6.0
+    hot_mat = M(['5a1006', 'a02a0a', 'ff6a1a', 'ffb02b', 'ffe14d'])
     stock_mat = WOOD if gear == 'shotgun' else GUNM
-    parts.append(poly(cam, [at(-spec['back'], 1.0), at(0, 1.4), at(0, -1.2), at(-spec['back'], -1.8)], stock_mat, 'gun', bias=bias))
-    parts.append(poly(cam, [at(-0.5, spec['h']), at(spec['body'], spec['h']), at(spec['body'], -spec['h'] * 0.6),
-                            at(-0.5, -spec['h'])], GUNM, 'gun', bias=bias, edge='465473'))
-    parts.append(capsule(cam, at(spec['body'] - 0.5, 0.6), at(spec['barrel'], 0.6), spec['br'], spec['br'] * 0.9, GUNM, 'gun', bias=bias))
+    # stock with a cheek rest, receiver with a lit edge
+    parts.append(poly(cam, [at(-spec['back'], 1.2), at(-1.0, 1.6), at(0, 1.4), at(0, -1.2), at(-spec['back'] + 1.0, -2.0),
+                            at(-spec['back'], -1.6)], stock_mat, 'gun', bias=bias))
+    parts.append(poly(cam, [at(-0.5, spec['h']), at(spec['body'], spec['h']), at(spec['body'] + 0.5, -spec['h'] * 0.6),
+                            at(-0.5, -spec['h'])], GUNM, 'gun', bias=bias, edge='7f90b2'))
+    parts.append(line3(cam, at(0.5, 0.0), at(spec['body'] - 1.0, 0.0), '0b0d14', bias=bias + 0.2))  # panel seam
+    barrel_mat = hot_mat if heat > 0.4 else GUNM
+    parts.append(capsule(cam, at(spec['body'] - 0.5, 0.6), at(spec['barrel'], 0.6), spec['br'], spec['br'] * 0.9, barrel_mat, 'gun', bias=bias))
+
     if gear == 'shotgun':
-        parts.append(capsule(cam, at(spec['body'] - 0.5, -0.9), at(spec['barrel'] - 1.0, -0.9), 0.9, 0.9, GUNM, 'gun', bias=bias))
+        parts.append(capsule(cam, at(spec['body'] - 0.5, -0.9), at(spec['barrel'] - 0.5, -0.9), 1.0, 1.0, barrel_mat, 'gun', bias=bias))
+        # heat shield with vent slots
+        parts.append(poly(cam, [at(spec['body'], 2.0), at(spec['barrel'] - 1.5, 2.0), at(spec['barrel'] - 1.5, 1.2), at(spec['body'], 1.2)],
+                          PLATE, 'gun', bias=bias + 0.2, edge='9aaac6'))
+        parts.append(dots(cam, [at(spec['body'] + k, 1.6) for k in (1.0, 2.5, 4.0)], '0b0d14', bias=bias + 0.3))
         pump_f = 6.5 - 2.6 * g.get('pump', 0.0)
-        parts.append(capsule(cam, at(pump_f - 1.6, -1.3), at(pump_f + 1.6, -1.3), 1.3, 1.3, M(['3a1a06', '6b3410', 'ff7a1a', 'ff9a2b', 'ffc070']), 'gun', bias=bias + 0.1))
-        parts.append(dots(cam, [at(1.0, -2.6), at(2.2, -2.6), at(3.4, -2.6)], 'ff3355', bias=bias + 0.3))
+        parts.append(capsule(cam, at(pump_f - 1.8, -1.5), at(pump_f + 1.8, -1.5), 1.4, 1.4,
+                             M(['3a1a06', '6b3410', 'ff7a1a', 'ff9a2b', 'ffc070']), 'gun', bias=bias + 0.1))
+        parts.append(dots(cam, [at(-k, -2.4) for k in (1.0, 2.2, 3.4, 4.6)], 'ff3355', bias=bias + 0.3))  # shells on the stock
+        parts.append(dots(cam, [at(spec['barrel'] - 2.0, -2.4)], CYAN, bias=bias + 0.3))             # tactical light
+        if g.get('pump', 0.0) > 0.3:
+            # spent shell flies out
+            k = g['pump']
+            parts.append(capsule(cam, at(2.0 + k, 2.5 + 4 * k, 2.0 + 3 * k), at(3.0 + k, 2.8 + 4 * k, 2.0 + 3 * k), 0.8, 0.8,
+                                 M(['5a0c18', '8f1426', 'ff3355', 'ff6680', 'ffb3c0']), None, bias=bias + 2))
     elif gear == 'machinegun':
-        parts.append(blob(cam, at(4.5, -3.4), 2.6, 2.6, DRUM, 'gun', bias=bias + 0.2))
-        parts.append(capsule(cam, at(spec['body'], 0.6), at(spec['body'] + 4.0, 0.6), 1.6, 1.6, GUNM, 'gun', bias=bias))  # shroud
-        parts.append(dots(cam, [at(spec['body'] + 1.0, 0.6), at(spec['body'] + 2.5, 0.6)], '06070b', bias=bias + 0.3))
-        parts.append(dots(cam, [at(6.0, spec['h'] + 0.6)], CYAN, bias=bias + 0.3))
+        parts.append(capsule(cam, at(spec['body'], 0.6), at(spec['body'] + 5.0, 0.6), 1.8, 1.8, GUNM, 'gun', bias=bias))  # shroud
+        parts.append(dots(cam, [at(spec['body'] + k, 0.6) for k in (0.8, 2.0, 3.2, 4.4)], 'ff6a1a' if heat > 0.3 else '06070b', bias=bias + 0.3))
+        parts.append(capsule(cam, at(3.0, spec['h'] + 1.6), at(6.5, spec['h'] + 1.6), 0.6, 0.6, GUNM, 'gun', bias=bias + 0.2))  # carry handle
+        parts.append(line3(cam, at(3.0, spec['h']), at(3.0, spec['h'] + 1.6), '28303f', bias=bias + 0.2))
+        parts.append(line3(cam, at(6.5, spec['h']), at(6.5, spec['h'] + 1.6), '28303f', bias=bias + 0.2))
+        parts.append(blob(cam, at(4.5, -3.8), 2.9, 2.9, DRUM, 'gun', bias=bias + 0.2))
+        parts.append(dots(cam, [at(4.5, -3.8)], 'fff2a0', bias=bias + 0.4))
+        # ammo belt from the drum
+        parts.append(dots(cam, [at(4.5 - k, -5.8 - 0.4 * k, -0.6 * k) for k in (0.5, 1.5, 2.5, 3.5)], 'ffe14d', bias=bias + 0.1))
+        parts.append(dots(cam, [at(7.5, spec['h'] + 0.5)], CYAN, bias=bias + 0.3))
+        parts.append(line3(cam, at(spec['barrel'] - 3, -1.0), at(spec['barrel'] - 4.5, -4.0), '28303f', bias=bias - 0.2))  # bipod
     elif gear == 'sniper':
-        parts.append(capsule(cam, at(1.0, spec['h'] + 1.6), at(7.0, spec['h'] + 1.6), 1.3, 1.3, GUNM, 'gun', bias=bias + 0.2))
-        parts.append(dots(cam, [at(7.4, spec['h'] + 1.6)], CYAN, bias=bias + 0.4))
-        parts.append(dots(cam, [at(spec['barrel'] - 3, 0.6 + 2.0)], 'ff3355', bias=bias + 0.4))
-        parts.append(line3(cam, at(spec['body'] + 1, -1.0), at(spec['body'] + 1.6, -5.0), '1c2230', bias=bias - 0.2))
+        parts.append(capsule(cam, at(0.5, spec['h'] + 1.8), at(8.0, spec['h'] + 1.8), 1.4, 1.4, GUNM, 'gun', bias=bias + 0.2))  # scope
+        parts.append(blob(cam, at(8.2, spec['h'] + 1.8), 1.0, 1.4, M(['127a8f', '1497a8', CYAN, '9ff8ff', 'ffffff']), 'gun', bias=bias + 0.4))
+        parts.append(dots(cam, [at(-k, 1.0) for k in (2.0, 3.5)], CYAN_D, bias=bias + 0.3))
+        parts.append(capsule(cam, at(spec['barrel'] - 0.5, 0.6), at(spec['barrel'] + 1.5, 0.6), 1.5, 1.5, GUNM, 'gun', bias=bias + 0.1))  # muzzle brake
+        parts.append(line3(cam, at(spec['body'] + 1, -1.0), at(spec['body'] + 1.8, -5.0), '1c2230', bias=bias - 0.2))
+        if g.get('laser'):
+            tip = at(spec['barrel'] - 2, 2.2)
+            parts.append(line3(cam, tip, add(tip, mul(A, 16)), 'c21a3a', bias=bias + 3))
+            parts.append(dots(cam, [add(tip, mul(A, 16))], 'ff3355', bias=bias + 3))
+
+    # ejected casings from the port (one per recent shot)
+    for a in ages:
+        if 0.05 <= a < 0.3 and gear != 'shotgun':
+            k = a / 0.3
+            c3 = at(1.5 + 2 * k, 2.5 + 5 * k - 6 * k * k, 2.0 + 5 * k)
+            parts.append(dots(cam, [c3, add(c3, mul(A, 0.8))], 'ffe14d', bias=bias + 2))
+    # smoke after the shot
+    for a in ages:
+        if 0.1 <= a < 0.6:
+            k = a / 0.6
+            c3 = at(spec['barrel'] + 2 + 2 * k, 1.5 + 5 * k)
+            shade = '5c6880' if k < 0.5 else '3a4256'
+            parts.append(dots(cam, [c3, add(c3, (0.8, 0.0, 0.8)), add(c3, (-0.6, 0.5, 1.4))], shade, bias=bias + 4))
+
     if flash:
         tip = at(spec['barrel'] + 1.0, 0.6)
-        big = 1.0 if gear != 'machinegun' else 0.6
-        parts.append(blob(cam, add(tip, mul(A, 1.5 * big)), 2.6 * big, 2.0 * big, M(['ff9a2b'] * 2 + ['ffe14d'] * 2 + ['fff6c8']), None, line=False, bias=12))
-        parts.append(line3(cam, tip, add(tip, mul(A, 6 * big)), 'fff6c8', bias=12.5))
+        big = {'shotgun': 1.4, 'machinegun': 0.9, 'sniper': 1.6}[gear]
+        flame = M(['c2330a', 'ff6a1a', 'ffb02b', 'ffe14d', 'fff6c8'])
+        # cone of fire, a hot core and (rifles) side jets from the muzzle brake
+        cone = [tip, add(tip, add(mul(A, 7 * big), mul(U, 2.6 * big))), add(tip, mul(A, 9 * big)),
+                add(tip, add(mul(A, 7 * big), mul(U, -2.6 * big)))]
+        parts.append(poly(cam, cone, flame, None, line=False, bias=12))
+        parts.append(blob(cam, add(tip, mul(A, 1.6)), 2.2 * big, 1.8 * big, M(['ffb02b', 'ffe14d', 'fff6c8', 'ffffff', 'ffffff']), None, line=False, bias=12.5))
+        parts.append(line3(cam, tip, add(tip, mul(A, 12 * big)), 'fff6c8', bias=13))
+        if gear == 'sniper':
+            for sgn in (1, -1):
+                parts.append(line3(cam, tip, add(tip, add(mul(U, 4 * sgn), mul(A, 1.0))), 'ffe14d', bias=13))
+        if gear == 'shotgun':
+            parts.append(dots(cam, [add(tip, add(mul(A, 10 + k), mul(U, (k % 3 - 1) * 2.0))) for k in range(5)], 'fff6c8', bias=13))
     return parts
 
 
@@ -492,8 +626,16 @@ def build(gear):
     for view, psi in VIEWS.items():
         cam = Camera(psi)
         for name, n in ANIMS:
-            rows.append([draw(gear, anim_pose(gear, name, i / n if name not in ('hit', 'death') else i / (n - 1)), cam)
-                         for i in range(n)])
+            row = []
+            for i in range(n):
+                t = i / n if name not in ('hit', 'death') else i / (n - 1)
+                pose = anim_pose(gear, name, t)
+                pose['t'] = t
+                if name == 'attack':
+                    pose['prev'] = anim_pose(gear, name, t - 0.07)
+                    pose['prev']['t'] = t - 0.07
+                row.append(draw(gear, pose, cam))
+            rows.append(row)
     return rows
 
 
