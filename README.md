@@ -1,0 +1,37 @@
+# Neon Vilnius
+
+A grim cyberpunk card-and-grid tactics game set in a future Vilnius. It's plain
+HTML and JavaScript with no build step: put the folder on any static web host
+and open `index.html`.
+
+The full design brief is in `CLAUDE.md`. Progress, decisions and known bugs are in `PROGRESS.md`.
+
+## Folder structure
+
+| Folder / file | What it is |
+| --- | --- |
+| `index.html` | The page that loads the game. |
+| `css/style.css` | The look of the buttons, cards, panels and overlays. |
+| `data/` | **All game content and numbers.** Edit these to add or rebalance things. |
+| `data/config.js` | Tuning numbers: HP, movement, energy, stealth, cover, animation speed. |
+| `data/cards.js` | Every card. Add one entry to add a card. |
+| `data/enemies.js` | Every enemy type and its behaviour pattern. |
+| `data/maps.js` | Handcrafted maps drawn as text, plus where enemies stand. |
+| `data/decks.js` | The starting builds you can pick on the title screen. |
+| `data/assets.js` | The list of every image and its file. Swap art by replacing files. |
+| `assets/` | The images: `units/`, `tiles/`, `icons/`. They're placeholders for now. |
+| `src/core/` | **Game rules only, with no drawing.** Grid, stealth, enemy AI, cards, turns. Can be reused by another engine (e.g. Godot) later. |
+| `src/render/` | Draws the board on a canvas and animates what the rules report. |
+| `src/ui/` | The HTML side of the screen (status bar, hand, info line), wording, and touch controls. |
+| `src/main.js` | Connects taps to the rules and the rules to the screen. |
+| `src/save.js` | Saving to the browser (versioned). |
+| `tests/sim.html` | Automated test: bots play hundreds of fights with the real rules. |
+| `tools/` | Developer helpers: placeholder art generator, local test server. Not used by the game. |
+
+## For developers
+
+- Run locally: `python tools/dev_server.py 8124`, then open http://localhost:8124
+  (ES modules don't load from `file://`).
+- Tests: open http://localhost:8124/tests/sim.html. Expect `problems: 0`.
+- Regenerate placeholder art: `python tools/make_placeholders.py`.
+- Live version: published from the `main` branch with GitHub Pages.

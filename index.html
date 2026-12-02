@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07080f">
+<title>Neon Vilnius — combat prototype</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div id="hp-row">
+      <span class="lbl">HP</span>
+      <div class="bar"><div id="hp-fill" class="fill"></div></div>
+      <span id="hp-val">50/50</span>
+      <span id="block-val" class="chip block">▣ 0</span>
+    </div>
+    <div id="stat-row">
+      <span id="energy-val" class="chip energy"></span>
+      <span id="move-val" class="chip move"></span>
+      <span id="incoming-val" class="chip"></span>
+      <span id="turn-val" class="chip dim"></span>
+      <span id="pile-val" class="chip dim"></span>
+    </div>
+  </header>
+
+  <main id="board-wrap">
+    <canvas id="board"></canvas>
+    <div id="zoom-btns">
+      <button id="btn-zoom-in" aria-label="Zoom in">+</button>
+      <button id="btn-zoom-out" aria-label="Zoom out">−</button>
+      <button id="btn-fit" aria-label="Show whole map">⤢</button>
+    </div>
+  </main>
+
+  <div id="info"></div>
+  <div id="hand"></div>
+
+  <footer id="controls">
+    <button id="btn-menu">MENU</button>
+    <button id="btn-threat">THREAT ON</button>
+    <button id="btn-help" aria-label="How to play">?</button>
+    <button id="btn-end" class="primary">END TURN</button>
+  </footer>
+
+  <div id="overlay" class="hidden"><div id="overlay-box"></div></div>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+// Units (the player and enemies): creation, lookups, damage and statuses.
+// Teams are generic ('player' / 'enemy') so a squad can be added later.
+import { CONFIG } from '../../data/config.js';
+import { ENEMIES } from '../../data/enemies.js';
+import { FACING, chebyshev, isCoveredFrom, key, tileAt } from './grid.js';
+
+export function emptyStatus() {
+  return { burn: 0, poison: 0, freeze: 0, stun: 0 };
+}
+
+/** The player unit currently being controlled. */
+export function getHero(state) {
+  return state.units.find((u) => u.id === state.activeUnitId) || null;
+}
+
+export function livingEnemies(state) {
+  return state.units.filter((u) => u.team === 'enemy' && u.alive);
+}
+
+export function unitAt(state, x, y) {
+  return state.units.find((u) => u.alive && u.x === x && u.y === y) || null;
+}
+
+/** Squares other living units stand on (so paths go around them). */
+export function blockedKeys(state, exceptIds = []) {
+  const s = new Set();
+  for (const u of state.units) {
+    if (u.alive && !exceptIds.includes(u.id)) s.add(key(state.grid, u.x, u.y));
+  }
+  return s;
+}
+
+export function addPlayerUnit(state, x, y) {
+  const u = {
+    id: state.nextUnitId++, team: 'player', kind: 'player', name: 'You', sprite: 'player',
+    x, y, hp: CONFIG.player.maxHp, maxHp: CONFIG.player.maxHp, block: 0, alive: true,
+    status: emptyStatus(), facing: { x: 0, y: -1 }, move: CONFIG.player.move, moveLeft: 0,
+    dmgBonus: 0, aware: true,
+  };
+  state.units.push(u);
+  return u;
+}
+
+export function spawnEnemy(state, kind, x, y, opts = {}) {
+  const def = ENEMIES[kind];
+  if (!def) throw new Error(`Unknown enemy kind: ${kind}`);
+  const scan = opts.scan && opts.scan.length ? opts.scan : ['S'];
+  const u = {
+    id: state.nextUnitId++, team: 'enemy', kind, name: def.name, sprite: def.sprite, def,
+    x, y, hp: def.hp, maxHp: def.hp, block: 0, alive: true, status: emptyStatus(),
+    facing: { ...FACING[scan[0]] }, scan, scanIndex: 0, aware: !!opts.aware,
+    pattern: opts.pattern || def.pattern, patternIndex: 0, attack: { ...def.attack },
+    dmgBonus: 0, calledBackup: false, intent: { type: 'react' },
+  };
+  state.units.push(u);
+  return u;
+}
+
+/**
+ * Damage of one hit before block. Unaware targets take +50%; ranged hits on a
+ * target behind cover are halved (hacks ignore cover).
+ */
+export function calcAttackDamage(state, attacker, target, base, { fromPos = null, ignoresCover = false } = {}) {
+  let dmg = base + (attacker.dmgBonus || 0);
+  const res = { amount: 0, unaware: false, covered: false };
+  if (target.team === 'enemy' && !target.aware) {
+    dmg *= CONFIG.stealth.unawareDamageMult;
+    res.unaware = true;
+  }
+  const from = fromPos || attacker;
+  if (!ignoresCover && chebyshev(from, target) > 1 && isCoveredFrom(state.grid, target, from)) {
+    dmg *= 1 - CONFIG.cover.rangedReduction;
+    res.covered = true;
+  }
+  res.amount = Math.max(0, Math.floor(dmg));
+  return res;
+}
+
+/** Applies damage (block absorbs it first unless pierceBlock), handles death. */
+export function dealDamage(state, target, amount, events, { pierceBlock = false, cause = null } = {}) {
+  if (!target.alive) return 0;
+  let absorbed = 0;
+  if (!pierceBlock && target.block > 0) {
+    absorbed = Math.min(target.block, amount);
+    target.block -= absorbed;
+  }
+  const hpLoss = Math.min(target.hp, amount - absorbed);
+  target.hp -= hpLoss;
+  events.push({ t: 'damage', id: target.id, amount: amount - absorbed, absorbed, cause });
+  if (target.team === 'enemy') state.stats.damageDealt += hpLoss;
+  if (target.hp <= 0) {
+    target.alive = false;
+    events.push({ t: 'death', id: target.id });
+    if (target.team === 'enemy') state.stats.kills++;
+    checkCombatEnd(state, events);
+  }
+  return hpLoss;
+}
+
+/** Damage-over-time at the start of a unit's turn. Ignores block. */
+export function tickStatuses(state, u, events) {
+  if (u.status.burn > 0) {
+    u.status.burn--;
+    dealDamage(state, u, CONFIG.status.burnDamage, events, { pierceBlock: true, cause: 'burn' });
+  }
+  if (u.alive && u.status.poison > 0) {
+    const p = u.status.poison;
+    u.status.poison--;
+    dealDamage(state, u, p, events, { pierceBlock: true, cause: 'poison' });
+  }
+}
+
+export function checkCombatEnd(state, events) {
+  if (state.phase === 'won' || state.phase === 'lost') return;
+  if (!state.units.some((u) => u.team === 'player' && u.alive)) {
+    state.phase = 'lost';
+    events.push({ t: 'end', result: 'lost' });
+  } else if (livingEnemies(state).length === 0) {
+    state.phase = 'won';
+    events.push({ t: 'end', result: 'won' });
+  }
+}
+
+/** Standing directly beside a low-cover square (not diagonal). */
+export function adjacentToCover(g, u) {
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => tileAt(g, u.x + dx, u.y + dy) === 'cover');
+}
+
+export function faceToward(u, t) {
+  const dx = Math.sign(t.x - u.x);
+  const dy = Math.sign(t.y - u.y);
+  if (dx || dy) u.facing = { x: dx, y: dy };
+}
