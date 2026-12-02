@@ -4,6 +4,7 @@ import { hasLOS, tileAt, euclid } from './grid.js';
 import { getHero, livingEnemies } from './units.js';
 import { interruptIntent } from './intents.js';
 import { planIntent } from './enemyAI.js';
+import { activeEnemies } from './waves.js';
 
 const S = CONFIG.stealth;
 
@@ -45,8 +46,19 @@ export function spottersOf(state, pos) {
  * picks a real plan (usually an attack) so it acts on its next turn - unless
  * the optional grace turn is on, in which case it only closes in first.
  */
-export function alertEnemy(state, e, events, { shout = false } = {}) {
+export function alertEnemy(state, e, events, { shout = false, force = false } = {}) {
   if (!e.alive || e.aware) return;
+  // At most 10 enemies hunt you at once (big maps hold more). Extra ones that
+  // only heard or saw something come to look instead; one you hit always joins.
+  if (!force && activeEnemies(state) >= CONFIG.enemies.maxActive) {
+    if (!e.def.machine && !e.investigate) {
+      const hero = getHero(state);
+      e.investigate = { x: hero.x, y: hero.y };
+      planIntent(state, e);
+      events.push({ t: 'text', id: e.id, text: '?!', color: '#ffe14d' });
+    }
+    return;
+  }
   e.aware = true;
   events.push({ t: 'alert', id: e.id });
   if (state.phase === 'player') {

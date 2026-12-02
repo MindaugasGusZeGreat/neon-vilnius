@@ -32,16 +32,21 @@ export function buildGrid(mapDef) {
 
 export const key = (g, x, y) => y * g.w + x;
 
-/** Outside the map counts as wall, so edge checks never need special cases. */
+/**
+ * Outside the map counts as wall, so edge checks never need special cases.
+ * Solid city blocks on generated maps ('void') also count as wall for the
+ * rules; only the renderer tells them apart (it doesn't draw them).
+ */
 export function tileAt(g, x, y) {
   if (x < 0 || y < 0 || x >= g.w || y >= g.h) return 'wall';
-  return g.tiles[y * g.w + x];
+  const t = g.tiles[y * g.w + x];
+  return t === 'void' ? 'wall' : t;
 }
 
-/** Ground units walk on street; flying units can also cross low cover. */
+/** Ground units walk on street (and the exit and reinforcement doors); flying units can also cross low cover. */
 export function isWalkable(g, x, y, flying = false) {
   const t = tileAt(g, x, y);
-  return t === 'floor' || t === 'spawn' || (flying && t === 'cover');
+  return t === 'floor' || t === 'spawn' || t === 'exit' || (flying && t === 'cover');
 }
 
 /** Grid distance where diagonals count as 1 (used for movement and range). */

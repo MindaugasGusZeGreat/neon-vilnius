@@ -17,14 +17,17 @@ The full design brief is in `CLAUDE.md`. Progress, decisions and known bugs are 
 | `data/gear.js` | Every piece of gear and its 4 skills, plus the play styles on the title screen. Add one entry to add a weapon. |
 | `data/enemies.js` | Every enemy type and its behaviour pattern. |
 | `data/maps.js` | Handcrafted maps drawn as text, plus where enemies stand. |
+| `data/missions.js` | Missions: map recipe or handcrafted map, size, enemies, stashes, objective, waves. |
+| `data/loot.js` | Loot items per rarity and what each source drops. |
 | `data/assets.js` | The list of every image and its file. Swap art by replacing files. |
 | `assets/` | The images: `units/`, `tiles/`, `icons/`. They're placeholders for now. |
-| `src/core/` | **Game rules only, with no drawing.** Grid, stealth, enemy AI (tiers, slams), skills, turns. Can be reused by another engine (e.g. Godot) later. |
+| `src/core/` | **Game rules only, with no drawing.** Grid, stealth, enemy AI (tiers, slams), skills, turns, map generator (`mapgen.js`), fog, loot, alarm and waves. Can be reused by another engine (e.g. Godot) later. |
 | `src/render/` | Draws the board on a canvas and animates what the rules report. |
 | `src/ui/` | The HTML side of the screen (status bar, hand, info line), wording, and touch controls. |
 | `src/main.js` | Connects taps to the rules and the rules to the screen. |
 | `src/save.js` | Saving to the browser (versioned). |
-| `tests/sim.html` | Automated test: bots play hundreds of fights with the real rules. |
+| `tests/sim.html` | Automated test: bots play hundreds of fights and missions with the real rules. |
+| `tests/mapgen.html` | Checks hundreds of generated mission maps (size, connected, exit distance). |
 | `tools/` | Developer helpers: placeholder art generator, local test server. Not used by the game. |
 
 ## For developers

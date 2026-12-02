@@ -3,6 +3,7 @@
 //
 // The danger map and the real attack use the same function (bestAttackPlan),
 // so what the player is shown is what actually happens.
+import { activeEnemies, pickDoor } from './waves.js';
 import { CONFIG } from '../../data/config.js';
 import {
   FACING, findReachable, pathTo, distanceField, gridDist, hasLOS, isCoveredFrom,
@@ -54,7 +55,7 @@ export function planIntent(state, e) {
   for (let i = 0; i < pat.length; i++) {
     const type = pat[(e.patternIndex + i) % pat.length];
     // Skip actions that make no sense right now.
-    if (type === 'call' && (e.calledBackup || livingEnemies(state).length >= CONFIG.enemies.maxActive)) continue;
+    if (type === 'call' && (e.calledBackup || activeEnemies(state) >= CONFIG.enemies.maxActive)) continue;
     if (type === 'heal' && !mostInjuredAlly(state, e)) continue;
     e.patternIndex = (e.patternIndex + i + 1) % pat.length;
     if (type === 'heavy') return (e.intent = heavyIntent(state, e));
@@ -425,15 +426,18 @@ function healAlly(state, e, it, events) {
 
 function callBackup(state, e, events) {
   e.calledBackup = true;
-  if (livingEnemies(state).length >= CONFIG.enemies.maxActive) {
+  if (activeEnemies(state) >= CONFIG.enemies.maxActive) {
     events.push({ t: 'text', id: e.id, text: 'NO ANSWER', color: '#8fa3c7' });
     return;
   }
-  const tile = freeTileNear(state, state.spawnPoint || { x: e.x, y: e.y });
+  // Backup comes through the reinforcement door nearest the caller.
+  const door = (state.spawns && state.spawns.length ? pickDoor(state, e) : null) || state.spawnPoint || { x: e.x, y: e.y };
+  const tile = freeTileNear(state, door);
   if (!tile) return;
   events.push({ t: 'call', id: e.id });
   // Backup rolls like any enemy, but never a legendary.
   const u = spawnEnemy(state, rollEnemyKind(state, { maxTier: 'epic' }), tile.x, tile.y, { aware: true, scan: ['S'] });
+  u.reinforcement = true; // no loot from backup, so calls can't be farmed
   events.push({ t: 'spawn', id: u.id });
 }
 

@@ -6,6 +6,11 @@
 // rules can run headless in tests or in another engine later.
 import { CONFIG } from '../../data/config.js';
 import { MAPS } from '../../data/maps.js';
+import { MISSIONS } from '../../data/missions.js';
+import { generateMap } from './mapgen.js';
+import { initFog, updateFog } from './fog.js';
+import { rollItems, addPile, pickUpAt } from './loot.js';
+import { updateAlarm, runWaves } from './waves.js';
 import { GEAR, RESOURCE } from '../../data/gear.js';
 import { makeRng } from './rng.js';
 import { buildGrid, findReachable, pathTo, key, gridDist, hasLOS, isWalkable } from './grid.js';
@@ -16,12 +21,31 @@ import {
 import { spottersOf, checkDetection, alertEnemy, makeNoise, vanish } from './stealth.js';
 import { planIntents, planIntent, runEnemyTurn } from './enemyAI.js';
 
-export function createCombat({ mapId = 'underpass', gearId = 'fists', seed = Date.now(), forceKinds = null } = {}) {
-  const mapDef = MAPS[mapId];
-  const { grid, playerStart, spawnPoint } = buildGrid(mapDef);
+/**
+ * Sets up a fight. missionId picks a mission from data/missions.js: either a
+ * handcrafted map (the small arena) or a freshly generated mission map.
+ */
+export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fists', seed = Date.now(), forceKinds = null } = {}) {
+  const mission = MISSIONS[missionId] || MISSIONS.arena;
+  let grid, playerStart, spawnPoint, slots, gen = null;
+  if (mission.recipe) {
+    gen = generateMap(mission, seed);
+    ({ grid, playerStart } = gen);
+    spawnPoint = gen.spawns[0] || null;
+    slots = gen.enemies;
+  } else {
+    const mapDef = MAPS[mapId || mission.map];
+    ({ grid, playerStart, spawnPoint } = buildGrid(mapDef));
+    slots = mapDef.enemies;
+  }
   const rng = makeRng(seed);
   const state = {
-    grid, mapId, mapName: mapDef.name, gearId, seed, rng,
+    grid, mapId: mapId || mission.map || missionId, missionId, mapName: mission.name, gearId, seed, rng,
+    objective: mission.objective, exit: gen ? gen.exit : null, spawns: gen ? gen.spawns : [],
+    // Loot only exists on mission maps; the bag is lost if you die.
+    loot: gen ? [] : null, bag: [], nextPileId: 1,
+    waves: mission.waves || null, alarm: { on: false, next: 0, count: 0 },
+    fog: null,
     units: [], nextUnitId: 1, turn: 1, phase: 'setup',
     // One resource pool, set by the equipped gear (energy, ammo or RAM).
     resource: GEAR[gearId].resource, res: 0, resMax: GEAR[gearId].max,
@@ -33,10 +57,14 @@ export function createCombat({ mapId = 'underpass', gearId = 'fists', seed = Dat
   hero.sprite = `player_${gearId}`; // the hero visibly carries the chosen gear
   state.activeUnitId = hero.id;
   // Each slot rolls its enemy (basic 70% / epic 25% / legendary 5%) unless fixed.
-  mapDef.enemies.forEach((ed, i) => {
+  slots.forEach((ed, i) => {
     const kind = (forceKinds && forceKinds[i]) || ed.kind || rollEnemyKind(state);
     spawnEnemy(state, kind, ed.x, ed.y, { scan: ed.scan, pattern: ed.pattern, patrol: ed.patrol });
   });
+  if (gen) {
+    for (const s of gen.stashes) addPile(state, s.x, s.y, rollItems(state, 'stash'), true);
+    initFog(state);
+  }
   state.res = state.resMax; // every pool starts full
   planIntents(state);
   startPlayerTurn(state, []);
@@ -92,7 +120,12 @@ export function playerMove(state, x, y) {
   hero.moveLeft -= walked.length;
   if (walked.length) hero.movedThisTurn = true;
   events.push({ t: 'move', id: hero.id, path: walked });
+  // Grab loot from every square walked over.
+  const end = { x: hero.x, y: hero.y };
+  for (const p of walked) { hero.x = p.x; hero.y = p.y; pickUpAt(state, hero, events); }
+  hero.x = end.x; hero.y = end.y;
   checkDetection(state, events);
+  afterAction(state, events);
   state.version++;
   return events;
 }
@@ -223,13 +256,30 @@ export function useSkill(state, i, targetId = null) {
     if (def.type === 'attack') {
       const hit = target.team === 'enemy' ? [target] : [];
       if (def.effects.some((e) => e.op === 'around')) hit.push(...enemiesAround(state, hero));
-      for (const u of hit) if (u.alive) alertEnemy(state, u, events);
+      for (const u of hit) if (u.alive) alertEnemy(state, u, events, { force: true });
     }
     // A dash can carry you into a vision cone.
     if (state.phase === 'player') checkDetection(state, events);
   }
+  if (state.phase === 'player') pickUpAt(state, hero, events);
+  afterAction(state, events);
   state.version++;
   return { ok: true, events };
+}
+
+/**
+ * After anything the hero does: update what you can see, the alarm, and
+ * check for extraction (ending a move on the exit square).
+ */
+function afterAction(state, events) {
+  if (state.phase !== 'player') return;
+  updateFog(state);
+  updateAlarm(state, events);
+  const hero = getHero(state);
+  if (state.exit && hero.x === state.exit.x && hero.y === state.exit.y) {
+    state.phase = 'won';
+    events.push({ t: 'end', result: 'extracted' });
+  }
 }
 
 /**
@@ -351,6 +401,9 @@ export function endTurn(state) {
   events.push({ t: 'phase', phase: 'enemy' });
   runEnemyTurn(state, events);
   if (state.phase === 'enemy') {
+    updateAlarm(state, events);
+    runWaves(state, events);
+    updateFog(state);
     planIntents(state);
     state.turn++;
     startPlayerTurn(state, events);

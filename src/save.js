@@ -6,8 +6,8 @@ const VERSION = 2;
 function defaults() {
   return {
     version: VERSION,
-    settings: { showDanger: true, lastGear: 'fists', speed: 1 },
-    record: { wins: 0, losses: 0 },
+    settings: { showDanger: true, lastGear: 'fists', lastMission: 'backstreets', speed: 1 },
+    record: { wins: 0, losses: 0, extracted: 0 },
   };
 }
 

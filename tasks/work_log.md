@@ -58,3 +58,8 @@
 
 ## 2026-12-02 (round 11)
 - Medic injector bias above coat, coat top lowered. STORY.md added + linked in CLAUDE.md; prototype map renamed to 'Užupis back street'.
+
+## 2026-12-02 (milestone 2: mission prototype)
+- New: data/missions.js, data/loot.js, src/core/mapgen.js (seeded room/passage generator, void outside), fog.js, loot.js, waves.js, tests/mapgen.html. combat.js mission state (exit, loot piles, bag, alarm, fog); renderer fog/piles/exit arrow/banners; title mission picker; EXTRACTED / FLATLINED screens.
+- 10-aware cap: extra spotters investigate instead. Waves: delay 2, every 4, size 2, max 2 (back streets only).
+- Tests: mapgen 240 maps 0 problems; sim 0 problems; browser checks of pickup, waves, extraction, death, warehouse.

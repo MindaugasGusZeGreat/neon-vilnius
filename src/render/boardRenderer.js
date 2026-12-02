@@ -13,6 +13,9 @@ import { TIER_INFO } from '../../data/enemies.js';
 import { SPRITES, spriteRow, animMs } from '../../data/sprites.js';
 import { tileAt } from '../core/grid.js';
 import { coneTiles } from '../core/stealth.js';
+import { isRevealed } from '../core/fog.js';
+import { bestRarity } from '../core/loot.js';
+import { RARITY_COLOR } from '../../data/loot.js';
 
 const TW = 32;          // diamond width in art pixels
 const TH = 16;          // diamond height
@@ -157,14 +160,17 @@ export class BoardRenderer {
     const hash = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0);
     this.blocks = [];
     const signs = [];
+    // Raw tiles: 'void' = solid city block outside the playable area (not drawn).
+    const raw = (xx, yy) => (xx < 0 || yy < 0 || xx >= g.w || yy >= g.h ? 'void' : g.tiles[yy * g.w + xx]);
     for (let ty = 0; ty < g.h; ty++) {
       for (let tx = 0; tx < g.w; tx++) {
-        const t = tileAt(g, tx, ty);
+        const t = raw(tx, ty);
+        if (t === 'void') continue;
         const top = this.proj(tx, ty);
         if (t === 'wall') {
           // Neon signs hang on faces that look onto the street.
-          const faceS = ty + 1 < g.h && tileAt(g, tx, ty + 1) !== 'wall';
-          const faceE = tx + 1 < g.w && tileAt(g, tx + 1, ty) !== 'wall';
+          const faceS = tileAt(g, tx, ty + 1) !== 'wall';
+          const faceE = tileAt(g, tx + 1, ty) !== 'wall';
           let sign = null;
           if ((faceS || faceE) && hash(tx, ty) % 3 === 0) {
             sign = { face: faceS ? 'S' : 'E', color: NEON[hash(ty, tx) % 3] };
@@ -172,14 +178,14 @@ export class BoardRenderer {
           }
           // The map's near edges (bottom-left and bottom-right on screen) get a low
           // barrier instead of a building, so they never hide the street.
-          const near = tx === g.w - 1 || ty === g.h - 1;
-          this.blocks.push({ type: near ? 'edge' : 'wall', x: tx, y: ty, sign: near ? null : sign });
+          const near = tx === g.w - 1 || ty === g.h - 1 || raw(tx + 1, ty) === 'void' || raw(tx, ty + 1) === 'void';
+          this.blocks.push({ type: near ? 'edge' : 'wall', x: tx, y: ty, k: ty * g.w + tx, sign: near ? null : sign });
           continue;
         }
         const im = this.img[hash(tx, ty) % 4 === 0 ? 'tile_floor2' : 'tile_floor'];
         if (im) x.drawImage(im, top.x - TW / 2, top.y);
         if (t === 'spawn' && this.img.tile_spawn) x.drawImage(this.img.tile_spawn, top.x - TW / 2, top.y);
-        if (t === 'cover') this.blocks.push({ type: 'cover', x: tx, y: ty });
+        if (t === 'cover') this.blocks.push({ type: 'cover', x: tx, y: ty, k: ty * g.w + tx });
       }
     }
     // Neon light pooling on the wet street in front of each sign.
@@ -197,6 +203,72 @@ export class BoardRenderer {
     }
     x.globalCompositeOperation = 'source-over';
     this.floorLayer = c;
+    this.fogLayer = null;
+    this.fogVer = -1;
+  }
+
+  /**
+   * Grey veil over what you haven't explored yet (you still see the layout as
+   * an outline), and a light dimming over explored squares you can't see now.
+   */
+  buildFog() {
+    const f = this.state.fog;
+    const g = this.state.grid;
+    if (!this.fogLayer) {
+      this.fogLayer = document.createElement('canvas');
+      this.fogLayer.width = this.floorLayer.width;
+      this.fogLayer.height = this.floorLayer.height;
+    }
+    const x = this.fogLayer.getContext('2d');
+    x.clearRect(0, 0, this.fogLayer.width, this.fogLayer.height);
+    x.lineWidth = 0.6;
+    for (let ty = 0; ty < g.h; ty++) {
+      for (let tx = 0; tx < g.w; tx++) {
+        const k = ty * g.w + tx;
+        const t = g.tiles[k];
+        if (t === 'void' || t === 'wall' || f.visible[k]) continue;
+        this.diamond(x, tx, ty);
+        if (!f.seen[k]) {
+          x.fillStyle = 'rgba(18,20,30,0.86)';
+          x.fill();
+          x.strokeStyle = 'rgba(120,132,160,0.22)';
+          x.stroke();
+        } else {
+          x.fillStyle = 'rgba(4,5,12,0.4)';
+          x.fill();
+        }
+      }
+    }
+    this.fogVer = f.version;
+  }
+
+  /** Grey, darkened copy of an image (walls and cover you haven't seen yet). */
+  greyImg(name) {
+    this.greyCache = this.greyCache || {};
+    if (this.greyCache[name]) return this.greyCache[name];
+    const im = this.img[name];
+    if (!im) return null;
+    const c = document.createElement('canvas');
+    c.width = im.width;
+    c.height = im.height;
+    const x = c.getContext('2d');
+    x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const v = (d.data[i] * 0.3 + d.data[i + 1] * 0.59 + d.data[i + 2] * 0.11) * 0.42 + 14;
+      d.data[i] = v; d.data[i + 1] = v; d.data[i + 2] = v + 6;
+    }
+    x.putImageData(d, 0, 0);
+    this.greyCache[name] = c;
+    return c;
+  }
+
+  /** Is this unit drawn? Enemies outside your sight are hidden on mission maps. */
+  shown(d) {
+    const u = this.unit(d.id);
+    if (!u) return true;
+    if (d.dyingT) return true;
+    return isRevealed(this.state, u);
   }
 
   // ------------------------------------------------------------ camera
@@ -250,7 +322,7 @@ export class BoardRenderer {
 
   zoomAt(factor, sx, sy) {
     const s0 = this.cam.s;
-    const s1 = clamp(s0 * factor, this.fitScale, this.fitScale * 5);
+    const s1 = clamp(s0 * factor, this.fitScale, Math.max(this.fitScale * 5, 4));
     const wx = this.cam.x + sx / s0, wy = this.cam.y + sy / s0;
     this.cam.s = s1;
     this.cam.x = wx - sx / s1;
@@ -284,7 +356,7 @@ export class BoardRenderer {
     for (const d of this.disp.values()) {
       // Only enemies' bodies are tappable (to target or inspect them); the
       // player's own figure would otherwise steal taps meant for the square behind.
-      if (d.id === this.state.activeUnitId) continue;
+      if (d.id === this.state.activeUnitId || !this.shown(d)) continue;
       const c = this.centre(d.x, d.y);
       if (wx > c.x - 7 && wx < c.x + 7 && wy > c.y - UNIT + 2 && wy < c.y + 3) {
         if (!hit || d.x + d.y > hit.x + hit.y) hit = d;
@@ -338,11 +410,30 @@ export class BoardRenderer {
     const A = CONFIG.anim;
     const d = ev.id != null ? this.disp.get(ev.id) : null;
     let now = performance.now();
+    // Enemies out of sight act without animation, so big maps don't make you
+    // wait for guards you can't see walking around.
+    if (d && ['actor', 'move', 'face', 'text', 'alert', 'lost', 'call', 'buff'].includes(ev.t)) {
+      const u = this.unit(ev.id);
+      if (u && u.team === 'enemy' && !this.shown(d)) {
+        if (ev.t === 'move' && ev.path.length) {
+          const last = ev.path[ev.path.length - 1];
+          const prev = ev.path.length > 1 ? ev.path[ev.path.length - 2] : d;
+          const fx = Math.sign(last.x - Math.round(prev.x)), fy = Math.sign(last.y - Math.round(prev.y));
+          if (fx || fy) d.facing = { x: fx, y: fy };
+          d.x = last.x;
+          d.y = last.y;
+        }
+        if (ev.t === 'face') d.facing = { ...ev.facing };
+        if (ev.t === 'alert') d.aware = true;
+        if (ev.t === 'lost') d.aware = false;
+        return;
+      }
+    }
     switch (ev.t) {
       case 'actor':
         // One enemy at a time: mark it, bring it into view, pause so it can be followed.
         this.actorId = ev.id;
-        if (d) this.follow(d);
+        if (d && this.shown(d)) this.follow(d);
         await this.wait(A.actorMs);
         return;
       case 'move': {
@@ -353,7 +444,7 @@ export class BoardRenderer {
           const fx = Math.sign(p.x - Math.round(d.x)), fy = Math.sign(p.y - Math.round(d.y));
           if ((fx || fy) && !ev.push) d.facing = { x: fx, y: fy };
           await this.tween(d, p, ev.push ? A.stepMs * 0.6 : A.stepMs);
-          this.follow(d);
+          if (this.shown(d)) this.follow(d);
         }
         d.walkT = 0;
         return;
@@ -453,12 +544,35 @@ export class BoardRenderer {
         if (u) {
           const nd = { id: u.id, x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp, block: u.block, aware: u.aware, facing: { ...u.facing }, alpha: 1 };
           this.disp.set(u.id, nd);
+          if (!this.shown(nd)) return; // arrived out of sight: the wave banner says so
           this.float(nd, 'REINFORCEMENT', '#ff3355');
           this.follow(nd);
         }
         await this.wait(600);
         return;
       }
+      case 'pickup': {
+        // Each item floats up in its rarity colour.
+        ev.items.forEach((it, i) => {
+          setTimeout(() => this.float(d, `+${it.name}${it.amount > 1 ? ` ×${it.amount}` : ''}`, RARITY_COLOR[it.rarity]), (i * 260) / this.speed);
+        });
+        await this.wait(260 * ev.items.length + 200);
+        return;
+      }
+      case 'drop':
+        return;
+      case 'alarm':
+        this.banner = ev.on
+          ? { text: `ALARM: BACKUP IN ${ev.turns}`, color: '#ff3355', t0: now, dur: (A.bannerMs + 600) / this.speed }
+          : { text: 'ALARM DOWN', color: '#4dff88', t0: now, dur: (A.bannerMs + 200) / this.speed };
+        await this.wait(A.bannerMs);
+        return;
+      case 'wave':
+        if (ev.count > 0) {
+          this.banner = { text: 'REINFORCEMENTS ARRIVED', color: '#ff3355', t0: now, dur: (A.bannerMs + 600) / this.speed };
+          await this.wait(A.bannerMs);
+        }
+        return;
       case 'noise':
         this.effects.push({ type: 'ring', x: ev.x, y: ev.y, r: ev.r, t0: now, dur: 700 / this.speed });
         await this.wait(250);
@@ -823,14 +937,14 @@ export class BoardRenderer {
     ctx.globalAlpha = 1;
   }
 
-  drawBlock(b, faded) {
+  drawBlock(b, faded, grey = false) {
     const ctx = this.ctx;
     const top = this.proj(b.x, b.y);
-    const im = this.img[`tile_${b.type}`];
+    const im = grey ? this.greyImg(`tile_${b.type}`) : this.img[`tile_${b.type}`];
     const h = b.type === 'wall' ? WALL_H : b.type === 'edge' ? 7 : 9;
     ctx.globalAlpha = faded ? 0.35 : 1;
     if (im) ctx.drawImage(im, top.x - TW / 2, top.y - h);
-    if (b.sign && !faded) {
+    if (b.sign && !faded && !grey) {
       // Neon sign on the street-facing side of the building.
       ctx.fillStyle = b.sign.color;
       const l = this.proj(b.x, b.y + 1), r = this.proj(b.x + 1, b.y + 1), rr = this.proj(b.x + 1, b.y);
@@ -847,6 +961,41 @@ export class BoardRenderer {
       ctx.globalCompositeOperation = 'source-over';
     }
     ctx.globalAlpha = 1;
+  }
+
+  /** A loot pile: a crate (stash) or a dropped bag, edged in its best rarity colour. */
+  drawPile(p, pulse) {
+    const ctx = this.ctx;
+    const c = this.centre(p.x, p.y);
+    const col = RARITY_COLOR[bestRarity(p.items)];
+    const x = Math.round(c.x), y = Math.round(c.y);
+    ctx.globalAlpha = 0.25 + 0.25 * pulse;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 9, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (p.stash) {
+      // Crate: dark box with a lit lid edge and a status light.
+      ctx.fillStyle = '#05060c';
+      ctx.fillRect(x - 6, y - 9, 12, 9);
+      ctx.fillStyle = '#2a3040';
+      ctx.fillRect(x - 5, y - 8, 10, 7);
+      ctx.fillStyle = '#3d4658';
+      ctx.fillRect(x - 5, y - 8, 10, 2);
+      ctx.fillStyle = col;
+      ctx.fillRect(x - 5, y - 9, 10, 1);
+      ctx.fillRect(x - 1, y - 5, 2, 2);
+    } else {
+      // Dropped bag / parts.
+      ctx.fillStyle = '#05060c';
+      ctx.fillRect(x - 4, y - 7, 8, 7);
+      ctx.fillStyle = '#4a3a2a';
+      ctx.fillRect(x - 3, y - 6, 6, 5);
+      ctx.fillStyle = col;
+      ctx.fillRect(x - 3, y - 7, 6, 1);
+      ctx.fillRect(x - 1, y - 9, 2, 2);
+    }
   }
 
   draw(t) {
@@ -866,13 +1015,34 @@ export class BoardRenderer {
     // ---- world space
     ctx.setTransform(dpr * s, 0, 0, dpr * s, -this.cam.x * dpr * s, -this.cam.y * dpr * s);
     ctx.drawImage(this.floorLayer, 0, 0);
+    const fog = this.state.fog;
+    if (fog) {
+      if (this.fogVer !== fog.version) this.buildFog();
+      ctx.drawImage(this.fogLayer, 0, 0);
+    }
+    const seenK = (k) => !fog || fog.seen[k] === 1;
+    const visK = (k) => !fog || fog.visible[k] === 1;
+    // The exit: a pulsing green square with a beam of light you can spot from afar.
+    const ex = this.state.exit;
+    if (ex) {
+      this.fillTile(ex.x, ex.y, rgba('#4dff88', 0.3 + 0.25 * pulse));
+      ctx.strokeStyle = rgba('#4dff88', 0.9);
+      ctx.lineWidth = 1;
+      this.diamond(ctx, ex.x, ex.y, 1);
+      ctx.stroke();
+    }
     const tilesOf = (keys, color) => { for (const k of keys) this.fillTile(k % g.w, Math.floor(k / g.w), color); };
 
     // Floor overlays (under everything standing).
     for (const d of this.disp.values()) {
       const u = this.unit(d.id);
       if (!u || u.team !== 'enemy' || d.aware || d.alpha < 1) continue;
-      for (const c of this.cone(d)) this.fillTile(c.x, c.y, 'rgba(255,225,77,0.17)');
+      // A hidden guard's torch beam still shows where it reaches into your sight.
+      const hidden = !this.shown(d);
+      for (const c of this.cone(d)) {
+        if (hidden && !visK(c.y * g.w + c.x)) continue;
+        this.fillTile(c.x, c.y, 'rgba(255,225,77,0.17)');
+      }
     }
     if (!this.busy) {
       if (ov.enemyReach) tilesOf(ov.enemyReach, 'rgba(255,154,43,0.25)');
@@ -887,6 +1057,7 @@ export class BoardRenderer {
       for (const u of this.state.units) {
         // Patrols (yellow) and hack investigations (orange) show their next walk.
         if (!u.alive || u.team !== 'enemy' || !u.intent || (u.intent.type !== 'patrol' && u.intent.type !== 'investigate')) continue;
+        if (fog && !isRevealed(this.state, u)) continue;
         const col = u.intent.type === 'investigate' ? 'rgba(255,154,43,0.95)' : 'rgba(255,225,77,0.85)';
         ctx.fillStyle = col;
         for (const p of u.intent.path) { const c = this.centre(p.x, p.y); ctx.fillRect(c.x - 1, c.y - 1, 2, 2); }
@@ -930,6 +1101,7 @@ export class BoardRenderer {
     // Hidden while animating: the rules have already planned the next slam by then.
     for (const u of this.busy ? [] : this.state.units) {
       if (!u.alive || u.team !== 'enemy' || !u.intent || u.intent.type !== 'slam') continue;
+      if (fog && !isRevealed(this.state, u)) continue;
       for (const tl of u.intent.tiles) {
         this.fillTile(tl.x, tl.y, rgba('#ff3355', 0.35 + 0.2 * pulse));
         ctx.strokeStyle = rgba('#ffb02b', 0.8);
@@ -941,13 +1113,19 @@ export class BoardRenderer {
 
     // Everything that stands up, back to front.
     const draws = [];
-    for (const b of this.blocks) draws.push({ k: b.x + b.y, k2: b.x, b });
+    // Only what is on screen (big maps have thousands of wall pieces).
+    const vx0 = this.cam.x - TW, vy0 = this.cam.y - TH, vx1 = this.cam.x + this.cssW / s + TW, vy1 = this.cam.y + this.cssH / s + WALL_H + TH;
+    const onScreen = (x, y) => { const p = this.proj(x, y); return p.x > vx0 && p.x < vx1 && p.y > vy0 && p.y < vy1; };
+    for (const b of this.blocks) if (onScreen(b.x, b.y)) draws.push({ k: b.x + b.y, k2: b.x, b });
     for (const d of this.disp.values()) {
       const u = this.unit(d.id);
-      if (u) draws.push({ k: d.x + d.y + 0.01, k2: d.x, d, u });
+      if (u && this.shown(d)) draws.push({ k: d.x + d.y + 0.01, k2: d.x, d, u });
+    }
+    for (const p of this.state.loot || []) {
+      if (seenK(p.y * g.w + p.x) && onScreen(p.x, p.y)) draws.push({ k: p.x + p.y + 0.005, k2: p.x, pile: p });
     }
     draws.sort((a, b) => a.k - b.k || a.k2 - b.k2);
-    const living = [...this.disp.values()].filter((d) => d.alpha > 0);
+    const living = [...this.disp.values()].filter((d) => d.alpha > 0 && this.shown(d));
     for (const it of draws) {
       if (it.b) {
         // See-through buildings when someone stands just behind them.
@@ -956,8 +1134,9 @@ export class BoardRenderer {
           const dx = b.x - d.x, dy = b.y - d.y;
           return dx >= -0.01 && dy >= -0.01 && dx + dy > 0 && dx + dy <= 2.6 && Math.abs(dx - dy) <= 1.6;
         });
-        this.drawBlock(b, faded);
-      } else this.drawFigure(it.u, it.d, t);
+        this.drawBlock(b, faded, !seenK(b.k));
+      } else if (it.pile) this.drawPile(it.pile, pulse);
+      else this.drawFigure(it.u, it.d, t);
     }
 
     // Threat lines: from where each enemy would attack to the threatened square.
@@ -1032,7 +1211,7 @@ export class BoardRenderer {
     ctx.imageSmoothingEnabled = false;
     for (const d of this.disp.values()) {
       const u = this.unit(d.id);
-      if (!u || d.alpha < 1) continue;
+      if (!u || d.alpha < 1 || !this.shown(d)) continue;
       const c = this.centre(d.x, d.y);
       const head = this.toScreen(c.x, c.y - this.figSize(u) + 2);
       // HP bar over the head.
@@ -1083,6 +1262,42 @@ export class BoardRenderer {
         ctx.fillRect(sp.x - 6, sp.y - 6, 13, 13);
         ctx.fillStyle = '#04050b';
         ctx.fillText(String(ov.heroMoveLeft), sp.x + 0.5, sp.y + 4);
+      }
+    }
+
+    // EXIT label over the exit, or an arrow at the screen edge pointing to it.
+    if (ex) {
+      const c = this.centre(ex.x, ex.y);
+      const sp = this.toScreen(c.x, c.y);
+      const m = 26;
+      ctx.font = `bold 11px ${FONT}`;
+      ctx.textAlign = 'center';
+      if (sp.x > m && sp.x < this.cssW - m && sp.y > m && sp.y < this.cssH - m) {
+        ctx.fillStyle = 'rgba(4,5,11,0.8)';
+        ctx.fillRect(sp.x - 16, sp.y - 36, 32, 14);
+        ctx.fillStyle = '#4dff88';
+        ctx.fillText('EXIT', sp.x, sp.y - 25);
+        ctx.globalAlpha = 0.35 + 0.25 * pulse;
+        ctx.fillRect(sp.x - 1, sp.y - 22, 2, 20);
+        ctx.globalAlpha = 1;
+      } else {
+        const cx = this.cssW / 2, cy = this.cssH / 2;
+        const dx = sp.x - cx, dy = sp.y - cy;
+        const k = Math.min((this.cssW / 2 - m) / Math.abs(dx || 1e-6), (this.cssH / 2 - m) / Math.abs(dy || 1e-6));
+        const ax = cx + dx * k, ay = cy + dy * k;
+        const ang = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#4dff88';
+        ctx.globalAlpha = 0.6 + 0.4 * pulse;
+        ctx.beginPath();
+        ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-6, 7); ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#4dff88';
+        ctx.fillText('EXIT', clamp(ax - Math.cos(ang) * 22, 20, this.cssW - 20), clamp(ay - Math.sin(ang) * 16 + 4, 14, this.cssH - 6));
       }
     }
 

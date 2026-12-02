@@ -12,12 +12,14 @@ import { dangerMap, enemyReach, threatsAt } from './core/enemyAI.js';
 import { spottersOf } from './core/stealth.js';
 import { getHero, unitAt } from './core/units.js';
 import { pathTo, key, gridDist, hasLOS, tileAt } from './core/grid.js';
+import { isRevealed } from './core/fog.js';
 import { loadAssets } from './render/assets.js';
 import { BoardRenderer } from './render/boardRenderer.js';
 import { attachBoardInput } from './ui/input.js';
 import * as hud from './ui/hud.js';
 import { skillLong, skillMetaLong, enemyInfo, costText, SLOT_NAME } from './ui/text.js';
 import { loadSave, writeSave } from './save.js';
+import { MISSIONS } from '../data/missions.js';
 
 const $ = (id) => document.getElementById(id);
 const save = loadSave();
@@ -61,10 +63,13 @@ async function boot() {
   showTitle();
 }
 
-function startFight(gearId, forceKinds = null) {
+function startFight(gearId, forceKinds = null, missionId = null) {
   save.settings.lastGear = gearId;
+  missionId = missionId || save.settings.lastMission || 'backstreets';
+  if (!MISSIONS[missionId]) missionId = 'backstreets';
+  if (missionId !== 'arena') save.settings.lastMission = missionId;
   writeSave(save);
-  state = createCombat({ mapId: 'underpass', gearId, forceKinds, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
+  state = createCombat({ missionId, gearId, forceKinds, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   clearSelection();
   hud.hideOverlay();
   renderer.setState(state);
@@ -73,7 +78,10 @@ function startFight(gearId, forceKinds = null) {
   const warn = tiers.some((u) => u.tier === 'legendary')
     ? ' <span style="color:#ffb02b">A LEGENDARY enemy is here. Hit and run.</span>'
     : tiers.length ? ` <span style="color:#9b5cff">${tiers.length} EPIC enem${tiers.length > 1 ? 'ies' : 'y'} here.</span>` : '';
-  hud.setInfo(`${state.mapName}. Clear every hostile. <b>Tap a square</b> to plan a move, or <b>pick a skill</b>.${warn}`);
+  const goal = state.objective === 'extract'
+    ? 'Reach the <span style="color:#4dff88">EXIT</span> (green arrow). Walk over loot to take it.'
+    : 'Clear every hostile.';
+  hud.setInfo(`<b>${state.mapName}.</b> ${goal} <b>Tap a square</b> to plan a move, or <b>pick a skill</b>.${warn}`);
 }
 
 function clearSelection() {
@@ -159,7 +167,8 @@ function rangeTiles(hero, def) {
 function defaultInfo() {
   const hero = getHero(state);
   const r = RESOURCE[state.resource];
-  return `Turn ${state.turn}. ${state.res}/${state.resMax} ${r.label.toLowerCase()}, ${hero.moveLeft} move left. Tap a square to move, pick a skill, or tap an enemy to see its plan.`;
+  const goal = state.objective === 'extract' ? ' Head for the <span style="color:#4dff88">EXIT</span>.' : '';
+  return `Turn ${state.turn}. ${state.res}/${state.resMax} ${r.label.toLowerCase()}, ${hero.moveLeft} move left.${goal} Tap a square to move, pick a skill, or tap an enemy to see its plan.`;
 }
 
 // ---------------------------------------------------------------- input
@@ -169,7 +178,8 @@ function onTileTap(tx, ty) {
   const g = state.grid;
   const hero = getHero(state);
   if (tx < 0 || ty < 0 || tx >= g.w || ty >= g.h) return;
-  const unit = unitAt(state, tx, ty);
+  let unit = unitAt(state, tx, ty);
+  if (unit && unit.team === 'enemy' && !isRevealed(state, unit)) unit = null; // you can't see it
 
   if (ui.selectedSkill != null) {
     const def = skillDef(state, ui.selectedSkill);
@@ -310,6 +320,13 @@ async function run(events) {
 
 function showTitle() {
   const rec = save.record;
+  const cur = MISSIONS[save.settings.lastMission] ? save.settings.lastMission : 'backstreets';
+  let missions = '';
+  for (const [id, m] of Object.entries(MISSIONS)) {
+    if (id === 'arena') continue;
+    missions += `<button class="mission${id === cur ? ' on' : ''}" data-action="mission" data-arg="${id}">` +
+      `<b>${m.name}</b>${m.waves ? ' <span class="t-red">· reinforcements</span>' : ''}<br><span class="t-dim">${m.brief}</span></button>`;
+  }
   let html = '';
   let group = null;
   for (const st of STYLES) {
@@ -320,15 +337,26 @@ function showTitle() {
   }
   hud.showOverlay(
     `<h1 class="title">NEON VILNIUS</h1>
-     <p class="sub">COMBAT PROTOTYPE</p>
-     <p class="flavor">Vilnius, 2089. The rain hasn't stopped in years. A gang holds an Užupis back street. Clear it.</p>
-     <p class="t-dim small">Pick your play style. (Later this will be the gear you equip at the hub.) Enemies are random: 70% basic, 25% epic, 5% legendary.</p>
+     <p class="sub">MISSION PROTOTYPE</p>
+     <p class="flavor">Vilnius, 2089. The rain hasn't stopped in years. Jobs in Užupis, off the Howl's map. Get in, take what you can, get out at the far end.</p>
+     <h3>1. Mission</h3>
+     ${missions}
+     <h3>2. Play style (starts the mission)</h3>
+     <p class="t-dim small">Later this will be the gear you equip at the hub. Every map is new. Enemies: 70% basic, 25% epic, 5% legendary.</p>
      ${html}
+     <button class="wide" data-action="arena">SMALL TEST FIGHT (old street map, ${GEAR[save.settings.lastGear].name})</button>
      <button class="wide" data-action="boss">⚠ TEST: FIGHT A LEGENDARY (${GEAR[save.settings.lastGear].name})</button>
      <button class="wide" data-action="help">HOW TO PLAY</button>
      <button class="wide" data-action="viewer">CHARACTER VIEWER (animations)</button>
-     <p class="t-dim small">Record: ${rec.wins} cleared · ${rec.losses} flatlined</p>`,
-    { start: (id) => startFight(id), boss: () => startFight(save.settings.lastGear, ['juggernaut']), help: () => showHelp(true), viewer: () => { location.href = 'viewer.html'; } });
+     <p class="t-dim small">Record: ${rec.extracted} extracted · ${rec.wins} cleared · ${rec.losses} flatlined</p>`,
+    {
+      start: (id) => startFight(id),
+      mission: (id) => { save.settings.lastMission = id; writeSave(save); showTitle(); },
+      arena: () => startFight(save.settings.lastGear, null, 'arena'),
+      boss: () => startFight(save.settings.lastGear, ['juggernaut'], 'arena'),
+      help: () => showHelp(true),
+      viewer: () => { location.href = 'viewer.html'; },
+    });
 }
 
 function showHelp(fromTitle) {
@@ -341,6 +369,9 @@ function showHelp(fromTitle) {
        <li><b>Enemies:</b> grey ring = basic (fast, weak), purple = epic (slower, hits hard), gold = LEGENDARY (very slow, huge damage, slams the ground: get out of the red squares, hit and run).</li>
        <li><b>Stealth:</b> yellow cones = what unaware enemies see; yellow dots = where a patrolling guard walks next. Walk in and you're spotted. Hitting unaware enemies deals +50%. LOUD skills alert everyone nearby.</li>
        <li><b>Cover:</b> stand beside a barrier or wall to halve gunfire from that side. Walls block line of sight; hacks go through them.</li>
+       <li><b>Missions:</b> reach the green <b>EXIT</b> at the far end (an arrow points to it). Grey areas are places you haven't seen yet: you see the layout, not who is there. Enemies out of your sight are hidden, but one about to attack you is always shown.</li>
+       <li><b>Loot:</b> crates and fallen enemies leave loot; walk over it to take it (gold edge = legendary, purple = epic). It's only yours once you reach the exit. Die and you lose all of it; your gear is only damaged.</li>
+       <li><b>Alarm:</b> on some missions, once anyone has spotted you, backup arrives a few turns later through red-marked doors. Kill or lose everyone who saw you and the alarm drops.</li>
        <li><b>End turn</b> when done. Enemies then act one by one.</li>
      </ul>
      <p class="t-dim small">Zoom with two fingers or the + / − buttons, drag to look around.</p>
@@ -353,7 +384,8 @@ function showMenu() {
   hud.showOverlay(
     `<h2>PAUSED</h2>
      <button class="wide primary" data-action="resume">RESUME</button>
-     <button class="wide" data-action="restart">RESTART FIGHT</button>
+     ${state && state.loot ? `<button class="wide" data-action="bag">LOOT BAG (${state.bag.length})</button>` : ''}
+     <button class="wide" data-action="restart">RESTART (NEW MAP)</button>
      <button class="wide" data-action="title">CHANGE STYLE</button>
      <button class="wide" data-action="speed">ANIMATION: ${speedName()}</button>
      <button class="wide" data-action="help">HOW TO PLAY</button>`,
@@ -367,7 +399,9 @@ function showMenu() {
         writeSave(save);
         showMenu();
       },
-      restart: () => startFight(state ? state.gearId : save.settings.lastGear),
+      restart: () => startFight(state ? state.gearId : save.settings.lastGear, null, state ? state.missionId : null),
+      bag: () => hud.showOverlay(`<h2>LOOT BAG</h2><p class="t-dim small">Not yours until you reach the exit. Die and it's gone.</p>${hud.bagHtml(state.bag)}
+        <button class="wide primary" data-action="back">BACK</button>`, { back: showMenu }),
       title: showTitle,
       help: () => showHelp(false),
     });
@@ -380,19 +414,32 @@ function speedName() {
 
 function showEnd() {
   const won = state.phase === 'won';
-  if (won) save.record.wins++; else save.record.losses++;
+  const mission = !!state.loot;
+  if (!won) save.record.losses++;
+  else if (mission) save.record.extracted++;
+  else save.record.wins++;
   writeSave(save);
   const s = state.stats;
+  let head;
+  if (won && mission) {
+    head = `<h2 class="t-green">EXTRACTED</h2>
+      <p>The loading door grinds shut behind you. Rain, sirens, and the weight of what you carried out.</p>
+      <h3>Loot brought back</h3>${hud.bagHtml(state.bag)}
+      <p class="t-dim small">The hub (next milestone) will let you sell it and use it for repairs and upgrades.</p>`;
+  } else if (won) {
+    head = `<h2 class="t-cyan">STREET CLEARED</h2>
+      <p>The last body hits the wet concrete. Sirens somewhere far off. Nobody is coming for them.</p>`;
+  } else {
+    head = `<h2 class="t-red">FLATLINED</h2>
+      <p>Your vitals drop to zero. A trauma team drags you out and you wake up at the hub (in a later build).</p>` +
+      (mission ? `<p class="t-red">Everything you were carrying is gone (${state.bag.length} item${state.bag.length === 1 ? '' : 's'}).</p>
+      <p>Your gear came back with you, but <b>damaged</b>: it will need repairs at the hub.</p>` : '');
+  }
   hud.showOverlay(
-    won
-      ? `<h2 class="t-cyan">UNDERPASS CLEARED</h2>
-         <p>The last body hits the wet concrete. Sirens somewhere far off. Nobody is coming for them.</p>`
-      : `<h2 class="t-red">FLATLINED</h2>
-         <p>Your vitals drop to zero. A trauma-response drone tags your body for extraction. You'll wake up at the hub (in a later build).</p>`
-    + `<p class="t-dim">Turns: ${state.turn} · Kills: ${s.kills} · Damage dealt: ${s.damageDealt} · Skills used: ${s.skillsUsed}</p>
-       <button class="wide primary" data-action="again">FIGHT AGAIN</button>
-       <button class="wide" data-action="title">CHANGE STYLE</button>`,
-    { again: () => startFight(state.gearId), title: showTitle });
+    head + `<p class="t-dim">Turns: ${state.turn} · Kills: ${s.kills} · Damage dealt: ${s.damageDealt} · Skills used: ${s.skillsUsed}</p>
+       <button class="wide primary" data-action="again">${mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>
+       <button class="wide" data-action="title">CHANGE MISSION OR STYLE</button>`,
+    { again: () => startFight(state.gearId, null, state.missionId), title: showTitle });
 }
 
 boot();

@@ -10,6 +10,7 @@ import {
 import { dangerMap } from '../src/core/enemyAI.js';
 import { getHero, livingEnemies } from '../src/core/units.js';
 import { gridDist, hasLOS, isWalkable, key, distanceField } from '../src/core/grid.js';
+import { activeEnemies } from '../src/core/waves.js';
 
 /** Walking distance from each square to the nearest enemy (walls respected). */
 function walkDist(state, enemies) {
@@ -33,7 +34,9 @@ function check(state, where) {
     if (u.hp < 0 || u.hp > u.maxHp) problems.push(`${where}: ${u.name} hp ${u.hp}`);
   }
   if (state.res < 0 || state.res > state.resMax) problems.push(`${where}: resource ${state.res}/${state.resMax}`);
-  if (livingEnemies(state).length > 10) problems.push(`${where}: more than 10 enemies`);
+  if (!state.loot && livingEnemies(state).length > 10) problems.push(`${where}: more than 10 enemies`);
+  if (activeEnemies(state) > 12) problems.push(`${where}: ${activeEnemies(state)} aware enemies`);
+  for (const p of state.loot || []) if (!isWalkable(state.grid, p.x, p.y) && state.grid.tiles[key(state.grid, p.x, p.y)] !== 'cover') problems.push(`${where}: loot in a wall`);
   for (const k of Object.keys(ENEMIES)) {
     const max = ENEMIES[k].maxPerFight;
     if (max && state.units.filter((u) => u.kind === k).length > max + 0) problems.push(`${where}: too many ${k}`);
@@ -91,6 +94,39 @@ function smartTurn(state) {
     break;
   }
   if (state.phase === 'player') { endTurn(state); check(state, 'endTurn'); }
+}
+
+/** Mission player: fights what it meets, otherwise heads for the exit. */
+function missionTurn(state) {
+  if (!state._exitField) state._exitField = distanceField(state.grid, state.exit);
+  const ef = state._exitField;
+  let moved = false;
+  for (let guard = 0; guard < 40 && state.phase === 'player'; guard++) {
+    const hero = getHero(state);
+    let best = null;
+    for (const { d, i } of skillsOf(state)) {
+      if (d.cost > state.res || d.target !== 'enemy') continue;
+      for (const id of validTargets(state, i)) {
+        const p = previewAttack(state, i, id);
+        const val = ((p && p.total) || 6) / d.cost;
+        if (!best || val > best.val) best = { i, id, val };
+      }
+    }
+    if (best) { useSkill(state, best.i, best.id); check(state, 'm-skill'); continue; }
+    if (!moved && hero.moveLeft > 0) {
+      moved = true;
+      const danger = dangerMap(state);
+      let pick = null;
+      for (const [k, n] of heroReach(state)) {
+        const score = -danger[k] * 1.2 - ef[k] * 2;
+        if (!pick || score > pick.score) pick = { n, score };
+      }
+      if (pick && (pick.n.x !== hero.x || pick.n.y !== hero.y)) { playerMove(state, pick.n.x, pick.n.y); check(state, 'm-move'); }
+      continue;
+    }
+    break;
+  }
+  if (state.phase === 'player') { endTurn(state); check(state, 'm-endTurn'); }
 }
 
 /** A careless player: walks up to the nearest enemy, uses nothing. Should lose. */
@@ -153,6 +189,29 @@ try {
       if (f.result === 'won') r.hpLeft += f.hp;
     }
     out.push(row(id, r, 30));
+  }
+
+  // Generated missions: the bot fights through to the exit.
+  out.push('--- missions (generated maps, bot heads for the exit) ---');
+  for (const missionId of ['backstreets', 'warehouse']) {
+    const r = { won: 0, lost: 0, timeout: 0, turns: 0, items: 0, lostItems: 0, waves: 0, kills: 0 };
+    const N = 18;
+    for (let seed = 1; seed <= N; seed++) {
+      const id = STYLES[seed % STYLES.length].id;
+      const state = createCombat({ missionId, gearId: id, seed: seed * 15485863 });
+      check(state, 'm-start');
+      const piles = state.loot.length;
+      if (!piles) problems.push(`${missionId}: no loot stashes`);
+      while (state.phase === 'player' && state.turn <= 80) missionTurn(state);
+      const res = state.phase === 'player' ? 'timeout' : state.phase;
+      r[res]++;
+      r.turns += state.turn;
+      r.kills += state.stats.kills;
+      r.waves += state.alarm.count;
+      if (res === 'won') r.items += state.bag.length; else r.lostItems += state.bag.length;
+      if (res === 'won' && (getHero(state).x !== state.exit.x || getHero(state).y !== state.exit.y)) problems.push(`${missionId}: won away from the exit`);
+    }
+    out.push(`${missionId.padEnd(12)} extracted ${r.won}/${N}  died ${r.lost}  timeout ${r.timeout}  avg turns ${(r.turns / N).toFixed(1)}  kills ${(r.kills / N).toFixed(1)}  loot kept ${r.items} / lost ${r.lostItems}  waves ${r.waves}`);
   }
 
   const reckless = { won: 0, lost: 0, timeout: 0 };

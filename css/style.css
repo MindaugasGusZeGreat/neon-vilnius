@@ -77,6 +77,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 .chip.block.dim { color: var(--dim); border-color: #2c3a5c; }
 .chip.energy { color: var(--yellow); border-color: #6b5a1f; }
 .chip.move { color: var(--cyan); border-color: #127a8f; }
+.chip.loot { color: #ffb02b; border-color: #7a5a1f; }
+.chip.alarm { color: var(--red); border-color: var(--red); animation: alarm-blink 1s steps(2) infinite; }
+@keyframes alarm-blink { 50% { opacity: 0.45; } }
+.mission { display: block; width: 100%; text-align: left; min-height: 44px; margin: 4px 0; padding: 8px; background: var(--panel); color: var(--text);
+  border: 1px solid var(--edge); font-family: inherit; font-size: 13px; }
+.mission.on { border-color: #4dff88; box-shadow: 0 0 6px rgba(77,255,136,0.35); }
+.bag-list { list-style: none; padding: 0; margin: 8px 0; }
+.bag-list li { padding: 3px 0; border-bottom: 1px solid #1c2440; }
 #incoming-val { color: var(--green); border-color: #1f8a46; }
 #incoming-val.danger { color: #fff; background: #5a0d1c; border-color: var(--red); }
 
@@ -106,6 +114,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .t-red { color: var(--red); }
 .t-yellow { color: var(--yellow); }
 .t-cyan { color: var(--cyan); }
+.t-green { color: #4dff88; }
 .t-dim { color: var(--dim); }
 .small { font-size: 11px; }
 

@@ -47,6 +47,10 @@ export const CONFIG = {
     tierOdds: { basic: 0.70, epic: 0.25, legendary: 0.05 },
   },
 
+  fog: {
+    sight: 9,               // how far you see on mission maps (squares, walls block it)
+  },
+
   // Animation timings in milliseconds at NORMAL speed (purely visual).
   // Owner feedback: turns must feel slow and readable.
   anim: { stepMs: 230, attackMs: 600, pauseMs: 320, bannerMs: 1000, actorMs: 450 },

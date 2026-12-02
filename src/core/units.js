@@ -3,6 +3,7 @@
 import { CONFIG } from '../../data/config.js';
 import { ENEMIES } from '../../data/enemies.js';
 import { FACING, gridDist, isCoveredFrom, key, tileAt } from './grid.js';
+import { dropLoot } from './loot.js';
 
 export function emptyStatus() {
   return { burn: 0, poison: 0, freeze: 0, stun: 0 };
@@ -118,7 +119,7 @@ export function dealDamage(state, target, amount, events, { pierceBlock = false,
   if (target.hp <= 0) {
     target.alive = false;
     events.push({ t: 'death', id: target.id });
-    if (target.team === 'enemy') state.stats.kills++;
+    if (target.team === 'enemy') { state.stats.kills++; dropLoot(state, target, events); }
     checkCombatEnd(state, events);
   }
   return hpLoss;
@@ -142,7 +143,8 @@ export function checkCombatEnd(state, events) {
   if (!state.units.some((u) => u.team === 'player' && u.alive)) {
     state.phase = 'lost';
     events.push({ t: 'end', result: 'lost' });
-  } else if (livingEnemies(state).length === 0) {
+  } else if (state.objective !== 'extract' && livingEnemies(state).length === 0) {
+    // On extraction missions killing everyone isn't the goal: the exit is.
     state.phase = 'won';
     events.push({ t: 'end', result: 'won' });
   }

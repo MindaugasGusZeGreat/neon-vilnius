@@ -5,6 +5,8 @@ import { GEAR, RESOURCE } from '../../data/gear.js';
 import { ASSETS } from '../../data/assets.js';
 import { getHero } from '../core/units.js';
 import { skillShort, skillMeta } from './text.js';
+import { bagTotals } from '../core/loot.js';
+import { MATERIAL_LABEL, RARITY_COLOR } from '../../data/loot.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -27,6 +29,17 @@ export function renderHud(state, incoming) {
   // Guns: lit while you haven't moved yet this turn.
   const gun = GEAR[state.gearId].slot === 'gun';
   $('aim-val').classList.toggle('hidden', !(gun && state.phase === 'player' && !hero.movedThisTurn));
+  // Mission maps: what you carry (lost if you die) and the alarm countdown.
+  const loot = $('loot-val');
+  loot.classList.toggle('hidden', !state.loot);
+  if (state.loot) loot.textContent = `LOOT ${state.bag.length}`;
+  const al = $('alarm-val');
+  const on = !!(state.waves && state.alarm.on);
+  al.classList.toggle('hidden', !on);
+  if (on) {
+    const n = state.alarm.next - state.turn;
+    al.textContent = n > 0 ? `ALARM · backup in ${n}` : 'ALARM · backup NOW';
+  }
   const inc = $('incoming-val');
   inc.textContent = incoming > 0 ? `⚠ -${incoming} HERE` : 'SAFE HERE';
   inc.classList.toggle('danger', incoming > 0);
@@ -50,6 +63,15 @@ export function renderSkills(state, ui, onSkillTap) {
     b.addEventListener('click', () => onSkillTap(i));
     bar.appendChild(b);
   });
+}
+
+/** The loot you carry, as an HTML list (menu and end screens). */
+export function bagHtml(bag) {
+  if (!bag.length) return '<p class="t-dim">Nothing yet.</p>';
+  const items = bag.map((it) => `<li><span style="color:${RARITY_COLOR[it.rarity]}">${it.name}</span>` +
+    ` <span class="t-dim">${it.amount} ${MATERIAL_LABEL[it.kind]}</span></li>`).join('');
+  const tot = Object.entries(bagTotals(bag)).map(([k, v]) => `${v} ${MATERIAL_LABEL[k]}`).join(' · ');
+  return `<ul class="bag-list">${items}</ul><p><b>Total:</b> ${tot}</p>`;
 }
 
 export function setInfo(html) {

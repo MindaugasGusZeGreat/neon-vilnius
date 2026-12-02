@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Neon Vilnius — map generator check</title>
+<style>body{background:#0d0a18;color:#cfe3ff;font:11px/1.05 monospace}pre{margin:6px 0 18px}</style></head>
+<body>
+<h3>Map generator check (developer page)</h3>
+<div id="out"></div>
+<script type="module">
+// Builds many maps per recipe, checks the rules every map must follow, and
+// prints a few as text: # wall, . street, c cover, E exit, R reinforcement
+// door, P start, e enemy, $ loot stash, (space) solid buildings.
+import { MISSIONS } from '../data/missions.js';
+import { generateMap } from '../src/core/mapgen.js';
+
+const out = document.getElementById('out');
+const log = (h) => out.insertAdjacentHTML('beforeend', h);
+const problems = [];
+for (const id of ['backstreets', 'warehouse']) {
+  const m = MISSIONS[id];
+  const stats = { walk: [], enemies: [], stashes: [], exitDist: [], ms: 0 };
+  for (let s = 1; s <= 120; s++) {
+    const t0 = performance.now();
+    const g = generateMap(m, s * 2654435761);
+    stats.ms += performance.now() - t0;
+    const { w, h, tiles } = g.grid;
+    const open = (t) => t === 'floor' || t === 'exit' || t === 'spawn';
+    const walk = tiles.filter(open).length;
+    // Everything open is reachable from the start.
+    const d = new Array(w * h).fill(-1);
+    let q = [g.playerStart.y * w + g.playerStart.x]; d[q[0]] = 0;
+    while (q.length) {
+      const nq = [];
+      for (const k of q) for (const o of [-1, 1, -w, w]) { const n = k + o; if (d[n] === -1 && open(tiles[n])) { d[n] = d[k] + 1; nq.push(n); } }
+      q = nq;
+    }
+    const reached = d.filter((v) => v >= 0).length;
+    if (reached !== walk) problems.push(`${id} seed ${s}: ${walk - reached} open squares unreachable`);
+    if (walk < m.walkable[0] || walk > m.walkable[1]) problems.push(`${id} seed ${s}: size ${walk}`);
+    const at = (p) => tiles[p.y * w + p.x];
+    if (at(g.exit) !== 'exit') problems.push(`${id} seed ${s}: no exit`);
+    for (const e of g.enemies) if (at(e) !== 'floor') problems.push(`${id} seed ${s}: enemy on ${at(e)}`);
+    for (const st of g.stashes) if (at(st) !== 'floor') problems.push(`${id} seed ${s}: stash on ${at(st)}`);
+    const keys = new Set([...g.enemies, ...g.stashes, g.playerStart].map((p) => p.y * w + p.x));
+    if (keys.size !== g.enemies.length + g.stashes.length + 1) problems.push(`${id} seed ${s}: two things on one square`);
+    for (const e of g.enemies) if (e.patrol) for (const [x, y] of e.patrol) if (!open(tiles[y * w + x])) problems.push(`${id} seed ${s}: patrol into a wall`);
+    // Edges of the area stay solid.
+    for (let x = 0; x < w; x++) if (open(tiles[x]) || open(tiles[(h - 1) * w + x])) problems.push(`${id} seed ${s}: open map edge`);
+    stats.walk.push(walk); stats.enemies.push(g.enemies.length); stats.stashes.push(g.stashes.length);
+    stats.exitDist.push(d[g.exit.y * w + g.exit.x]);
+    if (s <= 3) {
+      const rows = [];
+      for (let y = 0; y < h; y++) {
+        let r = '';
+        for (let x = 0; x < w; x++) {
+          const t = tiles[y * w + x];
+          let ch = { floor: '.', wall: '#', cover: 'c', exit: 'E', spawn: 'R', void: ' ' }[t];
+          if (g.playerStart.x === x && g.playerStart.y === y) ch = 'P';
+          if (g.enemies.some((e) => e.x === x && e.y === y)) ch = 'e';
+          if (g.stashes.some((e) => e.x === x && e.y === y)) ch = '$';
+          r += ch;
+        }
+        rows.push(r);
+      }
+      log(`<b>${m.name} #${s}</b> ${w}x${h}, ${walk} walkable, ${g.enemies.length} enemies, ${g.stashes.length} stashes, exit ${d[g.exit.y * w + g.exit.x]} steps away<pre>${rows.join('\n')}</pre>`);
+    }
+  }
+  const rng = (a) => `${Math.min(...a)}–${Math.max(...a)} (avg ${Math.round(a.reduce((x, y) => x + y, 0) / a.length)})`;
+  log(`<p id="sum-${id}">${m.name}: 120 maps · walkable ${rng(stats.walk)} · enemies ${rng(stats.enemies)} · stashes ${rng(stats.stashes)} · exit distance ${rng(stats.exitDist)} · ${(stats.ms / 120).toFixed(1)} ms per map</p>`);
+}
+log(`<p id="problems">problems: ${problems.length}</p><pre>${problems.slice(0, 30).join('\n')}</pre>`);
+</script>
+</body>
+</html>
