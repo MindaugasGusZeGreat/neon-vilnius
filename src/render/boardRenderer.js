@@ -367,7 +367,7 @@ export class BoardRenderer {
           const tb = this.disp.get(ev.targetId);
           if (tb && (tb.x !== src.x || tb.y !== src.y)) src.facing = { x: Math.sign(tb.x - src.x), y: Math.sign(tb.y - src.y) };
           src.act = { name: 'attack', t0: performance.now() };
-          await this.wait(200);
+          await this.wait(300); // wind-up: the hit lands on the strike frame
         }
         const kind = ev.type === 'hack' ? 'hack' : ev.range > 1 ? 'shot' : 'melee';
         this.lineEffect(ev.sourceId, ev.targetId, kind, now, { hits: ev.hits, explode: ev.explode, blade: ev.blade });

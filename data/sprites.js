@@ -7,7 +7,7 @@
 const ANIMS = {
   idle: { frames: 8, fps: 7, loop: true },
   walk: { frames: 8, fps: 13, loop: true },
-  attack: { frames: 8, fps: 14 },
+  attack: { frames: 8, fps: 12 },  // wind-up on frames 1-3, the blow / shot lands on frame 3-4
   hit: { frames: 4, fps: 12 },
   death: { frames: 8, fps: 10 },
 };

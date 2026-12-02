@@ -43,3 +43,6 @@
 ## 2026-12-02 (feedback round 7)
 - Epic gear detail in tools/make_hero.py: gauntlet pistons/vents/shockwave, curved serrated glowing mantis blades with motion smears, gun details (heat, flash cones, casings, smoke, laser, shell eject).
 - Fixed: gun shot times fell between frames, so muzzle flashes rarely showed.
+
+## 2026-12-02 (feedback round 8)
+- Keyframed attacks (kf helper): lunge punch with correct twist (yaw sign was inverted), scythe mantis blades on forearms with overhead wind-up and full-body cut, shouldered gun stance (stock mounted to shoulder in draw), sniper kneel. Attack 12 fps, renderer wind-up 300 ms.

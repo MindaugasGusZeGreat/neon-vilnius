@@ -19,6 +19,7 @@ from rig import (Camera, capsule, blob, poly, dots, line3, compose, sheet, ik,  
 from make_placeholders import write_png  # noqa: E402
 
 VIEWS = {'front': 42, 'back': 140}        # camera angle per view (see rig.Camera)
+GUN_BACK = {'shotgun': 5.0, 'machinegun': 5.5, 'sniper': 7.0}
 ANIMS = [('idle', 8), ('walk', 8), ('attack', 8), ('hit', 4), ('death', 8)]
 GEARS = ['fists', 'blades', 'shotgun', 'machinegun', 'sniper', 'hacking']
 
@@ -64,6 +65,22 @@ def seg(t, a, b):
     return ease((t - a) / (b - a)) if b > a else (1.0 if t >= b else 0.0)
 
 
+def kf(t, keys):
+    """Value at time t from one key per frame (8 frames), linearly in between."""
+    x = max(0.0, t) * len(keys)
+    i = min(int(x), len(keys) - 1)
+    j = min(i + 1, len(keys) - 1)
+    return keys[i] + (keys[j] - keys[i]) * (x - i)
+
+
+# Shooting stances: feet planted wide, right foot back, body bladed to the target.
+STANCE_RIFLE = {'pel': (-0.5, 0.0, 26.5), 'footR': (-3.8, -4.8, 2.4), 'footL': (5.0, 4.2, 2.4), 'pitch': 0.14, 'yaw': -0.22}
+# Sniper: down on the right knee, left foot planted forward.
+STANCE_SNIPER = {'pel': (-0.5, 0.0, 17.5), 'footR': (-11.0, -4.2, 1.6), 'footL': (6.5, 4.0, 2.4), 'pitch': 0.12, 'yaw': -0.18}
+BLADE_FOLD = math.pi * 0.84
+BLADE_OPEN = 0.75
+
+
 def blend(p, q, k):
     out = dict(p)
     for key, v in q.items():
@@ -81,7 +98,7 @@ def stance(gear):
         'pel': (0.0, 0.0, 28.5), 'yaw': 0.0, 'pitch': 0.04, 'nod': 0.0, 'breath': 0.0,
         'footR': (1.8, -3.8, 2.4), 'footL': (-1.6, 3.9, 2.4),
         'handR': (1.5, -6.6, 24.0), 'handL': (0.2, 6.8, 24.5),
-        'tail': 0.0, 'blade': math.pi * 0.93, 'flash': 0.0, 'glow': 0.0, 'charge': 0.0, 'impact': -1.0,
+        'tail': 0.0, 'blade': math.pi * 0.84, 'flash': 0.0, 'glow': 0.0, 'charge': 0.0, 'impact': -1.0,
         'gun': None,
     }
     if gear == 'fists':
@@ -190,65 +207,78 @@ def anim_pose(gear, name, t):
             g['dir'] = norm(lerp(g['dir'], (1.0, -0.3, 0.0), f))
             p['gun'] = g
             p['dropped'] = f > 0.5
-        p['blade'] = math.pi * 0.93
+        p['blade'] = BLADE_FOLD
         return p
 
     # ---------------------------------------------------------- attacks
+    # Attacks are keyframed per frame (8 frames, t = i/8): wind-up, strike, recover.
     p = dict(base)
     if gear == 'fists':
-        wind = seg(t, 0.0, 0.3)
-        hit = seg(t, 0.3, 0.45)
-        back = seg(t, 0.6, 1.0)
-        k = hit * (1 - back)
-        p['yaw'] = base['yaw'] + 0.3 * wind * (1 - hit) - 0.45 * k
-        p['pel'] = add(base['pel'], (2.5 * k - 1.0 * wind * (1 - hit), 0.0, -1.0 * wind * (1 - back)))
-        p['pitch'] = base['pitch'] + 0.12 * k
-        p['footR'] = add(base['footR'], (3.0 * k, 0.0, 0.0))
-        p['handR'] = add(base['handR'], (-3.0 * wind * (1 - hit) + 11.0 * k, 1.0 * k, -1.0 * wind + 1.5 * k))
-        p['handL'] = add(base['handL'], (-2.5 * k, 0.0, -1.0 * k))
-        p['flash'] = 1.0 if 0.37 <= t < 0.6 else 0.0
-        p['charge'] = wind * (1 - back)
-        p['impact'] = (t - 0.37) if 0.37 <= t < 0.7 else -1.0
+        # Lunge punch: twist away with the fist cocked by the hip, then drive the
+        # whole body forward (step, hips, shoulder) into a fully extended arm.
+        w = kf(t, [0.0, 0.7, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0])
+        k = kf(t, [0.0, 0.0, 0.0, 0.6, 1.0, 1.0, 0.45, 0.1])
+        p['yaw'] = base['yaw'] - 0.65 * w + 0.7 * k
+        p['pel'] = add(base['pel'], (-2.5 * w + 5.5 * k, 0.0, -1.8 * w - 1.2 * k))
+        p['pitch'] = base['pitch'] - 0.12 * w + 0.32 * k
+        p['footR'] = add(base['footR'], (-0.5 * w + 6.5 * k, 0.0, 0.0))
+        p['footL'] = add(base['footL'], (-0.8 * w + 1.5 * k, 0.0, 0.0))
+        p['handR'] = lerp(lerp(base['handR'], (-4.5, -8.0, 36.0), w), (34.0, -1.0, 43.0), k)
+        p['handL'] = lerp(lerp(base['handL'], (9.0, 2.0, 43.0), w), (1.0, 4.5, 39.0), k)
+        p['nod'] = 0.08 * w - 0.05 * k
+        p['tail'] = -1.5 * k + 0.8 * w
+        p['flash'] = 1.0 if 0.33 <= t < 0.6 else 0.0
+        p['charge'] = w
+        p['impact'] = (t - 0.5) if 0.5 <= t < 0.85 else -1.0
         return p
     if gear == 'blades':
-        unfold = seg(t, 0.0, 0.22)
-        rise = seg(t, 0.05, 0.3)
-        cut = seg(t, 0.3, 0.5)
-        back = seg(t, 0.65, 1.0)
-        p['blade'] = mix(math.pi * 0.93, 0.15, unfold * (1 - back))
-        up = rise * (1 - cut)
-        down = cut * (1 - back)
-        p['handR'] = add(base['handR'], (-1.0 * up + 9.0 * down, 0.5 * up + 2.5 * down, 14.0 * up - 8.0 * down))
-        p['handL'] = add(base['handL'], (-1.5 * up + 8.0 * down, -0.5 * up - 3.0 * down, 13.0 * up - 7.0 * down))
-        p['pitch'] = base['pitch'] - 0.15 * up + 0.35 * down
-        p['pel'] = add(base['pel'], (3.0 * down, 0.0, 1.0 * up - 1.5 * down))
-        p['footR'] = add(base['footR'], (3.0 * down, 0.0, 0.0))
-        p['flash'] = 1.0 if 0.36 <= t < 0.62 else 0.0
+        # Blades snap out, both arms rise high behind the shoulders, then a
+        # full-body diagonal cut down through the target, and fold back.
+        w = kf(t, [0.0, 0.6, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0])
+        k = kf(t, [0.0, 0.0, 0.0, 0.55, 1.0, 1.0, 0.4, 0.1])
+        out = kf(t, [0.0, 0.8, 1.0, 1.0, 1.0, 1.0, 0.6, 0.2])
+        p['blade'] = mix(BLADE_FOLD, BLADE_OPEN, out)
+        p['yaw'] = base['yaw'] - 0.5 * w + 0.55 * k
+        p['pitch'] = base['pitch'] - 0.22 * w + 0.48 * k
+        p['pel'] = add(base['pel'], (-2.0 * w + 5.5 * k, 0.0, 1.0 * w - 3.0 * k))
+        p['footR'] = add(base['footR'], (-0.5 * w + 6.5 * k, 0.0, 0.0))
+        p['handR'] = lerp(lerp(base['handR'], (-2.5, -8.0, 53.0), w), (17.0, 2.5, 22.0), k)
+        p['handL'] = lerp(lerp(base['handL'], (-1.0, 7.5, 52.0), w), (15.0, -2.0, 25.0), k)
+        p['nod'] = -0.12 * w + 0.1 * k
+        p['tail'] = -1.8 * k + 1.0 * w
+        p['flash'] = 1.0 if 0.33 <= t < 0.7 else 0.0
         return p
     if gear in ('shotgun', 'machinegun', 'sniper'):
-        raise_ = seg(t, 0.0, 0.22) * (1 - seg(t, 0.8, 1.0))
-        p = blend(p, aim_gun(dict(p), 41.0 if gear != 'sniper' else 43.0), raise_)
-        # Shots land exactly on frames (8 frames: t = 0, 0.125, 0.25 ...).
-        shots = {'shotgun': [0.375], 'machinegun': [0.25, 0.375, 0.5], 'sniper': [0.5]}[gear]
-        kick_amt = {'shotgun': 2.6, 'machinegun': 1.0, 'sniper': 3.2}[gear]
+        # Plant the feet, bring the stock to the shoulder, aim down the sights,
+        # fire with real recoil. The sniper drops to one knee.
+        st = kf(t, [0.0, 0.7, 1.0, 1.0, 1.0, 1.0, 1.0, 0.5])
+        aim = STANCE_SNIPER if gear == 'sniper' else STANCE_RIFLE
+        for key in ('pel', 'footR', 'footL'):
+            p[key] = lerp(base[key], aim[key], st)
+        p['pitch'] = mix(base['pitch'], aim['pitch'], st)
+        p['yaw'] = mix(base['yaw'], aim['yaw'], st)
+        p['nod'] = 0.14 * st
+        p['breath'] = 0.3
+        shots = {'shotgun': [0.375], 'machinegun': [0.375, 0.5, 0.625], 'sniper': [0.5]}[gear]
+        kick_amt = {'shotgun': 3.2, 'machinegun': 1.4, 'sniper': 3.6}[gear]
         kick = 0.0
         flash = 0.0
-        for st in shots:
-            if st <= t < st + 0.2:
-                kick = max(kick, kick_amt * (1 - (t - st) / 0.2))
-            if st <= t < st + 0.1:
+        for sh in shots:
+            if sh <= t < sh + 0.2:
+                kick = max(kick, kick_amt * (1 - (t - sh) / 0.2))
+            if sh <= t < sh + 0.1:
                 flash = 1.0
-        if raise_ > 0.5:
-            g = dict(p['gun'])
-            g['grip'] = add(g['grip'], (-kick, 0.0, 0.2 * kick))
-            g['dir'] = norm(add(g['dir'], (0.0, 0.0, 0.12 * kick)))
-            g['kick'] = kick
-            if gear == 'shotgun':
-                g['pump'] = math.sin(math.pi * seg(t, 0.5, 0.75))
-            g['ages'] = [t - st for st in shots if t >= st]
-            g['laser'] = gear == 'sniper' and t < shots[0]
-            p['gun'] = g
-        p['pitch'] = base['pitch'] - 0.05 * kick
+        g = dict(p['gun'])
+        g['dir'] = norm(lerp(g['dir'], norm((1.0, 0.07, 0.03 + 0.09 * kick)), st))
+        g['mount'] = st
+        g['kick'] = kick
+        if gear == 'shotgun':
+            g['pump'] = math.sin(math.pi * seg(t, 0.55, 0.8))
+        g['ages'] = [t - sh for sh in shots if t >= sh]
+        g['laser'] = gear == 'sniper' and 0.12 < t < shots[0]
+        p['gun'] = g
+        p['pitch'] -= 0.04 * kick
+        p['pel'] = add(p['pel'], (-0.4 * kick, 0.0, 0.0))
         p['flash'] = flash
         return p
     if gear == 'hacking':
@@ -384,6 +414,13 @@ def draw(gear, pose, cam):
     poleL = (-0.4, 0.6, -1.0)
     gun = P.get('gun')
     handR, handL = P['handR'], P['handL']
+    if gun and not P.get('dropped') and gun.get('mount', 0) > 0:
+        # Stock in the shoulder pocket, gun along the cheek; recoil pushes it back.
+        gun = dict(gun)
+        butt = add(shR, add(mul(left, 2.2), (0.6, 0.0, -0.4)))
+        on_shoulder = add(butt, mul(gun['dir'], GUN_BACK[gear]))
+        gun['grip'] = add(lerp(gun['grip'], on_shoulder, gun['mount']), mul(gun['dir'], -0.8 * gun.get('kick', 0.0)))
+        P['gun'] = gun
     if gun and not P.get('dropped'):
         handR = gun['grip']
         reach = {'shotgun': 6.5, 'machinegun': 7.5, 'sniper': 8.5}[gear] - 2.6 * gun.get('pump', 0.0)
@@ -452,26 +489,37 @@ def draw(gear, pose, cam):
                 outer = mul(outer, -1)
             ang = P['blade']
             bdir = norm(add(mul(fdir, math.cos(ang)), mul(outer, math.sin(ang))))
-            side_v = norm(cross(bdir, (0, 1, 0))) if abs(bdir[1]) < 0.9 else (1, 0, 0)
-            base = add(hd, mul(fdir, -1.5))
-            L = 20.0
+            # Scythe: the blade arcs back down toward the arm; the cutting edge is
+            # the inner (concave) side, the spine the outer side.
+            n = sub(mul(outer, -1), mul(bdir, dot(mul(outer, -1), bdir)))
+            n = norm(n) if dot(n, n) > 1e-6 else (0, 0, -1)
+            base = add(lerp(el, hd, 0.8), mul(outer, 1.4))
+            L = 24.0
 
-            def bp(f, sd, base=base, bdir=bdir, side_v=side_v):
-                # a slight hook: the edge curves back toward the tip
-                curve = -2.2 * (f / L) ** 2
-                return add(base, add(mul(bdir, f), mul(side_v, sd + curve)))
-            belly = [bp(0, 1.8), bp(L * 0.25, 2.9), bp(L * 0.5, 3.2), bp(L * 0.75, 2.6), bp(L * 0.92, 1.4), bp(L, 0.2)]
-            spine = [bp(L * 0.9, -0.5), bp(L * 0.65, -0.9), bp(L * 0.35, -1.1), bp(0, -1.4)]
+            def cen(f, base=base, bdir=bdir, n=n):
+                return add(base, add(mul(bdir, f), mul(n, 6.0 * (f / L) ** 2)))
+
+            def prof(f):
+                x = f / L
+                return math.sin(math.pi * min(1.0, x ** 0.75)) if x < 1 else 0.0
+            fs = [L * k / 8 for k in range(9)]
+            edge = [add(cen(f), mul(n, 0.5 + 1.0 * prof(f))) for f in fs]
+            back = [add(cen(f), mul(n, -(0.9 + 2.2 * prof(f)))) for f in fs]
+            belly = edge
+            spine = back[::-1]
             bias = 1.0 if side == 'R' else -0.5
             parts.append(poly(cam, belly + spine, STEEL, 'blade' + side, bias=bias, edge='ffffff'))
+
+            def bp(f, sd, n=n):
+                return add(cen(f), mul(n, -sd))
             # serrations on the spine
-            parts.append(dots(cam, [bp(L * k, -1.9) for k in (0.3, 0.42, 0.54, 0.66)], '8a99b6', bias=bias + 0.1))
+            parts.append(dots(cam, [bp(L * k, 3.0 * prof(L * k) + 0.6) for k in (0.25, 0.35, 0.45, 0.55, 0.65)], '8a99b6', bias=bias + 0.1))
             # glowing edge: outer magenta, hot white-pink core when cutting or pulsing
             edge_col = 'ffd6f6' if hot else (MAGENTA if pulse > 0.35 else 'c21aa0')
             for i in range(len(belly) - 1):
                 parts.append(line3(cam, belly[i], belly[i + 1], MAGENTA, bias=bias + 0.2))
-                inner_a = add(belly[i], mul(side_v, -0.8))
-                inner_b = add(belly[i + 1], mul(side_v, -0.8))
+                inner_a = add(belly[i], mul(n, -0.8))
+                inner_b = add(belly[i + 1], mul(n, -0.8))
                 parts.append(line3(cam, inner_a, inner_b, edge_col, bias=bias + 0.25))
             # sheath + hinge + lights
             parts.append(capsule(cam, lerp(el, hd, 0.3), lerp(el, hd, 0.95), 2.7, 2.5, PLATE, 'arm' + side, bias=0.3))
@@ -479,12 +527,13 @@ def draw(gear, pose, cam):
             parts.append(dots(cam, [lerp(el, hd, 0.5), lerp(el, hd, 0.7)], MAGENTA if pulse > 0.5 or hot else 'c21aa0', bias=1.2))
             if 0.5 < ang < 2.7:
                 parts.append(dots(cam, [add(base, (0.5, 0.5, 1.5)), add(base, (-1.0, -0.5, 2.5)), add(base, (1.0, 0.0, -1.5))], 'ffd6f6', bias=12))
-            geo['tip' + side] = bp(L, 0.2)
+            geo['tip' + side] = cen(L)
             geo['hinge' + side] = base
-            geo['mid' + side] = bp(L * 0.55, 1.0)
+            geo['mid' + side] = cen(L * 0.55)
+            geo['in' + side] = cen(L * 0.78)
 
     if gun:
-        parts.extend(draw_gun(cam, gear, gun, P['flash']))
+        parts.extend(draw_gun(cam, gear, P['gun'] if not P.get('dropped') else gun, P['flash']))
 
     if gear == 'hacking':
         parts.append(dots(cam, [lerp(elR, handR, 0.5), lerp(elR, handR, 0.7)], PURPLE, bias=1.2))
@@ -505,7 +554,7 @@ def draw(gear, pose, cam):
     if prev is not None and P['flash'] and gear in ('blades', 'fists'):
         draw(gear, prev, cam)
         pg = prev.get('_geo', {})
-        smear = M(['c21aa0', 'e040c0', 'ff7ae6', 'ff9cee', 'ffc8f6']) if gear == 'blades' else M(['ffb02b'] * 5)
+        smear = M(['8a1475', 'b0228f', 'd83cb0', 'f070d0', 'ffa8e8']) if gear == 'blades' else M(['ffb02b'] * 5)
         light = 'ffffff' if gear == 'blades' else 'fff2c0'
         keys = (('tipR', 'hingeR'), ('tipL', 'hingeL')) if gear == 'blades' else (('fistR', 'fistR'),)
         for tip, hinge in keys:
@@ -516,7 +565,7 @@ def draw(gear, pose, cam):
                     pts = [add(a3, mul(upv, 1.5)), add(b3, mul(upv, 2.5)), add(b3, mul(upv, -2.5)), add(a3, mul(upv, -1.5))]
                 else:
                     side = tip[-1]
-                    pts = [pg['mid' + side], a3, b3, geo['mid' + side]]
+                    pts = [pg['in' + side], a3, b3, geo['in' + side]]
                 parts.append(poly(cam, pts, smear, None, line=False, bias=7.5, shade='flat' if gear == 'fists' else 'cyl'))
                 parts.append(line3(cam, a3, b3, light, bias=8))
     return compose(parts)
@@ -528,7 +577,7 @@ def draw_gun(cam, gear, g, flash):
     U = norm(sub((0, 0, 1), mul(A, A[2])))
     S = norm(cross(A, U))
     spec = {
-        'shotgun': dict(back=5.0, body=8.5, barrel=14.5, h=1.9, br=1.2),
+        'shotgun': dict(back=5.0, body=9.5, barrel=18.0, h=2.1, br=1.3),
         'machinegun': dict(back=5.5, body=10.5, barrel=18.0, h=2.1, br=0.9),
         'sniper': dict(back=7.0, body=10.0, barrel=22.0, h=1.4, br=0.75),
     }[gear]
