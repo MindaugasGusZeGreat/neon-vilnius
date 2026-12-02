@@ -88,6 +88,6 @@ export const CARDS = {
   kinetic_dash: {
     name: 'Kinetic Dash', dir: 'neutral', type: 'movement', cost: 0,
     target: 'self', noise: 'quiet', icon: 'icon_move',
-    effects: [{ op: 'move', amount: 3 }, { op: 'block', amount: 3 }],
+    effects: [{ op: 'move', amount: 2 }, { op: 'block', amount: 3 }],
   },
 };

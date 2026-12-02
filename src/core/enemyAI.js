@@ -5,7 +5,7 @@
 // so what the player is shown is what actually happens.
 import { CONFIG } from '../../data/config.js';
 import {
-  FACING, findReachable, pathTo, distanceField, chebyshev, hasLOS, isCoveredFrom,
+  FACING, findReachable, pathTo, distanceField, gridDist, hasLOS, isCoveredFrom,
   isWalkable, key,
 } from './grid.js';
 import {
@@ -27,9 +27,14 @@ function reachOf(state, e, extraFree = []) {
   });
 }
 
+/** Squares an enemy could walk to on its next turn (shown when you tap it). */
+export function enemyReach(state, e) {
+  return reachOf(state, e);
+}
+
 export function canAttackFrom(g, e, from, target) {
   if (from.x === target.x && from.y === target.y) return false;
-  if (chebyshev(from, target) > e.attack.range) return false;
+  if (gridDist(from, target) > e.attack.range) return false;
   return !e.attack.los || hasLOS(g, from, target);
 }
 
@@ -114,6 +119,8 @@ export function runEnemyTurn(state, events) {
   for (const e of livingEnemies(state)) {
     if (state.phase !== 'enemy') return;
     if (!e.alive) continue;
+    // Marks whose turn it is, so the screen can show enemies acting one at a time.
+    events.push({ t: 'actor', id: e.id });
     e.block = 0; // block lasts until the owner's next turn
     tickStatuses(state, e, events);
     if (!e.alive || state.phase !== 'enemy') continue;
@@ -243,17 +250,17 @@ function healAlly(state, e, it, events) {
     return;
   }
   const range = e.def.heal.range;
-  if (chebyshev(e, ally) > range) {
+  if (gridDist(e, ally) > range) {
     const reach = reachOf(state, e);
     let best = null;
     for (const [k, n] of reach) {
-      const d = chebyshev(n, ally);
+      const d = gridDist(n, ally);
       const score = (d <= range ? 1000 : 0) - d * 10 - n.cost;
       if (!best || score > best.score) best = { k, score };
     }
     if (best && best.k !== key(state.grid, e.x, e.y)) moveTo(e, reach, best.k, events);
   }
-  if (chebyshev(e, ally) <= range) {
+  if (gridDist(e, ally) <= range) {
     const amount = Math.min(it.amount, ally.maxHp - ally.hp);
     ally.hp += amount;
     events.push({ t: 'heal', id: ally.id, amount, sourceId: e.id });

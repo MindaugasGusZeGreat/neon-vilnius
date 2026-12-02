@@ -15,7 +15,7 @@ export function renderHud(state, incoming) {
   $('block-val').textContent = `▣ ${hero.block}`;
   $('block-val').classList.toggle('dim', hero.block === 0);
   $('energy-val').innerHTML = `⚡ ${'◆'.repeat(state.energy)}${'◇'.repeat(Math.max(0, state.maxEnergy - state.energy))}`;
-  $('move-val').textContent = `MOVE ${hero.moveLeft}`;
+  $('move-val').textContent = `MOVE ${hero.moveLeft}/${hero.move}`;
   $('turn-val').textContent = `T${state.turn}`;
   $('pile-val').textContent = `DECK ${state.deck.draw.length}/${state.deck.discard.length}`;
   $('pile-val').title = 'Cards left to draw / cards used';
@@ -33,10 +33,10 @@ export function renderHand(state, ui, onCardTap) {
     b.className = `card dir-${def.dir}` +
       (ui.selectedCard === c.uid ? ' selected' : '') +
       (def.cost > state.energy ? ' unplayable' : '');
+    // Cost sits beside the picture, so the name keeps the full width.
     b.innerHTML =
-      `<span class="cost">${def.cost}</span>` +
       `<span class="name">${def.name}</span>` +
-      `<img src="${ASSETS[def.icon]}" alt="">` +
+      `<span class="art"><img src="${ASSETS[def.icon]}" alt=""><span class="cost">${def.cost}</span></span>` +
       `<span class="desc">${cardShort(def)}</span>` +
       `<span class="meta">${cardMeta(def)}</span>`;
     b.addEventListener('click', () => onCardTap(c.uid));
@@ -46,7 +46,7 @@ export function renderHand(state, ui, onCardTap) {
 }
 
 export function setInfo(html) {
-  $('info').innerHTML = html;
+  $('info-text').innerHTML = html;
 }
 
 /** Shows a full-screen panel. `actions` maps data-action names to handlers. */

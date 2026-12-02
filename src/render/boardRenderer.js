@@ -257,6 +257,7 @@ export class BoardRenderer {
       for (const ev of events) await this.handle(ev);
     } finally {
       this.busy = false;
+      this.actorId = null;
     }
   }
 
@@ -265,12 +266,19 @@ export class BoardRenderer {
     const d = ev.id != null ? this.disp.get(ev.id) : null;
     const now = performance.now();
     switch (ev.t) {
+      case 'actor': {
+        // One enemy at a time: mark it, bring it into view, pause so it can be followed.
+        this.actorId = ev.id;
+        if (d) this.follow(d);
+        await this.wait(A.actorMs);
+        return;
+      }
       case 'move': {
         if (!d) return;
         for (const p of ev.path) {
           if (p.x !== Math.round(d.x)) d.facing = { x: Math.sign(p.x - d.x), y: 0 };
           await this.tween(d, p, A.stepMs);
-          if (ev.id === this.state.activeUnitId) this.follow(d);
+          this.follow(d);
         }
         return;
       }
@@ -478,6 +486,7 @@ export class BoardRenderer {
         }
       }
       if (ov.rangeTiles) fillKeys(ov.rangeTiles, 'rgba(255,43,214,0.12)');
+      if (ov.enemyReach) fillKeys(ov.enemyReach, 'rgba(255,154,43,0.2)');
       if (ov.moveTiles) {
         fillKeys(ov.moveTiles, 'rgba(41,240,255,0.10)');
         ctx.fillStyle = 'rgba(41,240,255,0.55)'; // centre dot so reachable squares read on any background
@@ -512,6 +521,13 @@ export class BoardRenderer {
         ctx.strokeStyle = '#29f0ff';
         ctx.lineWidth = 1;
         ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
+      }
+      if (this.busy && this.actorId === d.id) {
+        ctx.strokeStyle = rgba('#ff9a2b', 0.5 + 0.5 * pulse);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(px + 8, py + 14, 7, 3, 0, 0, Math.PI * 2);
+        ctx.stroke();
       }
       ctx.globalAlpha = d.alpha;
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
@@ -571,6 +587,31 @@ export class BoardRenderer {
         }
       }
       if (!this.busy && u.team === 'enemy' && u.alive && u.intent) this.intentPlate(u, p.x + ts / 2, p.y);
+    }
+
+    if (!this.busy) {
+      ctx.font = 'bold 11px ui-monospace, Consolas, monospace';
+      ctx.textAlign = 'center';
+      // Step numbers along the planned path, so you can count your moves.
+      if (ov.path) {
+        ov.path.forEach((p, i) => {
+          const sp = this.toScreen((p.x + 0.5) * T, (p.y + 0.5) * T);
+          ctx.fillStyle = 'rgba(4,5,11,0.85)';
+          ctx.fillRect(sp.x - 7, sp.y - 7, 14, 14);
+          ctx.fillStyle = '#29f0ff';
+          ctx.fillText(String(i + 1), sp.x, sp.y + 4);
+        });
+      }
+      // Moves left, right at your feet.
+      const hero = this.disp.get(this.state.activeUnitId);
+      if (hero && ov.heroMoveLeft != null) {
+        const hp = this.toScreen(hero.x * T, hero.y * T);
+        const txt = `${ov.heroMoveLeft}`;
+        ctx.fillStyle = ov.heroMoveLeft > 0 ? '#29f0ff' : '#6b7a9c';
+        ctx.fillRect(hp.x + ts - 12, hp.y + ts - 12, 13, 13);
+        ctx.fillStyle = '#04050b';
+        ctx.fillText(txt, hp.x + ts - 5.5, hp.y + ts - 2);
+      }
     }
 
     // Floating numbers.

@@ -1,11 +1,15 @@
 // The square grid: tiles, distances, line of sight, cover and pathfinding.
 // Pure logic, no drawing, so it can be reused by any renderer or engine.
+import { CONFIG } from '../../data/config.js';
 
 export const FACING = {
   N: { x: 0, y: -1 }, NE: { x: 1, y: -1 }, E: { x: 1, y: 0 }, SE: { x: 1, y: 1 },
   S: { x: 0, y: 1 }, SW: { x: -1, y: 1 }, W: { x: -1, y: 0 }, NW: { x: -1, y: -1 },
 };
 export const DIRS8 = Object.values(FACING).map((f) => [f.x, f.y]);
+export const DIRS4 = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+// Into the Breach style: no diagonal steps, so every square of movement is visible and countable.
+const STEP_DIRS = CONFIG.grid.diagonalMoves ? DIRS8 : DIRS4;
 
 /** Turns a map definition from data/maps.js into a grid. */
 export function buildGrid(mapDef) {
@@ -43,6 +47,14 @@ export function isWalkable(g, x, y, flying = false) {
 /** Grid distance where diagonals count as 1 (used for movement and range). */
 export function chebyshev(a, b) {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+}
+
+/**
+ * The distance used for movement and card/attack range. Without diagonal moves
+ * it's "steps along the grid" (Manhattan), matching how far you can walk.
+ */
+export function gridDist(a, b) {
+  return CONFIG.grid.diagonalMoves ? chebyshev(a, b) : Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
 
 export function euclid(a, b) {
@@ -109,7 +121,7 @@ export function findReachable(g, start, maxSteps, { flying = false, blocked = ne
     const next = [];
     for (const k of frontier) {
       const n = res.get(k);
-      for (const [dx, dy] of DIRS8) {
+      for (const [dx, dy] of STEP_DIRS) {
         if (!canStep(g, n.x, n.y, dx, dy, flying)) continue;
         const nk = key(g, n.x + dx, n.y + dy);
         if (res.has(nk) || blocked.has(nk)) continue;
@@ -145,7 +157,7 @@ export function distanceField(g, target, flying = false) {
     for (const k of frontier) {
       const x = k % g.w;
       const y = Math.floor(k / g.w);
-      for (const [dx, dy] of DIRS8) {
+      for (const [dx, dy] of STEP_DIRS) {
         if (!canStep(g, x, y, dx, dy, flying)) continue;
         const nk = key(g, x + dx, y + dy);
         if (d[nk] !== INF) continue;

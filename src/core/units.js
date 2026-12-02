@@ -2,7 +2,7 @@
 // Teams are generic ('player' / 'enemy') so a squad can be added later.
 import { CONFIG } from '../../data/config.js';
 import { ENEMIES } from '../../data/enemies.js';
-import { FACING, chebyshev, isCoveredFrom, key, tileAt } from './grid.js';
+import { FACING, gridDist, isCoveredFrom, key, tileAt } from './grid.js';
 
 export function emptyStatus() {
   return { burn: 0, poison: 0, freeze: 0, stun: 0 };
@@ -68,7 +68,7 @@ export function calcAttackDamage(state, attacker, target, base, { fromPos = null
     res.unaware = true;
   }
   const from = fromPos || attacker;
-  if (!ignoresCover && chebyshev(from, target) > 1 && isCoveredFrom(state.grid, target, from)) {
+  if (!ignoresCover && gridDist(from, target) > 1 && isCoveredFrom(state.grid, target, from)) {
     dmg *= 1 - CONFIG.cover.rangedReduction;
     res.covered = true;
   }

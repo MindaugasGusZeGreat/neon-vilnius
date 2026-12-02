@@ -8,7 +8,7 @@ import {
 } from '../src/core/combat.js';
 import { dangerMap } from '../src/core/enemyAI.js';
 import { getHero, livingEnemies } from '../src/core/units.js';
-import { chebyshev, hasLOS, isWalkable, key } from '../src/core/grid.js';
+import { gridDist, hasLOS, isWalkable, key } from '../src/core/grid.js';
 
 const TURN_CAP = 60;
 const problems = [];
@@ -57,8 +57,8 @@ function smartTurn(state) {
       const attackCards = state.deck.hand.map((c) => CARDS[c.id]).filter((d) => d.target === 'enemy' && d.cost <= state.energy);
       let pick = null;
       for (const [k, n] of reach) {
-        const canHit = attackCards.some((d) => enemies.some((e) => chebyshev(n, e) <= d.range && (!d.los || hasLOS(state.grid, n, e))));
-        const near = Math.min(...enemies.map((e) => chebyshev(n, e)));
+        const canHit = attackCards.some((d) => enemies.some((e) => gridDist(n, e) <= d.range && (!d.los || hasLOS(state.grid, n, e))));
+        const near = Math.min(...enemies.map((e) => gridDist(n, e)));
         const score = (canHit ? 30 : 0) - danger[k] * 1.5 - near * 0.5;
         if (!pick || score > pick.score) pick = { n, score };
       }
@@ -79,7 +79,7 @@ function recklessTurn(state) {
   const enemies = livingEnemies(state);
   let pick = null;
   for (const n of heroReach(state).values()) {
-    const near = Math.min(...enemies.map((e) => chebyshev(n, e)));
+    const near = Math.min(...enemies.map((e) => gridDist(n, e)));
     if (!pick || near < pick.near) pick = { n, near };
   }
   if (pick && (pick.n.x !== hero.x || pick.n.y !== hero.y)) playerMove(state, pick.n.x, pick.n.y);

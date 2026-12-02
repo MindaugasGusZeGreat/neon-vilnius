@@ -5,9 +5,15 @@ export const CONFIG = {
   // scaled up with nearest-neighbour so pixels stay crisp.
   tileSize: 16,
 
+  grid: {
+    // false = Into the Breach style: units step up/down/left/right only, and
+    // range is counted the same way (owner feedback: diagonals felt like too much).
+    diagonalMoves: false,
+  },
+
   player: {
     maxHp: 40,
-    move: 8,      // squares per turn (open question: maybe too much indoors)
+    move: 4,      // squares per turn (owner feedback: 8 was too much)
     energy: 3,    // energy per turn
     handSize: 5,  // cards drawn per turn
   },
@@ -32,6 +38,14 @@ export const CONFIG = {
     maxActive: 10,          // hard cap on living enemies, reinforcements included
   },
 
-  // Animation timings in milliseconds (purely visual).
-  anim: { stepMs: 85, attackMs: 240, pauseMs: 110, bannerMs: 520 },
+  // Animation timings in milliseconds at NORMAL speed (purely visual).
+  // Owner feedback: turns must feel slow and readable.
+  anim: { stepMs: 230, attackMs: 600, pauseMs: 320, bannerMs: 1000, actorMs: 450 },
+
+  // Speed options in the menu (multiplies animation speed).
+  speeds: [
+    { name: 'SLOW', value: 0.7 },
+    { name: 'NORMAL', value: 1 },
+    { name: 'FAST', value: 2 },
+  ],
 };

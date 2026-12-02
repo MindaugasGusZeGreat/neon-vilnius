@@ -2,16 +2,17 @@
 // taps into game actions. This is the only file that knows about both the
 // rules (src/core) and the presentation (src/render, src/ui).
 import { ASSETS } from '../data/assets.js';
+import { CONFIG } from '../data/config.js';
 import { CARDS } from '../data/cards.js';
 import { LOADOUTS } from '../data/decks.js';
 import {
   createCombat, playerMove, playCard, endTurn, canPlayCard, validTargets, heroReach,
   previewAttack, cardInHand,
 } from './core/combat.js';
-import { dangerMap } from './core/enemyAI.js';
+import { dangerMap, enemyReach } from './core/enemyAI.js';
 import { spottersOf } from './core/stealth.js';
 import { getHero, unitAt } from './core/units.js';
-import { pathTo, key, chebyshev, hasLOS, tileAt } from './core/grid.js';
+import { pathTo, key, gridDist, hasLOS, tileAt } from './core/grid.js';
 import { loadAssets } from './render/assets.js';
 import { BoardRenderer } from './render/boardRenderer.js';
 import { attachBoardInput } from './ui/input.js';
@@ -53,6 +54,9 @@ async function boot() {
   $('btn-zoom-in').addEventListener('click', () => { const c = centre(); renderer.zoomAt(1.3, c.x, c.y); });
   $('btn-zoom-out').addEventListener('click', () => { const c = centre(); renderer.zoomAt(1 / 1.3, c.x, c.y); });
   $('btn-fit').addEventListener('click', () => renderer.fit());
+  // A big button as an alternative to tapping the same square twice.
+  $('btn-confirm').addEventListener('click', onConfirm);
+  renderer.speed = save.settings.speed;
   // Test hook: lets automated checks drive the game. Harmless for players.
   window.__game = { get state() { return state; }, ui, get renderer() { return renderer; }, startFight, onTileTap, onCardTap, onEndTurn };
   showTitle();
@@ -93,6 +97,11 @@ function refresh() {
     moveTiles: null, path: null, targets: null, rangeTiles: null,
     pendingTarget: ui.pendingTarget, inspectId: ui.inspectId,
   };
+  if (ui.inspectId != null) {
+    const e = state.units.find((u) => u.id === ui.inspectId);
+    if (e && e.alive) ov.enemyReach = [...enemyReach(state, e).keys()];
+  }
+  ov.heroMoveLeft = myTurn ? hero.moveLeft : null;
   if (ui.reach) ov.moveTiles = [...ui.reach.keys()].filter((k) => k !== key(g, hero.x, hero.y));
   if (ui.pendingMove) ov.path = ui.pendingMove.path;
   if (myTurn && ui.selectedCard != null) {
@@ -109,6 +118,16 @@ function refresh() {
   $('btn-end').disabled = !myTurn;
   $('btn-threat').textContent = save.settings.showDanger ? 'THREAT ON' : 'THREAT OFF';
   $('btn-threat').classList.toggle('off', !save.settings.showDanger);
+  const conf = $('btn-confirm');
+  const label = !myTurn ? null : ui.pendingTarget != null ? 'CONFIRM ATTACK' : ui.pendingMove ? 'CONFIRM MOVE' : null;
+  conf.classList.toggle('hidden', !label);
+  if (label) conf.textContent = label;
+}
+
+function onConfirm() {
+  if (!state || ui.busy || state.phase !== 'player') return;
+  if (ui.pendingTarget != null && ui.selectedCard != null) doPlay(ui.selectedCard, ui.pendingTarget);
+  else if (ui.pendingMove) doMove(ui.pendingMove.x, ui.pendingMove.y);
 }
 
 /** Squares a card can reach from the hero (respecting line of sight if needed). */
@@ -119,7 +138,7 @@ function rangeTiles(hero, def) {
     for (let x = 0; x < g.w; x++) {
       if (tileAt(g, x, y) === 'wall' || (x === hero.x && y === hero.y)) continue;
       const p = { x, y };
-      if (chebyshev(hero, p) > def.range) continue;
+      if (gridDist(hero, p) > def.range) continue;
       if (def.los && !hasLOS(g, hero, p)) continue;
       out.push(key(g, x, y));
     }
@@ -153,7 +172,7 @@ function onTileTap(tx, ty) {
       }
       if (ui.pendingTarget === unit.id) { doPlay(ui.selectedCard, unit.id); return; }
       ui.pendingTarget = unit.id;
-      hud.setInfo(`<b>${def.name}</b> → ${unit.name}: ${previewText(ui.selectedCard, unit)} <b>Tap it again to confirm.</b>`);
+      hud.setInfo(`<b>${def.name}</b> → ${unit.name}: ${previewText(ui.selectedCard, unit)} <b>Tap it again or press CONFIRM.</b>`);
       refresh();
       return;
     }
@@ -164,7 +183,7 @@ function onTileTap(tx, ty) {
   if (unit && unit.team === 'enemy') {
     ui.pendingMove = null;
     ui.inspectId = ui.inspectId === unit.id ? null : unit.id;
-    hud.setInfo(ui.inspectId ? enemyInfo(unit) : defaultInfo());
+    hud.setInfo(ui.inspectId ? enemyInfo(unit) + ' Orange squares = where it can walk.' : defaultInfo());
     refresh();
     return;
   }
@@ -187,7 +206,7 @@ function onTileTap(tx, ty) {
       `Move ${path.length} square${path.length > 1 ? 's' : ''}. ` +
       (seenAt >= 0 ? `<span class="t-yellow">⚠ Crosses a vision cone: you'll be spotted and stop there.</span> ` : '') +
       (dmg > 0 ? `<span class="t-red">Enemies can hit you here for ${dmg}.</span> ` : 'No planned attack reaches this square. ') +
-      '<b>Tap again to confirm.</b>');
+      '<b>Tap again or press CONFIRM.</b>');
     refresh();
     return;
   }
@@ -294,9 +313,9 @@ function showHelp(fromTitle) {
   hud.showOverlay(
     `<h2>HOW TO PLAY</h2>
      <ul class="help">
-       <li><b>Move:</b> tap a cyan square to see the path, tap again to go. 8 squares per turn, split as you like.</li>
-       <li><b>Cards:</b> tap a card, then tap a pink-outlined enemy (twice to confirm). Self cards: tap the card twice. 3 energy per turn.</li>
-       <li><b>Threat:</b> red squares = where planned attacks will hit you. Icons above enemies show their next move. Tap an enemy for details.</li>
+       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. 4 squares per turn, up/down/left/right, split as you like. The number by your feet is what's left.</li>
+       <li><b>Cards:</b> tap a card, then tap a pink enemy, then tap it again or press CONFIRM. Self cards: tap the card twice. 3 energy per turn.</li>
+       <li><b>Threat:</b> red squares = where planned attacks will hit you. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
        <li><b>Stealth:</b> yellow cones = what unaware enemies see. Walk in and you're spotted. Hitting unaware enemies deals +50%. LOUD cards alert everyone nearby.</li>
        <li><b>Cover:</b> stand beside a barrier or wall to halve gunfire from that side. Walls block line of sight; hacks go through them.</li>
        <li><b>End turn</b> when done. Unused cards are discarded; you draw 5 new ones.</li>
@@ -313,13 +332,27 @@ function showMenu() {
      <button class="wide primary" data-action="resume">RESUME</button>
      <button class="wide" data-action="restart">RESTART FIGHT</button>
      <button class="wide" data-action="title">CHANGE BUILD</button>
+     <button class="wide" data-action="speed">ANIMATION: ${speedName()}</button>
      <button class="wide" data-action="help">HOW TO PLAY</button>`,
     {
       resume: () => hud.hideOverlay(),
+      speed: () => {
+        const list = CONFIG.speeds;
+        const i = list.findIndex((s) => s.value === save.settings.speed);
+        save.settings.speed = list[(i + 1) % list.length].value;
+        renderer.speed = save.settings.speed;
+        writeSave(save);
+        showMenu();
+      },
       restart: () => startFight(state ? state.loadoutId : save.settings.lastLoadout),
       title: showTitle,
       help: () => showHelp(false),
     });
+}
+
+function speedName() {
+  const s = CONFIG.speeds.find((x) => x.value === save.settings.speed);
+  return s ? s.name : 'NORMAL';
 }
 
 function showEnd() {

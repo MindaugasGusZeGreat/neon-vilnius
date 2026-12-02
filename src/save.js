@@ -6,7 +6,7 @@ const VERSION = 1;
 function defaults() {
   return {
     version: VERSION,
-    settings: { showDanger: true, lastLoadout: 'mixed' },
+    settings: { showDanger: true, lastLoadout: 'mixed', speed: 1 },
     record: { wins: 0, losses: 0 },
   };
 }

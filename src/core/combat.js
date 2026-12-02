@@ -9,7 +9,7 @@ import { MAPS } from '../../data/maps.js';
 import { CARDS } from '../../data/cards.js';
 import { LOADOUTS } from '../../data/decks.js';
 import { makeRng } from './rng.js';
-import { buildGrid, findReachable, pathTo, key, chebyshev, hasLOS } from './grid.js';
+import { buildGrid, findReachable, pathTo, key, gridDist, hasLOS } from './grid.js';
 import { createDeck, drawCards, discardHand, removeFromHand } from './deck.js';
 import {
   getHero, livingEnemies, blockedKeys, addPlayerUnit, spawnEnemy, calcAttackDamage,
@@ -99,7 +99,7 @@ export function cardInHand(state, uid) {
 /** Why a card can't hit this target from `from`, or null if it can. */
 function targetProblem(state, from, def, t) {
   if (!t || !t.alive || t.team !== 'enemy') return 'Pick an enemy';
-  if (chebyshev(from, t) > def.range) return 'Out of range';
+  if (gridDist(from, t) > def.range) return 'Out of range';
   if (def.los && !hasLOS(state.grid, from, t)) return 'No line of sight';
   return null;
 }
