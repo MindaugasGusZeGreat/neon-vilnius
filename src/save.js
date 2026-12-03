@@ -1,9 +1,9 @@
 // Saved data in the browser (localStorage). Versioned so later milestones can
 // upgrade old saves instead of breaking them.
-import { newProfile, upgradeProfile } from './core/profile.js';
+import { newProfile, upgradeProfile, fillProfile } from './core/profile.js';
 
 const KEY = 'neonVilnius.save';
-const VERSION = 5;
+const VERSION = 6;
 
 function defaults() {
   return {
@@ -32,7 +32,9 @@ function migrate(data) {
   if (data.version === 3) data = { ...data, version: 4, profile: newProfile() };
   // v4 -> v5: skeletons, blueprints, medkit stock, upgrade levels (owner, 2026-12-03).
   if (data.version === 4) data = { ...data, version: 5, profile: upgradeProfile(data.profile || {}) };
-  if (data.version === 5) {
+  // v5 -> v6: XP, talents and implants.
+  if (data.version === 5) data = { ...data, version: 6, profile: fillProfile(data.profile || {}) };
+  if (data.version === 6) {
     const d = defaults();
     return {
       ...d, ...data,

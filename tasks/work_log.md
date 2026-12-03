@@ -90,3 +90,9 @@
 - Owner: no shop; build from loot; blueprints as currency; medkits crafted + rare drop; common skeleton in the tutorial, specialist skeletons at the hub.
 - New data/skeletons.js, src/core/loadout.js; profile v5 (skeleton, weapon, levels, blueprints, medkits) with v4 migration; bench tabs build/upgrade/medkits/repair; locker skeletons + weapons; 5th skill card from the skeleton; tutorial texts for punch/pistol/hack/armor.
 - Costs tuned from a 400-map loot roll. Tests: sim 0, mapgen 0, browser 412x915 + 320x568.
+
+## 2026-12-03 (late night): XP, talents, implants
+- Owner picks: XP/levels as recommended, 3 talent trees, free reset at the bed, implant slots 2 +1 per skeleton level, Neural Buffer gets more RAM and regen.
+- data/talents.js, data/implants.js; loadout mods (hpPct, dmgPct, unawarePct, startBlock, move, res, regen, aimPct, takenPct, hackRange) applied in combat; profile v6; bed/talents, implants screens, bench IMPLANTS tab, XP on end screen.
+- Bug found in testing: config block inserted inside craft (substring match) -> fixed. Sim 0, browser 412x915 + 320x568.
+- Visuals started on art batch F.

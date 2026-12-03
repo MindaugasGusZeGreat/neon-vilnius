@@ -57,7 +57,7 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
     // One resource pool, set by the equipped gear (energy, ammo or RAM).
     resource: gear.resource, res: 0, resMax: gear.max,
     activeUnitId: null, spawnPoint,
-    stats: { damageDealt: 0, kills: 0, skillsUsed: 0 },
+    stats: { damageDealt: 0, kills: 0, skillsUsed: 0, xp: 0 },
     version: 0,
   };
   const hero = addPlayerUnit(state, playerStart.x, playerStart.y);
@@ -82,14 +82,20 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
   return state;
 }
 
+/** Talent and implant mods of what the hero wears (data/talents.js). */
+export function mods(state) { return (state.gear && state.gear.mods) || {}; }
+
+/** Squares per turn in combat: the base 5 plus talents / implants. */
+export function combatMove(state) { return CONFIG.player.move + (mods(state).move || 0); }
+
 function startPlayerTurn(state, events) {
   state.phase = 'player';
   for (const u of state.units) {
     if (u.team !== 'player' || !u.alive) continue;
-    u.block = 0;
+    u.block = mods(state).startBlock || 0; // talents / Subdermal Armor
     tickStatuses(state, u, events);
     // Owner: 5 squares in combat; outside combat no limit (exploreMove is huge).
-    u.move = inCombat(state) ? CONFIG.player.move : CONFIG.player.exploreMove;
+    u.move = inCombat(state) ? combatMove(state) : CONFIG.player.exploreMove;
     u.moveLeft = u.status.freeze > 0 ? 0 : u.move;
     u.stepsThisTurn = 0;
     u.movedThisTurn = false; // for the guns' steady-aim bonus
@@ -200,7 +206,7 @@ export function steadyAim(state) {
 function aimed(state, amount) {
   // Damaged gear (knocked out and not yet repaired at the hub) hits softer.
   const a = amount * (state.gearCondition || 1) * (state.gear.dmgMult || 1);
-  return steadyAim(state) ? Math.round(a * (1 + CONFIG.guns.steadyAimBonus)) : Math.round(a);
+  return steadyAim(state) ? Math.round(a * (1 + CONFIG.guns.steadyAimBonus + (mods(state).aimPct || 0) / 100)) : Math.round(a);
 }
 
 /** Where a Lunge would land: the closest free square beside the target. */
@@ -318,9 +324,9 @@ function afterAction(state, events) {
   const hero = getHero(state);
   // Combat started this turn: from now on you only get the combat allowance
   // (counting what you already walked), so sneaking up isn't a free 20 squares.
-  if (inCombat(state) && hero.move > CONFIG.player.move) {
-    hero.move = CONFIG.player.move;
-    hero.moveLeft = Math.max(0, Math.min(hero.moveLeft, CONFIG.player.move - (hero.stepsThisTurn || 0)));
+  if (inCombat(state) && hero.move > combatMove(state)) {
+    hero.move = combatMove(state);
+    hero.moveLeft = Math.max(0, Math.min(hero.moveLeft, combatMove(state) - (hero.stepsThisTurn || 0)));
     state.combatTurn = 1;
     events.push({ t: 'combat' });
   }

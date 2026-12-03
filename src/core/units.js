@@ -91,8 +91,9 @@ export function spawnEnemy(state, kind, x, y, opts = {}) {
 export function calcAttackDamage(state, attacker, target, base, { fromPos = null, ignoresCover = false } = {}) {
   let dmg = base + (attacker.dmgBonus || 0);
   const res = { amount: 0, unaware: false, covered: false };
+  const m = (state.gear && state.gear.mods) || {};
   if (target.team === 'enemy' && !target.aware) {
-    dmg *= CONFIG.stealth.unawareDamageMult;
+    dmg *= CONFIG.stealth.unawareDamageMult + (attacker.team === 'player' ? (m.unawarePct || 0) / 100 : 0);
     res.unaware = true;
   }
   const from = fromPos || attacker;
@@ -100,6 +101,7 @@ export function calcAttackDamage(state, attacker, target, base, { fromPos = null
     dmg *= 1 - CONFIG.cover.rangedReduction;
     res.covered = true;
   }
+  if (target.team === 'player' && m.takenPct) dmg *= 1 - Math.min(m.takenPct, 60) / 100; // Hard Cover / Firewall
   res.amount = Math.max(0, Math.floor(dmg));
   return res;
 }
@@ -119,7 +121,11 @@ export function dealDamage(state, target, amount, events, { pierceBlock = false,
   if (target.hp <= 0) {
     target.alive = false;
     events.push({ t: 'death', id: target.id });
-    if (target.team === 'enemy') { state.stats.kills++; dropLoot(state, target, events); }
+    if (target.team === 'enemy') {
+      state.stats.kills++;
+      if (!target.reinforcement && state.stats.xp !== undefined) state.stats.xp += CONFIG.xp.kill[target.tier] || 0;
+      dropLoot(state, target, events);
+    }
     checkCombatEnd(state, events);
   }
   return hpLoss;

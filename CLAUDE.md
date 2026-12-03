@@ -122,7 +122,7 @@ Everyone starts with the same cheap **common skeleton** with a basic kit (punch,
 
 - ~~Is 8 squares of movement too much indoors?~~ Answered: 4 squares.
 - Do waves arrive on a timer or from triggers (alarms, doors)?
-- How many implant slots does the skeleton have?
+- ~~How many implant slots does the skeleton have?~~ Answered: 2, +1 per skeleton upgrade level.
 - Is all unbanked loot lost on failure, or only part? Are there mid-mission extraction points?
 - Are tower floors fixed or randomly generated?
 - What is the BIG BAD, and why do we fight it?

@@ -516,7 +516,7 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 }
 
 /* ---- bench (crafting, upgrades, medkits, repairs) */
-.bench-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0; }
+.bench-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 4px; margin: 8px 0; }
 .bench-tab { min-height: 44px; padding: 0 2px; font-size: 11px; letter-spacing: 0; }
 .bench-tab.on { border-color: var(--cyan, #2be4ff); color: var(--cyan, #2be4ff); box-shadow: 0 0 8px rgba(43, 228, 255, .35); }
 .bench-cost { margin: 4px 0 2px; text-align: center; }
