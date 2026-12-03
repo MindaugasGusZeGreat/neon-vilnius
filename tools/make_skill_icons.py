@@ -1056,6 +1056,132 @@ TALENT_ART = {
 }
 
 
+# ------------------------------------------------- bench / upgrade UI icons (art batch G)
+def ui_build():
+    ic = Icon()
+    # a hammer crossed with a wrench over a cyan spark: BUILD tab and build buttons
+    ic.line(5, 19, 16, 8, GUNMETAL[3], 2)
+    ic.rect(13, 3, 8, 5, lambda x, y: lit(STEEL, x, y, 13, 3, 21, 8))
+    ic.line(19, 19, 8, 8, STEEL[3], 2)
+    ic.ring(7, 7, 2, 3.4, STEEL[4], 200, 70)
+    ic.outline()
+    ic.glow(12, 13, 7, CYAN[2], 60)
+    return ic
+
+
+def ui_upgrade():
+    ic = Icon()
+    # three stacked chevrons pointing up, brightest on top
+    for k, ramp_i in ((0, 4), (5, 3), (10, 2)):
+        ic.line(4, 11 + k, 12, 3 + k, CYAN[ramp_i], 2)
+        ic.line(12, 3 + k, 20, 11 + k, CYAN[ramp_i], 2)
+    ic.outline()
+    ic.glow(12, 8, 9, CYAN[2], 50)
+    return ic
+
+
+def ui_repair():
+    ic = Icon()
+    # an open-end wrench with a green check spark
+    ic.line(6, 19, 15, 10, STEEL[3], 3)
+    ic.disc(17, 7, 4.5, lambda x, y, d: lit(STEEL, x, y, 12, 2, 22, 12))
+    ic.rect(16, 2, 3, 6, (0, 0, 0, 0))
+    ic.line(3, 9, 5, 11, TOXIC[3], 1); ic.line(5, 11, 9, 5, TOXIC[3], 1)
+    ic.outline()
+    return ic
+
+
+def ui_medkit():
+    ic = Icon()
+    # a stim injector with a green plus: MEDKITS tab, make-a-medkit button
+    ic.line(5, 19, 15, 9, STEEL[3], 3)
+    ic.line(6, 18, 14, 10, TOXIC[2], 1)
+    ic.line(15, 9, 19, 5, STEEL[4], 1)
+    ic.rect(3, 18, 4, 2, GUNMETAL[3])
+    ic.rect(15, 14, 7, 3, TOXIC[3]); ic.rect(17, 12, 3, 7, TOXIC[3])
+    ic.outline()
+    ic.glow(18, 15, 6, TOXIC[2], 60)
+    return ic
+
+
+def ui_implant():
+    ic = Icon()
+    # a chip with gold pins and a violet core: IMPLANTS tab, build implant
+    for k in range(4):
+        ic.rect(7 + k * 3, 3, 1, 3, BRASS[3]); ic.rect(7 + k * 3, 18, 1, 3, BRASS[3])
+        ic.rect(3, 7 + k * 3, 3, 1, BRASS[3]); ic.rect(18, 7 + k * 3, 3, 1, BRASS[3])
+    ic.rect(6, 6, 12, 12, lambda x, y: lit(GUNMETAL, x, y, 6, 6, 18, 18))
+    ic.rect(9, 9, 6, 6, PURPLE[2]); ic.rect(10, 10, 2, 2, PURPLE[4])
+    ic.outline()
+    ic.glow(12, 12, 11, PURPLE[2], 50)
+    return ic
+
+
+def _chip_small(ic):
+    ic.rect(4, 13, 10, 8, lambda x, y: lit(GUNMETAL, x, y, 4, 13, 14, 21))
+    ic.rect(7, 15, 4, 4, PURPLE[2])
+    for k in range(3):
+        ic.rect(5 + k * 3, 21, 1, 2, BRASS[3])
+
+
+def ui_install():
+    ic = Icon()
+    # a green arrow down into a chip slot
+    _chip_small(ic)
+    ic.line(17, 3, 17, 13, TOXIC[3], 2)
+    ic.poly([(13, 10), (22, 10), (17.5, 16)], TOXIC[3])
+    ic.outline()
+    return ic
+
+
+def ui_remove():
+    ic = Icon()
+    # a red arrow up out of a chip slot
+    _chip_small(ic)
+    ic.line(17, 8, 17, 18, FIRE[2], 2)
+    ic.poly([(13, 9), (22, 9), (17.5, 3)], FIRE[2])
+    ic.outline()
+    return ic
+
+
+def ui_done():
+    ic = Icon()
+    # a green check in a hex badge: path complete, max level, built
+    hexp = [(12, 2), (21, 7), (21, 17), (12, 22), (3, 17), (3, 7)]
+    ic.poly(hexp, lambda x, y: lit(GUNMETAL, x, y, 3, 2, 21, 22))
+    ic.line(7, 12, 10, 16, TOXIC[3], 2); ic.line(10, 16, 17, 7, TOXIC[3], 2)
+    ic.outline()
+    return ic
+
+
+def ui_lvl(on):
+    def f():
+        ic = Icon()
+        # one upgrade step: a filled or hollow level chevron block
+        ramp = CYAN if on else DULL
+        ic.poly([(3, 20), (12, 6), (21, 20), (16, 20), (12, 13), (8, 20)], ramp[3 if on else 2])
+        if on:
+            ic.line(12, 7, 20, 19, ramp[4])
+        ic.outline()
+        if on:
+            ic.glow(12, 14, 10, CYAN[2], 60)
+        return ic
+    return f
+
+
+def ui_back():
+    ic = Icon()
+    ic.line(6, 12, 19, 12, STEEL[3], 2)
+    ic.poly([(3, 12), (10, 5), (10, 19)], STEEL[4])
+    ic.outline()
+    return ic
+
+
+UI_ART = {'build': ui_build, 'upgrade': ui_upgrade, 'repair': ui_repair, 'medkit': ui_medkit,
+          'implant': ui_implant, 'install': ui_install, 'remove': ui_remove, 'done': ui_done,
+          'lvl_on': ui_lvl(True), 'lvl_off': ui_lvl(False), 'back': ui_back}
+
+
 ITEMS = {'eddies': mat_eddies, 'scrap': mat_scrap, 'circuits': mat_circuits, 'chips': mat_chips,
          'blueprints': mat_blueprints, 'medkits': mat_medkits}
 
@@ -1106,6 +1232,10 @@ def main():
         rel = f'items/imp_{iid}.png'
         write_png(rel, fn().px)
         assets.append((f'imp_{iid}', f'assets/{rel}'))
+    for uid, fn in UI_ART.items():
+        rel = f'items/ui_{uid}.png'
+        write_png(rel, fn().px)
+        assets.append((f'ui_{uid}', f'assets/{rel}'))
     for tid, (fn, ramp) in TALENT_ART.items():
         rel = f'items/tal_{tid}.png'
         ic = fn(ramp)
@@ -1113,7 +1243,7 @@ def main():
         write_png(rel, ic.px)
         assets.append((f'tal_{tid}', f'assets/{rel}'))
     out = ['// Skill icons written by tools/make_skill_icons.py (do not edit by hand: rerun the tool).',
-           '// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*), item art (item_*), implants (imp_*) and talents (tal_*).',
+           '// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*), item art (item_*), implants (imp_*), talents (tal_*) and bench UI icons (ui_*).',
            '// data/assets.js includes SKILL_ICON_ASSETS;',
            '// the UI looks icons up with skillIcon(gearId, def). Check them all: tests/icons.html.',
            'export const SKILL_ICON_ASSETS = {']

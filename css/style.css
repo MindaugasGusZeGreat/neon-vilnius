@@ -471,7 +471,7 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 @media (min-width: 640px) and (prefers-reduced-motion: reduce) { #desk-rain { animation: none; } }
 
 /* ---- Hub screens (project manager: functional layout only; art director restyles freely) ---- */
-.hub-scene-wrap { position: relative; width: min(100%, calc(56vh * 3 / 4)); aspect-ratio: 3 / 4; margin: 8px auto; }
+.hub-scene-wrap { position: relative; width: min(100%, calc(60vh * 3 / 4)); aspect-ratio: 3 / 4; margin: 8px auto; }
 .hub-scene { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .hub-station { position: absolute; min-height: 44px; background: transparent; border: 1px dashed rgba(41, 240, 255, 0.35); color: #d4e4ff; display: flex; align-items: flex-end; justify-content: center; padding: 4px; }
 .hub-station span { background: rgba(5, 6, 12, 0.8); padding: 2px 5px; font-size: 11px; letter-spacing: 1px; line-height: 1.2;
@@ -567,3 +567,19 @@ img.mi { width: 16px; height: 16px; image-rendering: pixelated; vertical-align: 
 .talent-tier.locked .loadout { border-style: dashed; }
 .talent-tier.locked .item-art { filter: brightness(0.6); }
 .tier-lock { font-size: 11px; letter-spacing: 0; color: var(--dim); margin-left: 6px; }
+
+/* Art batch G: bench / upgrade icons, level steps, talent tree blueprints. */
+img.bi { width: 20px; height: 20px; image-rendering: pixelated; vertical-align: -5px; margin-right: 6px; }
+img.ti { width: 18px; height: 18px; image-rendering: pixelated; display: block; margin: 0 auto 1px; }
+.bench-tab:has(img.ti) { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 2px; line-height: 1.1; }
+.lvl-strip { display: flex; gap: 3px; margin: 4px 0 2px; }
+img.lv { width: 18px; height: 18px; image-rendering: pixelated; }
+.done-line img.mi { vertical-align: -4px; }
+.talent-board {
+  background-color: #060814; background-size: cover; background-position: center top; background-repeat: no-repeat;
+  border: 1px solid rgba(120, 150, 220, .18); border-radius: 4px; padding: 6px; margin: 6px 0;
+}
+.talent-board .loadout.talent { background-color: rgba(8, 10, 22, .82); }
+.talent-board h3 { text-shadow: 0 0 4px #060814, 0 0 2px #060814; }
+.talent-board .talent-tier.locked { background: rgba(6, 8, 20, .78); border-radius: 4px; }
+.talent-board .loadout.talent { background-color: rgba(8, 10, 22, .9); }

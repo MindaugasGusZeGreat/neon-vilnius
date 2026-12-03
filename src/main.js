@@ -29,6 +29,7 @@ import { TALENT_TREES } from '../data/talents.js';
 import { IMPLANTS } from '../data/implants.js';
 import { drawHub, HUB_STATIONS } from './ui/hubScene.js';
 import { drawCityMap, cityMapHit } from './ui/cityMap.js';
+import { talentBackground } from './ui/talentBg.js';
 
 const $ = (id) => document.getElementById(id);
 const save = loadSave();
@@ -542,6 +543,11 @@ function itemRow(id, html, key = `item_${id}`) {
   return `<span class="item-row">${art(key, 'item-art')}<span>${html}</span></span>`;
 }
 
+/** Upgrade steps as lit / dark chevrons: L2 of 5 = two lit, three dark. */
+function levelStrip(lvl) {
+  return Array.from({ length: CONFIG.upgrade.maxLevel }, (_, i) => art(i < lvl ? 'ui_lvl_on' : 'ui_lvl_off', 'lv')).join('');
+}
+
 const PRICE_LABEL = { eddies: 'eddies', blueprints: 'BP', scrap: 'scrap', circuits: 'circuits', chips: 'chips' };
 /** "150 eddies · 2 BP · 30 scrap", the parts you can't afford in red. */
 function priceText(cost) {
@@ -579,6 +585,7 @@ function showHub(note = '') {
      ${note ? `<p class="t-yellow">${note}</p>` : ''}`,
     {
       map: showCityMap,
+      pc: showCityMap, // PC corner (art batch G): city map for now; the PM may give it its own job
       locker: showLocker,
       bench: () => showBench(),
       bed: showRest,
@@ -610,7 +617,7 @@ function showLocker() {
      <p class="t-dim small">Your skeleton gives HP and one skill and decides which weapons fit. The weapon gives 4 skills. Build new ones at the bench.</p>
      <h3>Skeletons</h3>${skels}
      ${weapons ? `<h3>Weapons</h3>${weapons}` : ''}
-     <button class="wide" data-action="implants">IMPLANTS (${p.installed.length}/${profile.implantSlots(p)} slots)</button>
+     <button class="wide" data-action="implants">${art('ui_implant', 'bi')}IMPLANTS (${p.installed.length}/${profile.implantSlots(p)} slots)</button>
      <button class="wide" data-action="back">BACK</button>`,
     {
       implants: () => showImplants(),
@@ -622,9 +629,9 @@ function showLocker() {
 // The bench: repairs, medkits, building the next item on a path, upgrades.
 function showBench(tab = 'build') {
   const p = save.profile;
-  const btn = (action, arg, label, cost) => {
+  const btn = (action, arg, label, cost, icon) => {
     const ok = profile.canAfford(p, cost);
-    return `<button class="wide${ok ? ' primary' : ''}" data-action="${action}" data-arg="${arg}" ${ok ? '' : 'disabled'}>${label}</button>
+    return `<button class="wide${ok ? ' primary' : ''}" data-action="${action}" data-arg="${arg}" ${ok ? '' : 'disabled'}>${art(`ui_${icon}`, 'bi')}${label}</button>
       <p class="small bench-cost">${priceText(cost)}</p>`;
   };
   let body = '';
@@ -637,8 +644,8 @@ function showBench(tab = 'build') {
       return `<div class="nv-panel bench-path dir-${SKEL_DIR[pid]}"><h3>${path.label}</h3>
         ${owned ? `<p class="t-dim small bench-built">${built}<span>Built: ${owned}</span></p>` : ''}
         ${next ? `<p>${itemRow(next, `Next: <b>${profile.itemName(next)}</b><br><span class="t-dim small">${desc}</span>`)}</p>
-          ${btn('craft', next, `BUILD ${profile.itemName(next).toUpperCase()}`, profile.craftCost(next))}`
-    : '<p class="t-dim">Path complete (more later).</p>'}</div>`;
+          ${btn('craft', next, `BUILD ${profile.itemName(next).toUpperCase()}`, profile.craftCost(next), 'build')}`
+    : `<p class="t-dim done-line">${art('ui_done', 'mi')}Path complete (more later).</p>`}</div>`;
     }).join('');
   } else if (tab === 'upgrade') {
     body = p.owned.map((id) => {
@@ -648,25 +655,26 @@ function showBench(tab = 'build') {
         : `+${Math.round(CONFIG.upgrade.damagePerLevel * 100)}% damage per level, +resource at L${CONFIG.upgrade.resourceLevels.join(' and L')}`;
       const dir = profile.isSkeleton(id) ? SKEL_DIR[id] : GEAR[id].slot;
       return `<div class="nv-panel bench-path dir-${dir}"><p>${itemRow(id, `${gearLine(id)} <span class="t-dim small">L${profile.itemLevel(p, id)}/${CONFIG.upgrade.maxLevel}</span><br><span class="t-dim small">${what}</span>`)}</p>
-        ${cost ? btn('up', id, `UPGRADE TO L${profile.itemLevel(p, id) + 1}`, cost) : '<p class="t-dim">Max level.</p>'}</div>`;
+        <p class="lvl-strip" aria-label="level ${profile.itemLevel(p, id)} of ${CONFIG.upgrade.maxLevel}">${levelStrip(profile.itemLevel(p, id))}</p>
+        ${cost ? btn('up', id, `UPGRADE TO L${profile.itemLevel(p, id) + 1}`, cost, 'upgrade') : `<p class="t-dim done-line">${art('ui_done', 'mi')}Max level.</p>`}</div>`;
     }).join('');
   } else if (tab === 'implants') {
     body = Object.entries(IMPLANTS).map(([id, imp]) => `<div class="nv-panel bench-path dir-${IMPLANT_DIR[imp.when] || 'impl'}"><p>${itemRow(null, `<b>${imp.name}</b><br><span class="t-dim small">${imp.desc}</span>`, `imp_${id}`)}</p>
-      ${p.implants.includes(id) ? `<p class="t-dim small">Built${p.installed.includes(id) ? ', installed' : ''}. Install or swap it in the locker.</p>`
-    : btn('implant', id, 'BUILD IMPLANT', profile.implantCost())}</div>`).join('');
+      ${p.implants.includes(id) ? `<p class="t-dim small done-line">${art('ui_done', 'mi')}Built${p.installed.includes(id) ? ', installed' : ''}. Install or swap it in the locker.</p>`
+    : btn('implant', id, 'BUILD IMPLANT', profile.implantCost(), 'implant')}</div>`).join('');
   } else if (tab === 'medkit') {
     body = `<div class="nv-panel"><p class="item-row">${art('mat_medkits', 'item-art')}<span>Medkits in stock: <b>${p.medkits}</b>. You pack up to ${CONFIG.hub.packMedkits} per job; ones you don't use come back, but they're lost if you're knocked out.</span></p>
-      ${btn('med', 'x', 'MAKE A MEDKIT', profile.medkitCost())}</div>`;
+      ${btn('med', 'x', 'MAKE A MEDKIT', profile.medkitCost(), 'medkit')}</div>`;
   } else {
     const cost = profile.repairCost();
     body = p.damaged.length
-      ? p.damaged.map((id) => `<div class="nv-panel"><p>${itemRow(id, gearLine(id))}</p>${btn('fix', id, 'REPAIR', cost)}</div>`).join('')
-      : '<p>Everything you own is in working order.</p>';
+      ? p.damaged.map((id) => `<div class="nv-panel"><p>${itemRow(id, gearLine(id))}</p>${btn('fix', id, 'REPAIR', cost, 'repair')}</div>`).join('')
+      : `<p class="done-line">${art('ui_done', 'mi')}Everything you own is in working order.</p>`;
   }
   const tabs = [['build', 'BUILD'], ['upgrade', 'UPGRADE'], ['implants', 'IMPLANTS'], ['medkit', 'MEDKITS'], ['repair', `REPAIR${p.damaged.length ? ` (${p.damaged.length})` : ''}`]]
-    .map(([t, l]) => `<button class="bench-tab${t === tab ? ' on' : ''}" data-action="tab" data-arg="${t}">${l}</button>`).join('');
+    .map(([t, l]) => `<button class="bench-tab${t === tab ? ' on' : ''}" data-action="tab" data-arg="${t}">${art(`ui_${t === 'implants' ? 'implant' : t}`, 'ti')}<span>${l}</span></button>`).join('');
   hud.showOverlay(
-    `<h2>BENCH</h2>${walletHtml()}<div class="bench-tabs">${tabs}</div>${body}<button class="wide" data-action="back">BACK</button>`,
+    `<h2>BENCH</h2>${walletHtml()}<div class="bench-tabs">${tabs}</div>${body}<button class="wide" data-action="back">${art('ui_back', 'bi')}BACK</button>`,
     {
       tab: (t) => showBench(t),
       craft: (id) => { profile.craft(p, id); writeSave(save); showBench('build'); },
@@ -731,7 +739,7 @@ function showTalents(open = null) {
   hud.showOverlay(
     `<h2>TALENTS</h2>${levelLine()}<div class="bench-tabs talent-tabs">${tabs}</div>
      <p class="small ${wearing ? 't-dim' : 't-yellow'}">${wearing ? 'You wear this skeleton: these talents are active.' : `Only active while you wear the ${SKELETONS[tree.skeleton].name}.`}</p>
-     ${rows}
+     <div class="talent-board" style="background-image:linear-gradient(rgba(6,8,20,.3),rgba(6,8,20,.3)),url(${talentBackground(treeId)})">${rows}</div>
      <button class="wide" data-action="back">BACK</button>`,
     {
       tree: (id) => showTalents(id),
@@ -750,7 +758,7 @@ function showImplants() {
     const inn = p.installed.includes(id);
     const ok = inn ? profile.canAfford(p, rm) : p.installed.length < slots;
     return `<div class="nv-panel bench-path dir-${IMPLANT_DIR[imp.when] || 'impl'}${inn ? ' installed' : ''}"><p>${itemRow(null, `<b>${imp.name}</b>${inn ? ' <span class="t-green">(installed)</span>' : ''}<br><span class="t-dim small">${imp.desc}</span>`, `imp_${id}`)}</p>
-      <button class="wide${inn ? '' : ' primary'}" data-action="${inn ? 'out' : 'in'}" data-arg="${id}" ${ok ? '' : 'disabled'}>${inn ? `REMOVE · ${priceText(rm)}` : 'INSTALL'}</button></div>`;
+      <button class="wide${inn ? '' : ' primary'}" data-action="${inn ? 'out' : 'in'}" data-arg="${id}" ${ok ? '' : 'disabled'}>${inn ? `${art('ui_remove', 'bi')}REMOVE · ${priceText(rm)}` : `${art('ui_install', 'bi')}INSTALL`}</button></div>`;
   };
   hud.showOverlay(
     `<h2>IMPLANTS</h2>

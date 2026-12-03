@@ -147,3 +147,19 @@ Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), i
   - Implants: slot strip (installed icons, dashed empty slots); panels tinted by resource (`.bench-path.dir-impl` teal otherwise); installed = inner glow.
   - `.bench-tabs` is flex-wrap now: 5 tabs on one row at 412/440, an even 3+2 at 320 (the grid auto-fit gave 4+1).
   - Hub station labels are split "NAME / sub" (they overlapped at 320).
+
+## Batch G (2026-12-03)
+
+- **City map** (`src/ui/cityMap.js`): layer 1 is now a 3D-ish night city. It has a 3-layer far skyline, extruded towers per district with roofs, faces and lit windows, neon strips, antennas and billboards, glowing avenues, and a river with reflections. Fog sits on top. Per frame it adds traffic dots and a bobbing holo marker over each district. The schematic layer, the labels, `cityMapHit` and `CITY_MAP_DEFAULTS` are unchanged.
+- **Safehouse** (`src/ui/hubScene.js`): a tall brick-and-corrugated warehouse loft.
+  - It has a crane rail with a hoist, steel posts and an I-beam.
+  - The bed sits on the loft with a railing and string lights. The bench is under the loft.
+  - The PC desk has 6 screens and a chair by the tall factory window. The holo map table is in the centre, and the locker is in the back corner.
+  - New station `pc` ('PC · NET'). Stations are at least 28 art px, and the wrap is 60vh on short phones, so every station is ≥44 CSS px at 320×568.
+- **Talent backgrounds** (`src/ui/talentBg.js`): `talentBackground(treeId)` draws a blueprint and caches it as a data URL.
+  - Chrome: plated frame. Ballistic: optic and gun rail. Netrunner: neural lines.
+  - It sits behind the talent list in `.talent-board`. A dark veil covers it, and the talent buttons and locked tiers get solid backs so the text stays readable.
+- **Bench / upgrade icons** (`ui_*` in `tools/make_skill_icons.py`): build, upgrade, repair, medkit, implant, install, remove, done, lvl_on/lvl_off and back.
+  - They are used on the bench tabs, every bench action button, install/remove, and the locker's IMPLANTS button.
+  - Upgrade panels get a level strip (lit/dark chevrons, one per level).
+  - The blueprint cost already uses `mat_blueprints`.
