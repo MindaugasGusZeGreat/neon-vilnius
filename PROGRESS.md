@@ -245,6 +245,8 @@ Owner: maps too big for testing, walking too slow, no need for the camera to jum
 - **Published:** art batches A and B (camera, labels, truck, compact HUD, safe areas, hero readability). **Fixed:** during the enemy turn, the info line and the turn chip showed
   different turn numbers.
 
+- **District colour themes approved** (owner, 2026-12-03, round 2): all eight areas, as shown on tests/themes.html.
+
 ## Walking fixes (owner, 2026-12-03)
 - Loot no longer vanishes when you tap to walk to it: it stays on screen until you arrive and pick it up.
 - You can only walk through squares you have already seen (no blind marches into the fog).
