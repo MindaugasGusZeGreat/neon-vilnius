@@ -197,12 +197,28 @@ def noise(rnd, base, amt):
     return shade(base, k)
 
 
+def mottle(u, v, seed, amt=0.08):
+    """Smooth, large-scale light/dark variation across a square (worn, damp
+    patches) instead of per-pixel static. Audit fix #5: the old floors used
+    strong per-pixel noise that read as TV static and fought the move
+    highlights."""
+    a = math.sin(u * 5.1 + seed * 1.7) * math.cos(v * 4.3 - seed * 0.9)
+    b = math.sin((u + v) * 3.3 + seed * 2.3)
+    return 1 + (a * 0.6 + b * 0.4) * amt
+
+
+def wet(u, v, seed):
+    """A soft diagonal sheen of rain water lying on the surface."""
+    t = (u - v) * 2.2 + math.sin(seed) * 0.8
+    return max(0.0, 1 - abs(t - round(t)) * 9) * 0.07
+
+
 def asphalt(kind, seed):
-    base = hexc('161b2b')
+    base = hexc('171c2c')
     def c(u, v, x, y, rnd):
-        col = noise(rnd, base, 0.22)
-        if rnd.random() < 0.04:
-            col = hexc('232a40')
+        col = shade(noise(rnd, base, 0.06), mottle(u, v, seed) + wet(u, v, seed))
+        if rnd.random() < 0.012:
+            col = shade(col, 1.18)  # sparse aggregate, not static
         if kind == 'crack':
             if abs((u - 0.2) * 0.8 - (v - 0.3) + 0.08 * math.sin(u * 19)) < 0.025 and 0.15 < u < 0.85:
                 col = hexc('0a0d16')
@@ -217,11 +233,15 @@ def asphalt(kind, seed):
             if 0.46 < v < 0.54 and int(u * 3) % 2 == 0:
                 col = mix(col, hexc('b8a24a'), 0.55)
         if kind == 'puddle':
-            d = ((u - 0.55) / 0.34) ** 2 + ((v - 0.45) / 0.22) ** 2
+            # Dark still water with a bright rim on the far edge; the renderer
+            # adds the reflected neon and lamp light on top.
+            d = ((u - 0.55) / 0.34) ** 2 + ((v - 0.45) / 0.22) ** 2 + 0.06 * math.sin(u * 23 + v * 17)
             if d < 1:
-                col = hexc('1d5560') if rnd.random() > 0.1 else hexc('3aa7b8')
-                if d < 0.25 and rnd.random() < 0.2:
-                    col = hexc('ff2bd6')  # neon reflected in the water
+                col = mix(hexc('0c1a24'), hexc('163644'), max(0.0, 1 - d) * 0.6)
+                if 0.8 < d < 1 and v < 0.45:
+                    col = hexc('2f6878')  # far rim catches the light
+                elif 0.8 < d < 1:
+                    col = hexc('0a121a')  # near rim in shadow
         if kind == 'trash':
             if rnd.random() < 0.05:
                 col = rnd.choice([hexc('3b3350'), hexc('4a4466'), hexc('5a2a3a')])
@@ -236,32 +256,33 @@ def pavement(n, seed):
             return hexc('151826')
         slab = int(u * 3) * 7 + int(v * 3 + (0.5 if int(u * 3) % 2 else 0)) * 3 + n
         base = [hexc('2b3044'), hexc('272c3f'), hexc('30354a')][slab % 3]
-        col = noise(rnd, base, 0.14)
-        if n == 1 and rnd.random() < 0.03:
-            col = hexc('1b5a66')  # wet patch
+        col = shade(noise(rnd, base, 0.05), mottle(u, v, seed + slab, 0.06) + wet(u, v, seed))
+        if n == 1 and ((u - 0.35) ** 2 + (v - 0.6) ** 2) < 0.03:
+            col = mix(col, hexc('1b4a56'), 0.5)  # wet patch
         return col
     floor(f'st_pave_{n}', c, seed)
 
 
 def cobble(n, seed):
-    # Old-town cobbles (courtyards): small stones in offset rows.
+    # Old-town cobbles (courtyards): fewer, bigger stones with soft grout, so
+    # the yard reads as stone and not as static (audit fix #5).
     stones = {}
     rnd2 = random.Random(seed * 31)
     def c(u, v, x, y, rnd):
-        row = int(v * 5)
+        row = int(v * 3)
         off = 0.5 if row % 2 else 0
-        col_i = int(u * 5 + off)
-        fu, fv = (u * 5 + off) % 1, (v * 5) % 1
-        if fu < 0.14 or fv < 0.16:
-            return hexc('0f1019')
+        col_i = int(u * 3 + off)
+        fu, fv = (u * 3 + off) % 1, (v * 3) % 1
+        if fu < 0.08 or fv < 0.1:
+            return hexc('1c1b28')
         key = (row, col_i)
         if key not in stones:
-            stones[key] = rnd2.choice([hexc('353247'), hexc('3d394f'), hexc('2e2b3e'), hexc('433c52')] + ([hexc('3a3348')] if n else []))
-        col = stones[key]
-        if fv < 0.36 or fu < 0.3:
-            col = shade(col, 1.15)
+            stones[key] = rnd2.choice([hexc('33303f'), hexc('37334a'), hexc('302d3e')] + ([hexc('35304a')] if n else []))
+        col = shade(noise(rnd, stones[key], 0.04), mottle(u, v, seed, 0.05) + wet(u, v, seed))
+        if fv < 0.22:
+            col = shade(col, 1.1)  # wet top edge of each stone catches light
         if n == 1 and ((u - 0.4) ** 2 / 0.09 + (v - 0.6) ** 2 / 0.04) < 1:
-            col = mix(col, hexc('1d5560'), 0.6)
+            col = mix(col, hexc('163644'), 0.6)
         return col
     floor(f'st_cobble_{n}', c, seed)
 
@@ -270,14 +291,14 @@ def shopfloor(n, seed):
     a, b = ([hexc('2c2440'), hexc('3b3156')], [hexc('203038'), hexc('2b4048')])[n]
     def c(u, v, x, y, rnd):
         col = a if (int(u * 4) + int(v * 4)) % 2 else b
-        return noise(rnd, col, 0.1)
+        return shade(noise(rnd, col, 0.04), mottle(u, v, seed, 0.05))
     floor(f'st_shop_{n}', c, seed)
 
 
 def concrete(kind, seed):
     base = hexc('262a36')
     def c(u, v, x, y, rnd):
-        col = noise(rnd, base, 0.16)
+        col = shade(noise(rnd, base, 0.05), mottle(u, v, seed, 0.1))
         if (u * 2) % 1 < 0.03 or (v * 2) % 1 < 0.03:
             col = hexc('1a1d27')  # slab joints
         if kind == 'stain' and ((u - 0.6) ** 2 + (v - 0.35) ** 2) < 0.05 + 0.02 * math.sin(u * 30):
@@ -300,7 +321,7 @@ def office(n, seed):
     def c(u, v, x, y, rnd):
         if (u * 2) % 1 < 0.05 or (v * 2) % 1 < 0.05:
             return hexc('17202a')
-        return noise(rnd, [hexc('22303c'), hexc('2a2a3c')][n], 0.12)
+        return shade(noise(rnd, [hexc('22303c'), hexc('2a2a3c')][n], 0.04), mottle(u, v, seed, 0.05))
     floor(f'wh_office_{n}', c, seed)
 
 
@@ -710,8 +731,10 @@ def server(img):
 def pallets(img):
     for z in (0, 2):
         box(img, 0.1, 0.12, 0.9, 0.88, z, z + 1.5, hexc('8a6a44'), hexc('6a5034'), hexc('54402a'), outline=False)
-    box(img, 0.16, 0.2, 0.84, 0.8, 4, 9, hexc('c8d6e0'), hexc('9aaab8'), hexc('7a8a98'),
-        lambda f, s, t, c: shade(c, 1.1) if int(s * 12 + t) % 5 == 0 else c)
+    # Goods under a dark tarp with straps (audit fix #7: was near-white wrap,
+    # the brightest thing in the warehouse).
+    box(img, 0.16, 0.2, 0.84, 0.8, 4, 9, hexc('3c4a58'), hexc('2e3a46'), hexc('242e38'),
+        lambda f, s, t, c: hexc('b8862a') if f != 'T' and 0.45 < s < 0.53 else (hexc('b8862a') if f == 'T' and 0.45 < s < 0.53 else (shade(c, 1.12) if int(s * 12 + t) % 5 == 0 else c)))
 
 
 def truck(dx, dy):
