@@ -36,72 +36,200 @@ function size(canvas) {
 }
 
 // ------------------------------------------------------------- layer 1: city
-// Painted at one art pixel per 3 CSS px, then scaled up crisp.
+// A night city seen from above at a slant: every block is an extruded tower
+// (roof + lit front face), drawn back to front, with a far skyline along the
+// top, glowing avenues and river, and the landmarks standing tall. Painted at
+// one art pixel per 2 CSS px, cached, then scaled up crisp.
 let cityCache = { key: '', img: null };
+const PX = 2;
+
+// Building height range per district look (art px): old town low, estates
+// and the Spire's business district tall.
+const HEIGHTS = { uzupis: [4, 9], bastion: [8, 16], stacks: [14, 26], tvtower: [10, 20], pinelab: [3, 7], spire: [16, 34], hill: [0, 0] };
+const SPACING = { uzupis: 6, bastion: 8, stacks: 9, tvtower: 9, pinelab: 10, spire: 8 };
+
+function distToPolyline(px, py, pts) {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(px - (ax + dx * t), py - (ay + dy * t)));
+  }
+  return best;
+}
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `rgb(${c((n >> 16) & 255)},${c((n >> 8) & 255)},${c(n & 255)})`;
+}
 
 function paintCity(cw, ch, data) {
-  const PX = 3;
   const w = Math.ceil(cw / PX), h = Math.ceil(ch / PX);
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const x = c.getContext('2d');
   const r = rng(2089);
   const R = (a, b, ww, hh, col) => { x.fillStyle = col; x.fillRect(Math.round(a), Math.round(b), ww, hh); };
-  x.fillStyle = '#05060b'; x.fillRect(0, 0, w, h);
   const ds = data.districts;
   const hill = hillOf(data);
-  // The street grid: each district has its own block size and a slight skew,
-  // so the districts read as different places (old town small, estates big).
-  for (let by = 0; by < h; by += 1) {
-    for (let bx = 0; bx < w; bx += 1) {
-      if ((bx + by) % 1) continue;
+  const near = (px, py) => {
+    let best = ds[0], bd = Infinity;
+    for (const d of ds) { const dd = Math.hypot(d.x * w - px, d.y * h - py); if (dd < bd) { bd = dd; best = d; } }
+    return { d: best, dist: bd };
+  };
+  const sign = (d) => (d.state === 'hub' ? '#29f0ff' : d.state === 'fallen' ? '#4a5470' : ((THEMES[d.theme] && THEMES[d.theme].signs) || ['#8fa3c7'])[Math.floor(r() * 3) % ((THEMES[d.theme] && THEMES[d.theme].signs.length) || 1)]);
+  const dimOf = (d) => (d.state === 'locked' ? 0.6 : d.state === 'fallen' ? 0.4 : 1);
+  const riverPx = (pts) => pts.map(([a, b]) => [a * w, b * h]);
+  const NER = riverPx(NERIS), VIL = riverPx(VILNELE);
+
+  // Ground: deep blue, a red Howl haze round the hill, a cyan haze round home.
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#04050c'); g.addColorStop(0.25, '#070a16'); g.addColorStop(1, '#0a0e1c');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  const haze = (px, py, rad, rgb, a) => {
+    const rg = x.createRadialGradient(px, py, 0, px, py, rad);
+    rg.addColorStop(0, `rgba(${rgb},${a})`); rg.addColorStop(1, `rgba(${rgb},0)`);
+    x.fillStyle = rg; x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+  };
+  haze(hill.x * w, hill.y * h, w * 0.35, '255,40,70', 0.16);
+  for (const d of ds) {
+    if (d.state === 'hub') haze(d.x * w, d.y * h, w * 0.18, '41,240,255', 0.1);
+    else if (!isHill(d) && d.state !== 'fallen' && THEMES[d.theme]) {
+      const n = parseInt(THEMES[d.theme].signs[0].slice(1), 16);
+      haze(d.x * w, d.y * h, w * 0.16, `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`, 0.07 * dimOf(d));
     }
   }
-  const blocks = [];
-  for (let by = 1; by < h; by += 5) {
-    for (let bx = 1; bx < w; bx += 5) {
-      const jx = bx + Math.floor(r() * 2), jy = by + Math.floor(r() * 2);
-      let best = null, bd = 9;
-      for (const d of ds) { const dd = Math.hypot(d.x - jx / w, (d.y - jy / h) * (h / w)); if (dd < bd) { bd = dd; best = d; } }
-      blocks.push({ x: jx, y: jy, d: best, near: Math.max(0, 1 - bd * 4) });
+
+  // Far skyline along the top edge: three layers of towers fading into fog.
+  for (const [layer, top, col, lit] of [[0, 0.02, '#0b0e1c', 0.12], [1, 0.05, '#0e1224', 0.2], [2, 0.085, '#11162a', 0.28]]) {
+    let sx = -Math.floor(r() * 6);
+    while (sx < w) {
+      const bw = 4 + Math.floor(r() * 7), bh = Math.floor(h * (0.03 + r() * (0.05 + layer * 0.01)));
+      const base = Math.floor(h * (top + 0.04));
+      R(sx, base - bh, bw, bh + 2, col);
+      if (r() < 0.25) R(sx + Math.floor(bw / 2), base - bh - 3, 1, 3, col);
+      for (let wy = base - bh + 2; wy < base; wy += 2) for (let wx = sx + 1; wx < sx + bw - 1; wx += 2) {
+        if (r() < lit) R(wx, wy, 1, 1, r() < 0.7 ? 'rgba(255,200,130,0.5)' : 'rgba(41,240,255,0.5)');
+      }
+      sx += bw + (r() < 0.3 ? 1 : 0);
     }
   }
-  for (const b of blocks) {
-    if (r() < 0.12) continue; // a square or a park
-    const dim = b.d.state === 'locked' ? 0.55 : b.d.state === 'fallen' ? 0.4 : 1;
-    const big = isHill(b.d) ? 0 : (b.d.theme === 'stacks' || b.d.theme === 'tvtower') ? 1 : 0; // estates: big slabs
-    const bw = 2 + Math.floor(r() * 2) + big, bh = 2 + Math.floor(r() * 2) + big;
-    R(b.x, b.y, bw, bh, r() < 0.5 ? '#141624' : '#181a2a');
-    R(b.x, b.y + bh, bw, 1, '#090a12'); // shadow side
-    const th = THEMES[b.d.theme];
-    if (th && r() < (0.25 + b.near * 0.55) * dim) {
-      const sc = b.d.state === 'hub' ? '#29f0ff' : b.d.state === 'fallen' ? '#4a5470' : th.signs[Math.floor(r() * th.signs.length)];
-      R(b.x + Math.floor(r() * bw), b.y + Math.floor(r() * bh), 1, 1, rgba(sc, 0.5 + b.near * 0.5));
+
+  // Streets: each district's own grid, with a faint centre glow and sodium lamps.
+  for (let py = Math.floor(h * 0.12); py < h; py += 1) {
+    for (let px = 0; px < w; px += 1) {
+      const { d } = near(px, py);
+      const sp = SPACING[d.theme] || 8;
+      const onX = px % sp === 0, onY = py % sp === 0;
+      if (!onX && !onY) continue;
+      R(px, py, 1, 1, '#0f1528');
+      if (onX && onY && r() < 0.35 * dimOf(d)) R(px, py, 1, 1, 'rgba(255,170,90,0.55)');
     }
-    if (r() < 0.3) R(b.x + Math.floor(r() * bw), b.y + Math.floor(r() * bh), 1, 1, 'rgba(255,190,110,0.55)');
   }
-  // Avenues from each district into the centre.
-  x.strokeStyle = '#20232f'; x.lineWidth = 1;
+  // Avenues into the hill: wide, glowing in each district's colour.
+  x.lineCap = 'round';
   for (const d of ds) {
     if (isHill(d)) continue;
-    x.beginPath(); x.moveTo(d.x * w, d.y * h);
-    x.quadraticCurveTo((d.x + hill.x) / 2 * w + 4, (d.y + hill.y) / 2 * h - 3, hill.x * w, hill.y * h); x.stroke();
+    const col = d.state === 'hub' ? '#29f0ff' : colourOf(d);
+    const path = () => { x.beginPath(); x.moveTo(d.x * w, d.y * h); x.quadraticCurveTo((d.x + hill.x) / 2 * w + 4, (d.y + hill.y) / 2 * h - 3, hill.x * w, hill.y * h); };
+    x.strokeStyle = '#0a0f1e'; x.lineWidth = 4; path(); x.stroke();
+    x.strokeStyle = rgba(col, 0.25 * dimOf(d)); x.lineWidth = 3; path(); x.stroke();
+    x.strokeStyle = rgba(col, 0.6 * dimOf(d)); x.lineWidth = 1; path(); x.stroke();
   }
-  // Rivers.
-  const river = (pts, width, col) => { x.strokeStyle = col; x.lineWidth = width; x.lineJoin = 'round'; x.lineCap = 'round'; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a * w, b * h) : x.moveTo(a * w, b * h))); x.stroke(); };
-  river(NERIS, 5, '#08202c'); river(NERIS, 1, '#123a4c'); river(VILNELE, 2, '#08202c');
-  // Landmarks.
+  // Rivers: dark water, cyan glow on the banks, light reflections.
+  const river = (pts, width, col, blur) => {
+    x.save(); x.shadowColor = '#1ab8e0'; x.shadowBlur = blur;
+    x.strokeStyle = col; x.lineWidth = width; x.lineJoin = 'round'; x.lineCap = 'round';
+    x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); x.restore();
+  };
+  river(NER, 11, '#0a2a3c', 8); river(NER, 8, '#05121c', 0); river(NER, 1, 'rgba(41,200,240,0.5)', 0);
+  river(VIL, 5, '#0a2a3c', 5); river(VIL, 3, '#05121c', 0);
+  for (let i = 0; i < 90; i++) {
+    const seg = Math.floor(r() * (NER.length - 1)), t = r();
+    const px = NER[seg][0] + (NER[seg + 1][0] - NER[seg][0]) * t, py = NER[seg][1] + (NER[seg + 1][1] - NER[seg][1]) * t + (r() - 0.5) * 5;
+    R(px, py, 1, 1 + Math.floor(r() * 3), r() < 0.6 ? 'rgba(255,190,120,0.45)' : rgba(sign(near(px, py).d), 0.55));
+  }
+
+  // Buildings: footprints on each district's grid, extruded and sorted back to front.
+  const blds = [];
+  for (let py = Math.floor(h * 0.13); py < h + 8; py += 1) {
+    for (let px = 0; px < w; px += 1) {
+      const { d, dist } = near(px, py);
+      const sp = SPACING[d.theme] || 8;
+      if (px % sp !== 1 || py % sp !== 1) continue;
+      if (distToPolyline(px, py, NER) < 8 || distToPolyline(px, py, VIL) < 5) continue;
+      if (Math.hypot(px - hill.x * w, py - hill.y * h) < w * 0.09) continue;
+      if (r() < 0.12) continue; // squares and parks
+      const [h0, h1] = HEIGHTS[d.theme] || [6, 14];
+      const centre = Math.max(0, 1 - dist / (w * 0.22));
+      const bh = Math.round(h0 + (h1 - h0) * (r() * 0.6 + centre * 0.6));
+      blds.push({ x: px, y: py, w: sp - 2 - (r() < 0.3 ? 1 : 0), d: sp - 3, h: bh, dd: d });
+    }
+  }
+  blds.sort((a, b) => a.y - b.y);
+  for (const b of blds) {
+    const depth = 0.55 + 0.45 * (b.y / h);           // far = darker, fogged
+    const dim = dimOf(b.dd) * depth;
+    const top = b.y - b.h;
+    R(b.x, top, b.w, b.d, shade('#26304c', dim));               // roof
+    R(b.x, top, b.w, 1, shade('#3a4668', dim));                  // roof front lip highlight
+    R(b.x, top + b.d, b.w, b.h, shade('#141a2e', dim));          // front face
+    R(b.x + b.w - 1, top + b.d, 1, b.h, shade('#0c1020', dim));  // shadowed edge
+    // windows
+    const litP = (b.dd.state === 'fallen' ? 0.08 : 0.32) * dimOf(b.dd);
+    const wc = sign(b.dd);
+    for (let wy = top + b.d + 1; wy < b.y + b.d - 1; wy += 2) {
+      for (let wx = b.x + 1; wx < b.x + b.w - 1; wx += 2) {
+        if (r() < litP) R(wx, wy, 1, 1, r() < 0.65 ? `rgba(255,205,140,${0.5 + 0.4 * depth})` : rgba(wc, 0.5 + 0.4 * depth));
+      }
+    }
+    // rooftop details
+    const roll = r();
+    if (roll < 0.18 && b.dd.state !== 'fallen') R(b.x, top + b.d - 1, b.w, 1, rgba(wc, 0.85 * dim));      // neon strip
+    else if (roll < 0.3 && b.h > 12) { R(b.x + 1, top - 4, 1, 4, shade('#3a4668', dim)); R(b.x + 1, top - 5, 1, 1, '#ff3355'); } // antenna
+    else if (roll < 0.36 && b.h > 10 && b.dd.state !== 'fallen') { R(b.x - 1, top - 6, b.w + 2, 3, rgba(wc, 0.35)); R(b.x, top - 5, b.w, 1, rgba(wc, 0.9)); } // holo billboard
+    else if (roll < 0.5) R(b.x + 1, top + 1, 2, 1, shade('#3a4668', dim));                                 // roof unit
+  }
+
+  // Landmarks, standing over the blocks.
   {
     const hx = Math.round(hill.x * w), hy = Math.round(hill.y * h);
-    x.fillStyle = '#1a1412'; x.beginPath(); x.ellipse(hx, hy + 2, 7, 4, 0, 0, Math.PI * 2); x.fill(); // the green hill, dark
-    R(hx - 1, hy - 4, 3, 6, '#5a241c'); R(hx - 2, hy - 5, 5, 1, '#5a241c');                            // castle tower
+    x.fillStyle = '#0e1410'; x.beginPath(); x.ellipse(hx, hy + 3, 13, 7, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#121c14'; x.beginPath(); x.ellipse(hx, hy + 1, 10, 5, 0, 0, Math.PI * 2); x.fill();
+    const beam = x.createLinearGradient(0, hy - 70, 0, hy - 8);
+    beam.addColorStop(0, 'rgba(255,40,70,0)'); beam.addColorStop(1, 'rgba(255,40,70,0.35)');
+    x.fillStyle = beam; x.fillRect(hx - 2, hy - 70, 5, 62);
+    R(hx - 3, hy - 12, 7, 13, '#5a241c'); R(hx - 4, hy - 13, 9, 2, '#7a3428'); R(hx + 2, hy - 12, 1, 13, '#3a1610');
+    for (let k = -3; k <= 3; k += 2) R(hx + k, hy - 15, 1, 2, '#7a3428');
+    R(hx, hy - 8, 1, 2, '#ff3355');
   }
   for (const d of ds) {
     const px = Math.round(d.x * w), py = Math.round(d.y * h);
-    if (d.theme === 'tvtower') { R(px + 5, py - 9, 1, 10, '#2a3040'); R(px + 4, py - 6, 3, 1, '#3a4256'); }
-    if (d.theme === 'spire') { R(px - 6, py - 7, 2, 8, '#2a3040'); R(px - 3, py - 5, 2, 6, '#242a3a'); }
-    if (d.theme === 'pinelab') for (let i = 0; i < 14; i++) R(px + 4 + Math.floor(r() * 10), py - 4 + Math.floor(r() * 9), 1, 1, '#0e2a1a'); // pine forest
+    const dim = dimOf(d);
+    if (d.theme === 'tvtower') {
+      const tx = px + 9;
+      R(tx, py - 46, 2, 46, shade('#3a4256', dim)); R(tx - 3, py - 30, 8, 3, shade('#4a5470', dim)); R(tx - 2, py - 31, 6, 1, rgba('#e8102a', 0.9 * dim));
+      R(tx, py - 50, 1, 4, shade('#3a4256', dim)); R(tx, py - 51, 1, 1, '#ff3355');
+    }
+    if (d.theme === 'spire') {
+      const sx = px - 12;
+      R(sx, py - 52, 6, 52, shade('#2a3048', dim)); R(sx + 5, py - 52, 1, 52, shade('#e0c040', 0.7 * dim));
+      R(sx + 1, py - 60, 4, 8, shade('#2a3048', dim)); R(sx + 2, py - 66, 2, 6, shade('#3a4060', dim)); R(sx + 2, py - 67, 2, 1, '#fff0b8');
+      for (let k = 0; k < 24; k++) if (r() < 0.5) R(sx + 1 + (k % 2) * 2, py - 50 + k * 2, 1, 1, rgba('#e0c040', 0.8 * dim));
+    }
+    if (d.theme === 'pinelab') for (let i = 0; i < 40; i++) {
+      const fx = px + 6 + Math.floor(r() * 22), fy = py - 8 + Math.floor(r() * 18);
+      R(fx, fy - 2, 1, 3, '#0c2416'); R(fx - 1, fy, 3, 1, '#0e2a1a');
+    }
   }
+  // Fog over the far half and a vignette, so the city has depth.
+  const fog = x.createLinearGradient(0, 0, 0, h * 0.6);
+  fog.addColorStop(0, 'rgba(10,14,30,0.55)'); fog.addColorStop(1, 'rgba(10,14,30,0)');
+  x.fillStyle = fog; x.fillRect(0, 0, w, h * 0.6);
+  const vg = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+  x.fillStyle = vg; x.fillRect(0, 0, w, h);
   return c;
 }
 
@@ -131,11 +259,11 @@ export function drawCityMap(canvas, data, t = 0) {
   const key = `${cw}x${ch}:${data.districts.map((d) => `${d.id}${d.state}${d.x}${d.y}`).join('|')}`;
   if (cityCache.key !== key) cityCache = { key, img: paintCity(cw, ch, data) };
   x.imageSmoothingEnabled = false;
-  x.drawImage(cityCache.img, 0, 0, cityCache.img.width * 3 * dpr, cityCache.img.height * 3 * dpr);
+  x.drawImage(cityCache.img, 0, 0, cityCache.img.width * PX * dpr, cityCache.img.height * PX * dpr);
   // A light veil so the schematic reads first, the city second.
-  x.fillStyle = 'rgba(3,4,10,0.35)'; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(3,4,10,0.12)'; x.fillRect(0, 0, W, H);
   // Faint ops grid.
-  x.strokeStyle = 'rgba(41,240,255,0.05)'; x.lineWidth = 1;
+  x.strokeStyle = 'rgba(41,240,255,0.035)'; x.lineWidth = 1;
   for (let gx = 0; gx < W; gx += 20 * u) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
   for (let gy = 0; gy < H; gy += 20 * u) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
   // River outline.
@@ -145,6 +273,32 @@ export function drawCityMap(canvas, data, t = 0) {
 
   const hill = hillOf(data);
   const hx = hill.x * W, hy = hill.y * H;
+  // Traffic: light trails running along the avenues into the centre.
+  for (const d of data.districts) {
+    if (isHill(d) || d.state === 'fallen') continue;
+    const mx = ((d.x + hill.x) / 2) * W + 4 * PX * dpr, my = ((d.y + hill.y) / 2) * H - 3 * PX * dpr;
+    for (let k = 0; k < 2; k++) {
+      const q = ((t / 5200) * (k ? -1 : 1) + k * 0.5 + d.y * 3) % 1, qq = q < 0 ? q + 1 : q;
+      const a1 = (1 - qq) * (1 - qq), b1 = 2 * (1 - qq) * qq, c1 = qq * qq;
+      const cx = a1 * d.x * W + b1 * mx + c1 * hx, cy = a1 * d.y * H + b1 * my + c1 * hy;
+      x.fillStyle = k ? 'rgba(255,90,90,0.8)' : 'rgba(255,240,210,0.85)';
+      x.fillRect(cx - u, cy - u, 2 * u, 2 * u);
+    }
+  }
+  // Holo markers: a light column and a floating diamond above each district.
+  for (const d of data.districts) {
+    if (isHill(d) || d.state === 'fallen') continue;
+    const col = d.state === 'hub' ? '#29f0ff' : colourOf(d);
+    const a = d.state === 'locked' ? 0.35 : 0.8;
+    const px = d.x * W, py = d.y * H, bob = Math.sin(t / 500 + d.x * 9) * 2 * u;
+    const top = py - 44 * u + bob;
+    const gcol = x.createLinearGradient(0, top, 0, py - 12 * u);
+    gcol.addColorStop(0, rgba(col, 0)); gcol.addColorStop(1, rgba(col, 0.28 * a));
+    x.fillStyle = gcol; x.fillRect(px - 3 * u, top, 6 * u, py - 12 * u - top);
+    x.strokeStyle = rgba(col, a); x.lineWidth = 1.5 * u;
+    x.beginPath(); x.moveTo(px, top - 6 * u); x.lineTo(px + 5 * u, top); x.lineTo(px, top + 6 * u); x.lineTo(px - 5 * u, top); x.closePath(); x.stroke();
+    x.fillStyle = rgba(col, 0.25 * a); x.fill();
+  }
   const towers = data.districts.filter((d) => !isHill(d) && d.state !== 'hub');
   // The Howl: pulses into the hill from every standing tower; dark line from fallen ones.
   for (const d of towers) {

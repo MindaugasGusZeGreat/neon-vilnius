@@ -1,5 +1,5 @@
 // Skill icons written by tools/make_skill_icons.py (do not edit by hand: rerun the tool).
-// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*), item art (item_*), implants (imp_*) and talents (tal_*).
+// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*), item art (item_*), implants (imp_*), talents (tal_*) and bench UI icons (ui_*).
 // data/assets.js includes SKILL_ICON_ASSETS;
 // the UI looks icons up with skillIcon(gearId, def). Check them all: tests/icons.html.
 export const SKILL_ICON_ASSETS = {
@@ -56,6 +56,17 @@ export const SKILL_ICON_ASSETS = {
   imp_smartlink: 'assets/items/imp_smartlink.png',
   imp_neuralbuffer: 'assets/items/imp_neuralbuffer.png',
   imp_reflex: 'assets/items/imp_reflex.png',
+  ui_build: 'assets/items/ui_build.png',
+  ui_upgrade: 'assets/items/ui_upgrade.png',
+  ui_repair: 'assets/items/ui_repair.png',
+  ui_medkit: 'assets/items/ui_medkit.png',
+  ui_implant: 'assets/items/ui_implant.png',
+  ui_install: 'assets/items/ui_install.png',
+  ui_remove: 'assets/items/ui_remove.png',
+  ui_done: 'assets/items/ui_done.png',
+  ui_lvl_on: 'assets/items/ui_lvl_on.png',
+  ui_lvl_off: 'assets/items/ui_lvl_off.png',
+  ui_back: 'assets/items/ui_back.png',
   tal_hardened: 'assets/items/tal_hardened.png',
   tal_heavyhands: 'assets/items/tal_heavyhands.png',
   tal_ambusher: 'assets/items/tal_ambusher.png',

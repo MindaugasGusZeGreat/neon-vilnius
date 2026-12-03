@@ -66,6 +66,7 @@ use the board's status colours.</p>
   section('MATERIALS', Object.keys(ASSETS).filter((k) => k.startsWith('mat_')).map((k) => [k.slice(4), k, k]));
   section('IMPLANTS', Object.keys(ASSETS).filter((k) => k.startsWith('imp_')).map((k) => [k.slice(4), k, k]));
   section('TALENTS', Object.keys(ASSETS).filter((k) => k.startsWith('tal_')).map((k) => [k.slice(4), k, k]));
+  section('BENCH UI', Object.keys(ASSETS).filter((k) => k.startsWith('ui_')).map((k) => [k.slice(3), k, k]));
   section('ITEMS (bench / locker)', Object.keys(ASSETS).filter((k) => k.startsWith('item_')).map((k) => [k.slice(5), k, k]));
 </script>
 </body></html>
