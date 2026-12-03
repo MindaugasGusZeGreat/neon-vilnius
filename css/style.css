@@ -519,6 +519,35 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
   .call-face, .call-face img { width: 64px; height: 64px; }
   .call-enc { display: none; }
 }
+/* Hostile call (art batch J): a Wolfguard INTERCEPT on your line. Red alarm
+   accent over cold steel, hazard stripes on the header, a red scan on the
+   face, so it never reads like Lizdeika's secure green line. */
+.nv-panel.tone-call:has(.nv-call.hostile) {
+  --c: #ff3355;
+  background:
+    repeating-linear-gradient(135deg, rgba(180, 192, 212, 0.035) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, #161b26, #0b0e16);
+}
+.tone-call:has(.nv-call.hostile) > h2:first-child {
+  padding: 4px 6px; margin-left: -6px; margin-right: -6px;
+  background: repeating-linear-gradient(135deg, rgba(255, 51, 85, 0.22) 0 6px, rgba(20, 24, 34, 0.6) 6px 12px);
+  border-bottom: 1px solid rgba(255, 51, 85, 0.5);
+  color: #ffe0e6;
+}
+.tone-call:has(.nv-call.hostile) .call-dot { animation-duration: 0.5s; }
+.tone-call:has(.nv-call.hostile) .call-enc { color: #b4c0d4; opacity: 1; }
+.nv-call.hostile .call-face {
+  border-color: #76829a;
+  background: radial-gradient(circle at 60% 35%, #3a2a36, #08090e 75%);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8), 0 0 10px rgba(255, 51, 85, 0.35), 0 0 0 1px rgba(255, 51, 85, 0.45);
+}
+.nv-call.hostile .call-face::after {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.4) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, transparent 0 40%, rgba(255, 51, 85, 0.22) 48%, transparent 56%);
+  background-size: auto, 100% 300%;
+  animation-duration: 1.8s;
+}
+.nv-call.hostile .call-sub { color: #8f9cb4; }
 
 /* ---- bench (crafting, upgrades, medkits, repairs) */
 /* Tabs share a row and stretch; on narrow phones they wrap into even rows (3 + 2), never one orphan. */

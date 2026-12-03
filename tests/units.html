@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Vilnius — unit sprite check</title>
+<style>
+  body { background: #0a0d18; color: #cfe3ff; font: 12px ui-monospace, Consolas, monospace; padding: 10px; }
+  h1 { font-size: 15px; color: #ff2bd6; letter-spacing: 3px; }
+  .unit { margin: 14px 0; padding: 8px; border: 1px solid #2a3557; }
+  .unit h2 { font-size: 13px; color: #29f0ff; margin: 0 0 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  canvas { image-rendering: pixelated; background: #141a2c; }
+  .lab { color: #6b7a9c; font-size: 10px; text-align: center; }
+  .fig { display: flex; flex-direction: column; gap: 2px; }
+  .ctl { margin: 6px 0; }
+  .ctl button { min-height: 32px; margin-right: 4px; }
+</style></head>
+<body>
+<h1>UNIT SPRITES · CHECK</h1>
+<p>Every sheet in data/sprites.js, each animation playing at 2x (?z=4 for bigger) (front and back views), plus the game size at 1x. Filter: <input id="f" placeholder="e.g. wg_ or kovas"></p>
+<div id="list"></div>
+<script type="module">
+import { SPRITES, spriteRow } from '../data/sprites.js';
+import { ASSETS } from '../data/assets.js';
+const list = document.getElementById('list');
+const figs = [];
+const Z = +(new URLSearchParams(location.search).get('z') || 2); // ?z=4 for a closer look
+function build(filter) {
+  list.innerHTML = ''; figs.length = 0;
+  for (const [key, def] of Object.entries(SPRITES)) {
+    if (filter && !key.includes(filter)) continue;
+    const im = new Image(); im.src = '../' + ASSETS[key];
+    const box = document.createElement('div'); box.className = 'unit';
+    box.innerHTML = `<h2>${key} <span class="lab">frame ${def.frame} · draws at ${def.draw}</span></h2>`;
+    const row = document.createElement('div'); row.className = 'row';
+    for (const view of def.views) {
+      for (const anim of Object.keys(def.anims)) {
+        const f = document.createElement('div'); f.className = 'fig';
+        const c = document.createElement('canvas'); c.width = def.frame; c.height = def.frame;
+        c.style.width = c.style.height = `${def.draw * Z}px`;
+        f.append(c); f.insertAdjacentHTML('beforeend', `<span class="lab">${view} ${anim}</span>`);
+        row.append(f);
+        figs.push({ c, im, def, view, anim });
+      }
+    }
+    // game size, 1x, idle front
+    const f = document.createElement('div'); f.className = 'fig';
+    const c = document.createElement('canvas'); c.width = def.draw; c.height = def.draw;
+    f.append(c); f.insertAdjacentHTML('beforeend', '<span class="lab">1x</span>');
+    row.append(f);
+    figs.push({ c, im, def, view: 'front', anim: 'idle', small: true });
+    box.append(row); list.append(box);
+  }
+}
+document.getElementById('f').addEventListener('input', (e) => build(e.target.value.trim()));
+build(new URLSearchParams(location.search).get('f') || '');
+function frame(t) {
+  for (const g of figs) {
+    if (!g.im.complete || !g.im.naturalWidth) continue;
+    const a = g.def.anims[g.anim];
+    const n = Math.floor((t / 1000) * a.fps) % (a.frames + (a.loop ? 0 : 4));
+    const fr = Math.min(n, a.frames - 1);
+    const x = g.c.getContext('2d');
+    x.imageSmoothingEnabled = false;
+    x.clearRect(0, 0, g.c.width, g.c.height);
+    const r = spriteRow(g.def, g.view, g.anim);
+    x.drawImage(g.im, fr * g.def.frame, r * g.def.frame, g.def.frame, g.def.frame, 0, 0, g.c.width, g.c.height);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__ok = true;
+</script>
+</body></html>

@@ -1043,8 +1043,25 @@ def t_reach(ramp):
     return ic
 
 
+def imp_bulwark():
+    """Kovas' Bulwark (boss drop, the Bastion): a crenellated steel tower-shield plate
+    with the Wolfguard's cold white crest light, on the implant base."""
+    ic = Icon(); implant_base(ic, IMPL)
+    ic.poly([(6, 7), (18, 7), (18, 14), (12, 20), (6, 14)], lambda x, y: STEEL[3] if x < 12 else STEEL[2])
+    for bx in (6, 10, 14):
+        ic.rect(bx, 5, 3, 2, STEEL[3])
+    ic.rect(11, 9, 2, 6, STEEL[1])
+    ic.rect(9, 11, 6, 2, STEEL[1])
+    ic.outline()
+    ic.put(11, 9, STEEL[4]); ic.put(12, 9, hexc('e8f2ff'))
+    ic.ring(12, 12, 8.3, 9, IMPL[2])
+    ic.glow(12, 11, 5, STEEL[4], 50)
+    return ic
+
+
 IMPLANT_ART = {'subdermal': imp_subdermal, 'paineditor': imp_paineditor, 'servos': imp_servos,
-               'smartlink': imp_smartlink, 'neuralbuffer': imp_neuralbuffer, 'reflex': imp_reflex}
+               'smartlink': imp_smartlink, 'neuralbuffer': imp_neuralbuffer, 'reflex': imp_reflex,
+               'bulwark': imp_bulwark}
 
 TALENT_ART = {
     'hardened': (t_shield, PINK), 'heavyhands': (t_fist, PINK), 'ambusher': (t_eye, PINK),

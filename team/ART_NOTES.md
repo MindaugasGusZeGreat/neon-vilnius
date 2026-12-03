@@ -196,3 +196,19 @@ Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), i
 - **Floor cleared**: an amber "FL 03/07" lift display with a blinking ▲ over brushed-steel doors, a floor strip (`floorStrip()`: lit cleared floors, blinking next, red failed), and an HP bar that previews the heal.
 - **Run end**: a crest line with a size chip and a floor strip on all three endings. RETREATED now uses tone `cleared` (cyan) to set it apart from MISSION COMPLETE (green).
 - **Fix**: `.nv-state` headers clip their 4 px glitch copies. This removes a 4 px sideways scroll that every end screen had.
+
+## Art batch J: Wolfguard, Rauda and Kovas (2026-12-03)
+
+- **Enemy sheets** (`tools/make_enemies.py`, the usual idle/walk/attack/hit/death sheets, front and back):
+  - `wg_rifleman`: grey-steel plate, cold white visor, white wolf crest on the chest, rifle;
+  - `wg_drone`: a hovering pod with four rotors, a floodlight and a lit pool on the floor ahead (no beam lines: they read as a pole), a gun under the nose; it falls and smokes on death;
+  - `wg_shield`: a tower shield with a crest, a vision slit and a red light, plus a shock baton; new `bash` attack style;
+  - `rauda` (frame 80): peaked officer cap with a red band and a gold badge, red sash, gold rank bars, a red ocular; reads as the leader;
+  - `kovas` (frame 96): crested warden helm, castle crest with a gate on the chest plate, drum-fed riot gun;
+  - `kovas_p2`: the LOCKDOWN look, with a red visor, red gate and open red vents.
+- **Phase 2 in the renderer**: `drawFigure` uses `<sprite>_p2` when `u.phase2` and that sheet exists, and draws a pulsing red alarm pool under any phase-2 unit. Hit flashes key on the swapped sheet.
+- **Portraits** (`tools/make_portraits.py`, 32 px): `portrait_rauda` and `portrait_kovas`, steel-cold with a white floodlight rim (Lizdeika keeps his warm candle and cyan light).
+- **Hostile call**: `.nv-call.hostile` switches the panel to `--c: #ff3355` over steel. It adds red/steel hazard stripes on the INTERCEPT header, a steel frame with a red glow on the face, and a faster red scan band.
+- **Armour badge**: new 8 px `icon_armor` (a gold breastplate) replaces `icon_shield` on the gold armour number. The ARMOUR BROKEN text is unchanged.
+- **Implant**: `imp_bulwark`, a crenellated steel shield plate on the implant base.
+- **Check page**: `tests/units.html` animates every sheet in `data/sprites.js` (`?f=` filter, `?z=` zoom).

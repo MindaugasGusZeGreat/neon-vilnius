@@ -163,8 +163,173 @@ def lizdeika():
     return p
 
 
+# ---- Wolfguard (art batch J): hostile callers, cold steel lit by white floodlight from the right
+STEEL = ramp('1a1f2a', '2e3644', '4a5466', '76829a', 'b4c0d4')
+STEEL_D = ramp('0e1118', '1a1f2a', '2a3240', '3e4858', '5a6678')
+SKIN_C = ramp('2e2226', '4e3a3a', '7a5a54', '9e7c70', 'c0a090')
+RED = ramp('5a0c18', '8f1426', 'ff3355', 'ff8a9c', 'ffe0e6')
+GOLD = ramp('5a3a10', '9a6a1a', 'ffb02b', 'ffd070', 'fff4c8')
+WHITE = hexc('e8f2ff')
+
+
+def floodlight(p):
+    """Cold white rim light on the right edge (the hostile line's floodlights)."""
+    for y in range(S):
+        for x in range(S - 1, -1, -1):
+            c = p.get(x, y)
+            if c[3] and c != OUTLINE:
+                p.put(x, y, (232, 242, 255, 110))
+                break
+
+
+def rauda():
+    """Drill Sgt. Rauda: officer cap with a red band and a gold badge, cropped hair,
+    a hard jaw with a scar through the lip, one red ocular, steel gorget and a gold
+    rank bar on the collar. Reads as the one giving orders."""
+    p = Pic()
+    cx = 15.5
+    # Shoulders and gorget: a steel collar plate.
+    for y in range(21, S):
+        half = 9 + (y - 21) * 0.9
+        for x in range(S):
+            d = (x + 0.5 - cx) / half
+            if abs(d) <= 1:
+                v = 0.45 + d * 0.3 - (y - 21) * 0.01 + (0.15 if y in (23, 27) else 0)
+                p.put(x, y, shade(STEEL, v))
+    # Red sash across the chest (left shoulder to right hip).
+    for y in range(24, S):
+        x0 = 8 + (y - 24)
+        for x in (x0, x0 + 1):
+            p.put(x, y, RED[2] if x == x0 else RED[1])
+    # Gold rank bars on the right collar.
+    for x in (20, 21, 22):
+        p.put(x, 24, GOLD[2]); p.put(x, 26, GOLD[3] if x == 21 else GOLD[2])
+    # Neck.
+    for y in range(18, 22):
+        for x in range(13, 19):
+            p.put(x, y, shade(SKIN_C, 0.35 + (x - 13) * 0.08))
+    # Face: narrow, hard jaw, lit from the right.
+    for y in range(9, 21):
+        half = 5.0 - max(0, y - 16) * 0.75
+        for x in range(S):
+            dx = x + 0.5 - cx
+            if abs(dx) <= half:
+                p.put(x, y, shade(SKIN_C, 0.5 + dx * 0.08 - (y - 9) * 0.008))
+    # Cropped hair at the temples, under the cap.
+    for y in (9, 10, 11):
+        p.put(10, y, STEEL_D[2]); p.put(11, y, STEEL_D[1]); p.put(20, y, STEEL_D[2]); p.put(21, y, STEEL_D[3])
+    # Cap: crown, red band, peak shading the eyes.
+    for y in range(2, 8):
+        half = 6.5 + (y - 2) * 0.55
+        for x in range(S):
+            d = (x + 0.5 - cx) / half
+            if abs(d) <= 1:
+                p.put(x, y, shade(STEEL_D, 0.5 + d * 0.3 + (y - 2) * 0.04))
+    for x in range(9, 23):
+        p.put(x, 7, RED[2] if x % 4 else RED[3])
+        p.put(x, 8, RED[1])
+    for x in range(8, 24):
+        p.put(x, 9, STEEL_D[0])
+    for x in range(10, 22):
+        p.put(x, 10, STEEL_D[1])
+    # Gold wolf badge at the front of the cap.
+    p.put(15, 4, GOLD[2]); p.put(16, 4, GOLD[2]); p.put(14, 3, GOLD[3]); p.put(17, 3, GOLD[3])
+    p.put(15, 5, GOLD[4]); p.put(16, 5, GOLD[1]); p.put(15, 6, GOLD[2])
+    # Eyes in the peak's shadow: left a narrow dark slit, right a red ocular.
+    p.put(12, 12, OUTLINE); p.put(13, 12, SKIN_C[0])
+    p.put(18, 12, RED[2]); p.put(19, 12, RED[1]); p.put(18, 11, RED[4]); p.put(17, 12, STEEL_D[0])
+    for y in (11, 12, 13):
+        p.put(20, y, STEEL[1])
+    # Brow set hard.
+    for x in (11, 12, 13, 14):
+        p.put(x, 11, SKIN_C[0])
+    # Nose and a tight mouth with a scar through the lip.
+    p.put(15, 13, SKIN_C[2]); p.put(15, 14, SKIN_C[1]); p.put(16, 14, SKIN_C[3]); p.put(15, 15, SKIN_C[0])
+    for x in (13, 14, 15, 16, 17):
+        p.put(x, 17, SKIN_C[0])
+    p.put(14, 16, SKIN_C[4]); p.put(14, 17, SKIN_C[4]); p.put(14, 18, SKIN_C[3])
+    # Comms bead at the jaw (red: hostile line).
+    p.put(21, 15, STEEL[2]); p.put(21, 16, RED[2])
+    p.outline()
+    floodlight(p)
+    return p
+
+
+def kovas():
+    """Warden Kovas: a crested steel helm with a cold white visor slit, the jaw
+    showing below it (grey stubble), a heavy gorget and the castle crest with a
+    wolf's head on the chest plate."""
+    p = Pic()
+    cx = 15.5
+    # Massive shoulder plates and the chest plate.
+    for y in range(19, S):
+        half = 11 + (y - 19) * 0.7
+        for x in range(S):
+            d = (x + 0.5 - cx) / half
+            if abs(d) <= 1:
+                band = 0.12 if (y - 19) % 5 == 0 else 0
+                p.put(x, y, shade(STEEL, 0.42 + d * 0.32 + band))
+    # Pauldron seams.
+    for y in range(20, S):
+        p.put(8 - (y - 20) // 3, y, STEEL_D[1]); p.put(23 + (y - 20) // 3, y, STEEL_D[1])
+    # Castle crest on the chest: three towers and a gate.
+    for x in range(11, 21):
+        for y in range(25, 30):
+            p.put(x, y, STEEL_D[2])
+    for tx in (11, 15, 19):
+        for y in (23, 24):
+            p.put(tx, y, STEEL_D[2]); p.put(tx + 1, y, STEEL_D[2])
+    for x in range(11, 21):
+        p.put(x, 25, WHITE if x % 2 else STEEL[3])
+    p.put(15, 28, OUTLINE); p.put(16, 28, OUTLINE); p.put(15, 27, OUTLINE); p.put(16, 27, OUTLINE)
+    p.put(15, 26, STEEL_D[0]); p.put(16, 26, STEEL_D[0])
+    # Jaw and stubble below the helm.
+    for y in range(13, 20):
+        half = 5.2 - max(0, y - 16) * 0.9
+        for x in range(S):
+            dx = x + 0.5 - cx
+            if abs(dx) <= half:
+                v = 0.45 + dx * 0.07
+                c = shade(SKIN_C, v)
+                if y >= 15 and (x + y) % 2 == 0:
+                    c = shade(STEEL_D, 0.6 + dx * 0.05)  # grey stubble
+                p.put(x, y, c)
+    for x in (14, 15, 16, 17):
+        p.put(x, 17, SKIN_C[0])  # set mouth
+    # Gorget ring.
+    for x in range(10, 22):
+        p.put(x, 19, STEEL[3] if x > 15 else STEEL[2])
+        p.put(x, 20, STEEL_D[1])
+    # Helm: a broad dome with a cheek guard each side.
+    for y in range(2, 14):
+        half = 7.5 + min(y - 2, 4) * 0.35
+        for x in range(S):
+            dx = x + 0.5 - cx
+            d = dx / half
+            if abs(d) <= 1 and not (y >= 12 and abs(dx) < 4.5):
+                p.put(x, y, shade(STEEL, 0.4 + d * 0.32 - (y - 2) * 0.012))
+    # Crest ridge down the middle (a wolf's mane in steel).
+    for y in range(0, 8):
+        p.put(15, y, STEEL[4] if y < 3 else STEEL[3]); p.put(16, y, STEEL[2])
+    p.put(14, 1, STEEL[2]); p.put(17, 1, STEEL[1])
+    # Visor slit: cold white with a bright core.
+    for x in range(10, 22):
+        p.put(x, 9, STEEL_D[0])
+        p.put(x, 10, WHITE if 11 <= x <= 20 else STEEL_D[0])
+        p.put(x, 11, STEEL_D[0])
+    p.put(12, 10, (255, 255, 255, 255)); p.put(19, 10, (255, 255, 255, 255))
+    # Breathing grille on the cheek guards.
+    for y in (12, 13):
+        p.put(10, y, STEEL_D[1]); p.put(21, y, STEEL_D[2])
+    p.outline()
+    floodlight(p)
+    return p
+
+
 def main():
     write_png('portraits/lizdeika.png', lizdeika().px)
+    write_png('portraits/rauda.png', rauda().px)
+    write_png('portraits/kovas.png', kovas().px)
     print('portraits written')
 
 
