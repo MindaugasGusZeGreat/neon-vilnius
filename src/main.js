@@ -478,24 +478,26 @@ function showEnd() {
   const s = state.stats;
   let head;
   if (won && mission) {
-    head = `<h2 class="t-green">EXTRACTED</h2>
+    head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>
       <p>The loading door grinds shut behind you. Rain, sirens, and the weight of what you carried out.</p>
       <h3>Loot brought back</h3>${hud.bagHtml(state.bag)}
       <p class="t-dim small">The hub (next milestone) will let you sell it and use it for repairs and upgrades.</p>`;
   } else if (won) {
-    head = `<h2 class="t-cyan">STREET CLEARED</h2>
+    head = `<h2 class="nv-state" data-text="STREET CLEARED">STREET CLEARED</h2>
       <p>The last body hits the wet concrete. Sirens somewhere far off. Nobody is coming for them.</p>`;
   } else {
-    head = `<h2 class="t-red">FLATLINED</h2>
+    head = `<h2 class="nv-state" data-text="FLATLINED">FLATLINED</h2>
       <p>Your vitals drop to zero. A trauma team drags you out and you wake up at the hub (in a later build).</p>` +
       (mission ? `<p class="t-red">Everything you were carrying is gone (${state.bag.length} item${state.bag.length === 1 ? '' : 's'}).</p>
       <p>Your gear came back with you, but <b>damaged</b>: it will need repairs at the hub.</p>` : '');
   }
   hud.showOverlay(
-    head + `<p class="t-dim">Turns: ${state.turn} · Kills: ${s.kills} · Damage dealt: ${s.damageDealt} · Skills used: ${s.skillsUsed}</p>
+    head + `<div class="nv-stats"><span><b>${state.turn}</b>turns</span><span><b>${s.kills}</b>kills</span>` +
+      `<span><b>${s.damageDealt}</b>damage</span><span><b>${s.skillsUsed}</b>skills</span></div>
        <button class="wide primary" data-action="again">${mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>
        <button class="wide" data-action="title">CHANGE MISSION OR STYLE</button>`,
-    { again: () => startFight(state.gearId, null, state.missionId), title: showTitle });
+    { again: () => startFight(state.gearId, null, state.missionId), title: showTitle },
+    !won ? 'lost' : mission ? 'won' : 'cleared');
 }
 
 boot();

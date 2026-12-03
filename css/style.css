@@ -66,19 +66,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 #hp-row { display: flex; align-items: center; gap: 6px; }
 .lbl { color: var(--red); font-weight: bold; }
-.bar { flex: 1; height: 12px; border: 1px solid var(--red); background: #1a0710; }
-.fill { height: 100%; width: 100%; background: linear-gradient(90deg, #8f1426, var(--red)); transition: width 0.3s; }
 #hp-val { min-width: 44px; text-align: right; }
 #stat-row { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
-.chip.aim { color: var(--cyan); border-color: var(--cyan); }
-.chip { display: inline-block; padding: 2px 5px; border: 1px solid #2c3a5c; font-size: 11px; white-space: nowrap; }
-.chip.dim { color: var(--dim); }
-.chip.block { color: var(--cyan); border-color: #127a8f; }
-.chip.block.dim { color: var(--dim); border-color: #2c3a5c; }
-.chip.energy { color: var(--yellow); border-color: #6b5a1f; }
-.chip.move { color: var(--cyan); border-color: #127a8f; }
-.chip.loot { color: #ffb02b; border-color: #7a5a1f; }
-.chip.alarm { color: var(--red); border-color: var(--red); animation: alarm-blink 1s steps(2) infinite; }
 @keyframes alarm-blink { 50% { opacity: 0.45; } }
 .mission { display: block; width: 100%; text-align: left; min-height: 44px; margin: 4px 0; padding: 8px; background: var(--panel); color: var(--text);
   border: 1px solid var(--edge); font-family: inherit; font-size: 13px; }
@@ -86,7 +75,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bag-list { list-style: none; padding: 0; margin: 8px 0; }
 .bag-list li { padding: 3px 0; border-bottom: 1px solid #1c2440; }
 #incoming-val { color: var(--green); border-color: #1f8a46; }
-#incoming-val.danger { color: #fff; background: #5a0d1c; border-color: var(--red); }
 
 /* ---- board */
 #board-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #04050b; }
@@ -119,48 +107,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .small { font-size: 11px; }
 
 /* ---- hand */
-#hand { display: flex; gap: 4px; padding: 12px 6px 4px; height: 128px; align-items: flex-end; justify-content: center; }
+#hand { display: flex; gap: 4px; padding: 12px 6px 4px; height: 150px; align-items: flex-end; justify-content: center; }
 .empty-hand { color: var(--dim); align-self: center; }
-.card {
-  --c: #8fa3c7;
-  position: relative;
-  flex: 1 1 0;
-  max-width: 112px;
-  min-width: 0;
-  height: 110px;
-  padding: 5px 4px 3px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  text-align: left;
-  letter-spacing: 0;
-  border: 2px solid var(--c);
-  background: linear-gradient(#151b33, #0a0d1a);
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6), inset 0 0 8px rgba(0, 0, 0, 0.6);
-  transition: transform 0.12s;
-}
-.card .name { font-size: 10px; font-weight: bold; color: #fff; line-height: 1.15; min-height: 24px; }
-.card .art { position: relative; display: flex; justify-content: center; }
-.card .cost {
-  position: absolute; right: -1px; top: 2px; width: 18px; height: 18px;
-  display: flex; align-items: center; justify-content: center;
-  background: #000; border: 1px solid var(--yellow); color: var(--yellow);
-  font-weight: bold; font-size: 11px;
-}
-.card img { width: 24px; height: 24px; image-rendering: pixelated; margin: 2px 0; }
-.card .desc { font-size: 10px; line-height: 1.2; color: var(--text); }
-.card .meta { font-size: 9px; color: var(--dim); margin-top: auto; }
-.card.selected { transform: translateY(-10px); box-shadow: 0 0 12px var(--c), inset 0 0 10px rgba(0, 0, 0, 0.5); }
-.card.unplayable { opacity: 0.45; }
+/* Skill buttons use the reusable nv-card component (see "Reusable
+   components" at the end of this file); this only sizes them for the hand. */
+#hand .nv-card { flex: 1 1 0; max-width: 112px; min-width: 0; height: 134px; }
 .dir-arms { --c: #ff2bd6; }
 .dir-gun { --c: #ff9a2b; }
 .dir-head { --c: #9b5cff; }
-/* Resource chip takes the colour of the gear type. */
-.chip.res-energy { color: #ffe14d; border-color: #8a7a1f; }
-.chip.res-ammo { color: #ff9a2b; border-color: #8a5317; }
-.chip.res-ram { color: #9b5cff; border-color: #4b2a8f; }
-.card .name { font-size: 11px; }
-.card .desc { font-size: 10.5px; }
+
 
 /* ---- controls */
 #controls { display: flex; gap: 6px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); }
@@ -257,20 +212,24 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 @media (max-height: 700px) {
   #hud { padding: 3px 6px 2px; }
   #hp-row { gap: 4px; }
-  .bar { height: 8px; }
+  #hp-row .nv-hpbar { height: 10px; }
   #hp-val { min-width: 0; font-size: 11px; }
   .lbl { font-size: 11px; }
   #stat-row { margin-top: 2px; gap: 3px; flex-wrap: nowrap; overflow: hidden; }
-  .chip { font-size: 10px; padding: 1px 4px; }
+  #hud .chip { font-size: 10px; height: 18px; padding: 0 4px 0 2px; }
+  #hud .chip .ci { width: 16px; height: 16px; margin: 0 -1px 0 -2px; }
   #turn-val { display: none; }
   #info { height: 50px; padding: 3px 4px 3px 6px; font-size: 11px; line-height: 1.3; }
   #btn-confirm { height: 40px; min-height: 40px; width: 92px; }
-  #hand { height: 86px; padding: 8px 4px 2px; gap: 3px; }
-  .card { height: 76px; padding: 3px 3px 2px; }
-  .card .name { min-height: 0; font-size: 10px; }
-  .card .desc { display: none; }
-  .card img { width: 22px; height: 22px; margin: 1px 0; }
-  .card.selected { transform: translateY(-6px); }
+  #hand { height: 92px; padding: 8px 4px 2px; gap: 3px; }
+  #hand .nv-card { height: 82px; }
+  #hand .nv-card .desc { display: none; }
+  #hand .nv-card .nv-banner { font-size: 8px; height: 11px; line-height: 11px; padding-left: 18px; }
+  #hand .nv-card .nv-art { height: 32px; margin: 2px 2px 1px; }
+  #hand .nv-card .nv-art img { width: 24px; height: 24px; }
+  #hand .nv-card .nv-gem { width: 18px; height: 18px; font-size: 11px; left: 0; top: 0; }
+  #hand .nv-card .name { font-size: 10px; }
+  #hand .nv-card.selected { transform: translateY(-6px); }
   #controls { padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
   #controls button { padding: 0 8px; }
 }
@@ -279,3 +238,206 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 @media (max-width: 340px) {
   #controls button { letter-spacing: 0; padding: 0 6px; }
 }
+
+
+/* ======================================================================
+   Reusable components (art director). Build new screens (hub, inventory,
+   city map) from these, so everything looks like one game.
+   Set --c on the element (or a parent) to the gear / rarity / district
+   colour: .dir-arms / .dir-gun / .dir-head do it for gear.
+   ====================================================================== */
+
+/* ---- nv-card: a Slay the Spire-style card (skills now; later items,
+   implants, missions). Markup:
+   <button class="nv-card dir-arms">
+     <span class="nv-banner">ATTACK</span>
+     <span class="nv-gem">2</span>
+     <span class="nv-art"><img src="..."></span>
+     <span class="name">Slash</span>
+     <span class="desc">7 dmg, Poison 2</span>
+     <span class="meta">R1 <i class="nv-tag quiet">quiet</i></span>
+   </button>                                                          */
+.nv-card {
+  position: relative;
+  display: flex; flex-direction: column; align-items: stretch;
+  padding: 0 0 3px;
+  text-align: left; letter-spacing: 0;
+  border: 2px solid var(--c, #8fa3c7);
+  border-radius: 3px;
+  background: linear-gradient(#141a30, #090c18);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.nv-card .nv-banner {
+  display: block; height: 14px; line-height: 14px; padding: 0 4px 0 22px;
+  font-size: 9px; font-weight: bold; letter-spacing: 1px; text-align: right;
+  color: #fff; background: color-mix(in srgb, var(--c, #8fa3c7) 45%, #000);
+  border-bottom: 1px solid var(--c, #8fa3c7);
+  white-space: nowrap; overflow: hidden; flex: none;
+}
+.nv-card .nv-gem {
+  position: absolute; left: 1px; top: 1px; z-index: 1;
+  width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: bold; font-size: 13px; color: #1a1200;
+  background: radial-gradient(circle at 35% 30%, #fff6b0, #ffe14d 45%, #b89a10);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  filter: drop-shadow(0 0 3px rgba(255, 225, 77, 0.6));
+}
+.nv-card .nv-art {
+  display: flex; align-items: center; justify-content: center;
+  height: 52px; margin: 3px 3px 2px;
+  background:
+    radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--c, #8fa3c7) 38%, transparent), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    #070912;
+  border: 1px solid color-mix(in srgb, var(--c, #8fa3c7) 40%, #000);
+  flex: none;
+}
+.nv-card .nv-art img { width: 48px; height: 48px; image-rendering: pixelated; }
+.nv-card .name { padding: 0 4px; font-size: 11px; font-weight: bold; color: #fff; line-height: 1.15;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.nv-card .desc { padding: 1px 4px 0; font-size: 11px; line-height: 1.15; color: var(--text); overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.nv-card .meta { margin-top: auto; padding: 0 4px; font-size: 10px; color: var(--dim); display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+.nv-card.selected { transform: translateY(-10px); box-shadow: 0 0 14px var(--c, #8fa3c7), inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
+.nv-card.unplayable { opacity: 0.45; filter: saturate(0.4); }
+.nv-card.unplayable .nv-gem { background: radial-gradient(circle at 35% 30%, #aaa, #666 50%, #333); filter: none; }
+
+/* ---- nv-tag: a tiny word badge (LOUD / quiet, rarity, NEW...). */
+.nv-tag { display: inline-block; font-style: normal; font-size: 9px; line-height: 12px; padding: 0 3px; border: 1px solid currentColor; border-radius: 2px; }
+.nv-tag.loud { color: #ffe14d; background: rgba(255, 225, 77, 0.12); }
+.nv-tag.quiet { color: #6b7a9c; border-color: #2a3557; }
+
+/* ---- nv-chip: status chips (HUD now; hub stats, inventory counts later).
+   Colour comes from --c; an optional 8x8 pixel icon (<img class="ci">)
+   sits at the start. The old .chip classes map onto it. */
+.chip, .nv-chip {
+  --c: #6b7a9c;
+  display: inline-flex; align-items: center; gap: 3px;
+  height: 20px; padding: 0 6px 0 4px;
+  font-size: 11px; font-weight: bold; white-space: nowrap;
+  color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 55%, #000);
+  border-left: 3px solid var(--c);
+  background: linear-gradient(color-mix(in srgb, var(--c) 16%, #0a0d1a), #0a0d1a);
+  border-radius: 2px;
+}
+.chip .ci, .nv-chip .ci { width: 16px; height: 16px; image-rendering: pixelated; margin: 0 1px 0 -1px; }
+.chip.dim, .chip.block.dim { --c: #4a5878; color: var(--dim); }
+.chip.block, .chip.move, .chip.aim { --c: #29f0ff; }
+.chip.loot { --c: #ffb02b; }
+.chip.res-energy { --c: #ffe14d; }
+.chip.res-ammo { --c: #ff9a2b; }
+.chip.res-ram { --c: #9b5cff; }
+#incoming-val { --c: #4dff88; }
+#incoming-val.danger { --c: #ff3355; color: #fff; background: #5a0d1c; }
+/* COMBAT: a solid red strip, first in the row, so it can't be missed. */
+.chip.alarm { --c: #ff3355; order: -1; color: #fff; background: linear-gradient(#c01a38, #7a0c22); border-color: #ff3355;
+  animation: alarm-pulse 1.2s ease-in-out infinite; }
+@keyframes alarm-pulse { 50% { box-shadow: 0 0 8px #ff3355; } }
+
+/* ---- nv-hpbar: chunky segmented health bar. Set --seg to the width of one
+   segment (hud.js: 5 HP); .fill = health, .fill-block = shield on top. */
+.nv-hpbar {
+  --seg: 10%;
+  position: relative; flex: 1; height: 14px;
+  border: 1px solid #ff3355; border-radius: 2px;
+  background: #1a0710; box-shadow: inset 0 0 0 1px #000;
+  overflow: hidden;
+}
+.nv-hpbar .fill {
+  height: 100%;
+  background: linear-gradient(#ff6a80 0 2px, #ff3355 2px 60%, #b0142e 60%);
+  transition: width 0.3s;
+}
+.nv-hpbar::after { /* segment ticks over everything */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--seg) - 1px), rgba(0, 0, 0, 0.75) calc(var(--seg) - 1px) var(--seg));
+}
+.nv-hpbar .fill-block {
+  position: absolute; top: 0; bottom: 0; width: 0;
+  background: repeating-linear-gradient(135deg, rgba(41, 240, 255, 0.85) 0 2px, rgba(41, 240, 255, 0.45) 2px 4px);
+  box-shadow: inset 0 0 0 1px #29f0ff;
+  transition: left 0.3s, width 0.3s;
+}
+
+/* ---- nv-panel: framed terminal panel (all overlays; hub, inventory and
+   city map screens later). The first h2 becomes a header bar; corner
+   brackets and faint scanlines frame it. Colour from --c, or a tone class:
+   .tone-won (green), .tone-lost (red), .tone-cleared (cyan). */
+.nv-panel {
+  --c: #29f0ff;
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, #000) !important;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c) 30%, transparent), inset 0 0 30px rgba(0, 0, 0, 0.5) !important;
+  animation: nv-panel-in 0.22s ease-out;
+}
+.nv-panel > h2:first-child {
+  margin: -16px -16px 12px; padding: 7px 16px 6px;
+  font-size: 14px; letter-spacing: 3px; color: #fff;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, #000), color-mix(in srgb, var(--c) 12%, #000) 70%, transparent);
+  border-bottom: 1px solid var(--c);
+  text-shadow: 0 0 6px var(--c);
+}
+.nv-panel.tone-won { --c: #4dff88; }
+.nv-panel.tone-lost { --c: #ff3355; }
+.nv-panel.tone-cleared { --c: #29f0ff; }
+@keyframes nv-panel-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+#overlay:not(.hidden) { background:
+  radial-gradient(ellipse at 50% 45%, rgba(2, 3, 8, 0.7), rgba(2, 3, 8, 0.94)),
+  repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 3px); }
+/* Background: four corner brackets (8 thin bars), faint scanlines, tint. */
+.nv-panel {
+  background-image:
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    linear-gradient(var(--c), var(--c)), linear-gradient(var(--c), var(--c)),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(color-mix(in srgb, var(--c) 7%, #0b0f1e), #080b16) !important;
+  background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, auto, auto !important;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0, 0 0 !important;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat !important;
+  background-attachment: local !important;
+}
+
+/* ---- end screens: a big state word with a short glitch, then steady. */
+.nv-panel > h2.nv-state:first-child {
+  position: relative; margin: -16px -16px 14px; padding: 22px 12px 18px;
+  text-align: center; font-size: clamp(28px, 10vw, 42px); letter-spacing: 6px; line-height: 1;
+  color: var(--c); background: linear-gradient(transparent, color-mix(in srgb, var(--c) 14%, transparent));
+  text-shadow: 0 0 10px var(--c), 0 0 28px var(--c);
+  animation: nv-state-in 0.9s steps(1) both;
+}
+.nv-state::before, .nv-state::after {
+  content: attr(data-text); position: absolute; left: 0; right: 0; top: 22px; pointer-events: none;
+  animation: nv-glitch 0.9s steps(1) both;
+}
+.nv-state::before { color: #29f0ff; clip-path: inset(10% 0 55% 0); transform: translateX(-4px); }
+.nv-state::after { color: #ff2bd6; clip-path: inset(60% 0 8% 0); transform: translateX(4px); }
+@keyframes nv-state-in { 0% { opacity: 0; } 10% { opacity: 1; } 18% { opacity: 0.2; } 26% { opacity: 1; } }
+@keyframes nv-glitch { 0% { opacity: 1; } 30% { transform: translateX(2px); } 55% { transform: translateX(-3px); } 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .nv-state, .nv-state::before, .nv-state::after, .nv-panel { animation: none !important; } .nv-state::before, .nv-state::after { display: none; } }
+
+/* Stat row on end screens: four big numbers. */
+.nv-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 12px 0; }
+.nv-stats span { display: flex; flex-direction: column; align-items: center; padding: 6px 2px;
+  border: 1px solid #1f2a4a; background: rgba(0, 0, 0, 0.3); font-size: 10px; color: var(--dim); letter-spacing: 1px; }
+.nv-stats b { font-size: 18px; color: #fff; letter-spacing: 0; }
+
+/* ---- nv-item / nv-slot: an item row with a rarity-framed icon slot
+   (loot lists now; inventory grid later: use .nv-slot on its own). */
+.bag-list .nv-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.nv-slot {
+  flex: none; width: 34px; height: 34px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--c, #cfd8e8);
+  background: radial-gradient(color-mix(in srgb, var(--c, #cfd8e8) 22%, #05060c), #05060c);
+  box-shadow: inset 0 0 0 1px #000;
+}
+.nv-slot img { width: 24px; height: 24px; image-rendering: pixelated; }
+.nv-item .nm { color: var(--c); font-weight: bold; }
+.rar-epic .nv-slot { box-shadow: inset 0 0 0 1px #000, 0 0 6px var(--c); }
+.rar-legendary .nv-slot { box-shadow: inset 0 0 0 1px #000, 0 0 10px var(--c); animation: alarm-pulse 1.6s ease-in-out infinite; }
