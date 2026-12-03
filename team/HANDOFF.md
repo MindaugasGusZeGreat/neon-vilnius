@@ -13,7 +13,7 @@
 - **Skeletons, crafting, upgrades and medkits are live** (see PROGRESS.md 'Milestone 3, step 2'). Rules in src/core/profile.js and src/core/loadout.js, data in data/skeletons.js, data/loot.js, data/config.js (craft, upgrade).
 - **XP, talents (bed) and implants (bench + locker)** are live; see PROGRESS.md step 3. Data: data/talents.js, data/implants.js, CONFIG.xp/talents/implants.
 - **Tower missions are live** (PROGRESS.md 'Milestone 4, step 1'): city map tower states, mission board, multi-floor climbs, retreat, completion rewards, 10-mission boss counter. data/towers.js + src/core/towers.js.
-- **The Visuals chat** has the tower-screen art brief (mission board, floor cleared, tower themes).
+- **Tower-screen art (batch I) is live.** Visuals is idle.
 
 ## Owner decisions for the hub (2026-12-03)
 
@@ -42,7 +42,6 @@
 ## Next steps (in order)
 
 1. **Bastion boss content:** Wolfguard enemies (riot shield trooper, rifleman, security drone), Drill Sergeant Rauda (mid-boss, halfway up the boss mission), Warden Kovas (2 phases, armour broken by stuns/hacks), the Kovas' Bulwark implant reward, Lizdeika story lines. Then set `bossReady: true` on the Bastion in data/towers.js.
-2. When Visuals hands off the tower-screen art: review, merge `visuals` with `--no-ff`, test at 320/412/440, publish.
 3. Owner feedback on M3 (crafting, talents, implants) and the tower runs is still outstanding.
 4. Later: save a tower run mid-climb; other towers' enemies and bosses.
 

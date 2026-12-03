@@ -109,3 +109,4 @@
 ## 2026-12-04: tower missions (M4 step 1)
 - Owner re-explained missions (Darkest Dungeon style); 10 answers taken. Built data/towers.js, src/core/towers.js, combat accepts a mission def + carry-over; map tower states by level, mission board with danger/reward, floor-cleared GO UP / RETREAT, run end (complete/retreat/flatlined), abandon rerolls the board.
 - Tested: sim 0; 412x915 full 3-floor climb, death, retreat, abandon, medium unlock; 320x568 no overflow, buttons >=44. Published.
+- Art batch I merged (tower crests/themes, map lock/open/fallen states, mission board cards by size, floor-cleared lift screen, run-end strips; retreat now cyan). Checked 320x568: map, board, floor cleared, retreat, flatline: no overflow, buttons >=44, no broken images; sim 0. Published.
