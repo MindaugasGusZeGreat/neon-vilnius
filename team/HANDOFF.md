@@ -68,10 +68,15 @@
 
 ## Working rules that save tokens
 
-- **One chat per milestone or big feature.** At the end, update this file and PROGRESS.md, then
-  start a fresh chat.
-- **Visuals chat:** Sonnet for routine art batches; switch to Opus only for big new looks.
-- **Hand-offs between chats:** short (what changed, files, checks). Screenshots stay as file paths;
-  look at them only when needed.
-- **Browser checks:** text and JS checks first. A screenshot only when the look itself is what's
-  being verified.
+- **The same two chats are kept and cleared at each milestone** (owner, 2026-12-03). When a
+  milestone is done, the PM:
+  - updates this file, PROGRESS.md and CONTEXT.md;
+  - has the Visuals chat save its notes in team/ART_NOTES.md;
+  - clears both chats (/clear).
+- **After a clear:** the PM sends the Visuals chat its restart line ("You are the Art Director.
+  Read team/CONTEXT.md, team/ART_DIRECTOR.md, team/ART_NOTES.md and team/HANDOFF.md"). The main
+  chat starts again from CLAUDE.md, CONTEXT.md and this file.
+- **Visuals chat model:** Sonnet for routine art batches; Opus only for big new looks.
+- **Screenshots:** fine in the Visuals chat for judging the art. In the main chat, use them only
+  when needed; text and JS checks come first.
+- **Hand-offs between chats:** short (what changed, files, checks).
