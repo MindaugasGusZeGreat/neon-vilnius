@@ -312,13 +312,19 @@ function onMedkit() {
 function onEndTurn() {
   if (!state || ui.busy || state.phase !== 'player') return;
   clearSelection();
-  run(endTurn(state));
+  const turn = state.turn; // the rules finish the enemy turn at once and move on to the next number
+  run(endTurn(state), turn);
 }
 
 /** Plays back the events of an action, then hands control back to the player. */
-async function run(events) {
+async function run(events, enemyTurnOf = 0) {
   ui.busy = true;
   refresh();
+  if (enemyTurnOf) {
+    // While the enemy turn plays out, keep showing that turn's number, not the next one.
+    $('turn-val').textContent = `T${enemyTurnOf}`;
+    hud.setInfo(`<b>Enemy turn ${enemyTurnOf}.</b> What they do shows above the map.`);
+  }
   await renderer.play(events);
   renderer.sync();
   ui.busy = false;

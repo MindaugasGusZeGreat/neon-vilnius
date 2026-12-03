@@ -230,6 +230,21 @@ Owner: maps too big for testing, walking too slow, no need for the camera to jum
 - Medic: injector gun now drawn over the coat (it was hidden inside it).
 - Story: owner's STORY.md saved in the project and linked from CLAUDE.md. The prototype fight now takes place in an Užupis back street (Užupis holds the tutorial missions in the story) instead of Žirmūnai.
 
+## Studio setup and visual pass (2026-12-03)
+- **The project now runs as a small studio.**
+  - This chat ("Neon Vilnius main chat") is the project manager and the only one that publishes.
+  - "Neon Vilnius Visuals" is the art director, working in its own copy (branch `visuals`).
+  - Briefs are in `team/`.
+- **The art director's audit** is in `team/ART_NOTES.md`.
+  - The owner approved all recommendations: camera fix, stacked labels, warehouse truck, compact
+    HUD for short screens, hero readability, the colour system (fixed meaning colours plus one
+    mood theme per district or tower, with a check page for approval first), and a light title
+    screen.
+- **Target devices:** Galaxy S24 Ultra (owner) and iPhone 16–18 Pro Max, plus small phones and
+  desktop.
+- **Fixed (not yet published):** during the enemy turn, the info line and the turn chip showed
+  different turn numbers.
+
 ## Next
 - Owner feedback on round 12 (map art, movement, medkits).
 - Planned structure (owner, round 12): the first mission is a tutorial map; finishing it unlocks the hub/safehouse; from the hub you see the whole city map and choose where to go. This shapes milestone 3/4.

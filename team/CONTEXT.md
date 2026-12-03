@@ -41,7 +41,11 @@
 - **Style references** (2026-12-03): Cyberpunk 2077 for the mood, Into the Breach for clarity, a
   little Slay the Spire for the UI. They want a shared colour scheme, with each tower or district
   getting its own moody cyberpunk palette.
-- **Devices:** it must work on any phone, not just the owner's.
+- **Devices:** the owner plays on a Galaxy S24 Ultra (about 412×915 CSS px). Other players will
+  use iPhone 16/17/18 Pro Max (about 440×956, with a Dynamic Island, so mind the safe areas). Small
+  phones (320×568) and desktop must still work.
+- **Visuals chat copy:** `C:\Claude Code\NeonVilnius-visuals`, a git worktree on branch `visuals`.
+  The project manager merges it into `main`.
 - **Taste so far:**
   - "Way better" for the isometric look.
   - Asked for more detail and less goofy characters.
