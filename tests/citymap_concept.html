@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Vilnius — city map concept</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  html, body { overflow: auto; touch-action: auto; user-select: text; height: auto; }
+  body { padding: 12px max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left)); background: #05060c; }
+  h1 { font-size: 18px; letter-spacing: 3px; color: #ff2bd6; text-shadow: 0 0 8px #ff2bd6; margin: 4px 0 6px; }
+  .lead { color: #6b7a9c; max-width: 72ch; margin: 4px 0 14px; line-height: 1.45; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .opt { padding: 0 0 10px; }
+  .opt > h2:first-child { font-size: 13px; }
+  .frame { position: relative; width: 100%; max-width: 360px; aspect-ratio: 9 / 16; margin: 0 auto; border: 1px solid #1f2a4a; overflow: hidden; background: #03040a; }
+  .frame canvas { width: 100%; height: 100%; display: block; }
+  .frame canvas.px { image-rendering: pixelated; }
+  .opt p { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #cfe3ff; }
+  .opt p.dim { color: #6b7a9c; }
+  .note { color: #6b7a9c; font-size: 11px; margin-top: 16px; }
+</style></head>
+<body>
+<h1>CITY MAP CONCEPT · FUTURE VILNIUS</h1>
+<p class="lead">Three looks for the city map: the seven places from STORY.md, each district in its approved colour, the Howl
+running from every tower to Gediminas Hill, and a fallen tower whose line has gone dark (Pilaitė, shown as already beaten).
+Užupis is your hub (cyan = you). Concept only: nothing here is in the game yet, and the layout is rough, not to scale.</p>
+<div class="opts">
+  <section class="opt nv-panel">
+    <h2>A · NEON SCHEMATIC</h2>
+    <div class="frame"><canvas id="a"></canvas></div>
+    <p>A clean night-ops diagram: the river Neris, districts as glowing rings in their colours, the Howl as red signal pulses
+    flowing into the hill. Clearest to read and to tap; tower progress is obvious at a glance.</p>
+    <p class="dim">Least work, easiest to extend (side missions as small dots round each district).</p>
+  </section>
+  <section class="opt nv-panel">
+    <h2>B · PIXEL AERIAL</h2>
+    <div class="frame"><canvas id="b" class="px"></canvas></div>
+    <p>The city seen from above in chunky pixels: rooftops lit in each district's colour, roads and the river, each tower a
+    tall light with its beam to the hill. Feels like a real place; matches the mission art.</p>
+    <p class="dim">Most atmosphere; labels and tap areas need care on small phones.</p>
+  </section>
+  <section class="opt nv-panel">
+    <h2>C · HOLO TABLE</h2>
+    <div class="frame"><canvas id="c"></canvas></div>
+    <p>Lizdeika's map table: the city as a tilted cyan hologram, towers rising as columns with the Howl arcing over the
+    rooftops to the hill. Ties the map to the hub (you open it from the map table).</p>
+    <p class="dim">Most dramatic; slightly less readable, good if the map is opened from the hub's table.</p>
+  </section>
+</div>
+<p class="note">Recommendation: <b>A</b> for milestone 4's first city map (fast, readable, easy to tap), dressed with B's lit
+rooftops as a faint background layer later. Source: tests/citymap_concept.html.</p>
+
+<script type="module">
+import { THEMES } from '../data/themes.js';
+
+// Places: rough positions (0..1 across, 0..1 down) from STORY.md's table.
+const HILL = { name: 'GEDIMINAS HILL', x: 0.55, y: 0.5 };
+const PLACES = [
+  { id: 'bastion', name: 'PILAITĖ', sub: 'The Bastion', x: 0.12, y: 0.47, fallen: true },
+  { id: 'stacks', name: 'ŠEŠKINĖ', sub: 'The Stacks', x: 0.3, y: 0.27 },
+  { id: 'tvtower', name: 'KAROLINIŠKĖS', sub: 'The TV Tower', x: 0.25, y: 0.66 },
+  { id: 'pinelab', name: 'ANTAKALNIS', sub: 'The Pine Lab', x: 0.84, y: 0.33 },
+  { id: 'spire', name: 'ŠNIPIŠKĖS', sub: 'The Spire', x: 0.55, y: 0.2 },
+];
+const HUB = { name: 'UŽUPIS', sub: 'safehouse', x: 0.76, y: 0.64 };
+const col = (p) => THEMES[p.id].signs[0];
+// The Neris: west to east, bending north of the old town; the Vilnelė joins near the hill.
+const NERIS = [[-0.05, 0.4], [0.18, 0.36], [0.38, 0.42], [0.48, 0.35], [0.62, 0.38], [0.75, 0.46], [1.05, 0.42]];
+const VILNELE = [[0.6, 0.39], [0.66, 0.5], [0.72, 0.58], [0.8, 0.72], [0.9, 0.82]];
+
+function setup(id, w, h) {
+  const c = document.getElementById(id);
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const cw = w || Math.round(c.clientWidth * dpr), ch = h || Math.round(c.clientHeight * dpr);
+  c.width = cw; c.height = ch;
+  return { c, x: c.getContext('2d'), W: cw, H: ch };
+}
+function path(x, pts, W, H) { x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a * W, b * H) : x.moveTo(a * W, b * H))); }
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+
+// ---- A: neon schematic (vector, crisp at any size)
+const A = setup('a');
+function drawA(t) {
+  const { x, W, H } = A, u = W / 300;
+  x.fillStyle = '#04050b'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(41,240,255,0.05)'; x.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 20 * u) { x.beginPath(); x.moveTo(gx, 0); x.lineTo(gx, H); x.stroke(); }
+  for (let gy = 0; gy < H; gy += 20 * u) { x.beginPath(); x.moveTo(0, gy); x.lineTo(W, gy); x.stroke(); }
+  x.lineCap = 'round';
+  x.strokeStyle = '#0c2a3a'; x.lineWidth = 14 * u; path(x, NERIS, W, H); x.stroke();
+  x.strokeStyle = '#123a4e'; x.lineWidth = 2 * u; path(x, NERIS, W, H); x.stroke();
+  x.strokeStyle = '#0c2a3a'; x.lineWidth = 6 * u; path(x, VILNELE, W, H); x.stroke();
+  // the Howl
+  for (const p of PLACES) {
+    const ax = p.x * W, ay = p.y * H, bx = HILL.x * W, by = HILL.y * H;
+    if (p.fallen) {
+      x.setLineDash([3 * u, 5 * u]); x.strokeStyle = '#2a3046'; x.lineWidth = 2 * u;
+      x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.setLineDash([]);
+      continue;
+    }
+    x.strokeStyle = 'rgba(255,51,85,0.35)'; x.lineWidth = 2 * u;
+    x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
+    for (let k = 0; k < 3; k++) {            // pulses running into the hill
+      const q = ((t / 1600) + k / 3) % 1;
+      x.fillStyle = `rgba(255,51,85,${1 - q * 0.5})`;
+      x.beginPath(); x.arc(ax + (bx - ax) * q, ay + (by - ay) * q, 2.2 * u, 0, Math.PI * 2); x.fill();
+    }
+  }
+  // Gediminas Hill: locked red-brick tower in a shield ring
+  const hx = HILL.x * W, hy = HILL.y * H;
+  x.strokeStyle = `rgba(255,51,85,${0.5 + 0.3 * Math.sin(t / 400)})`; x.lineWidth = 2 * u;
+  x.beginPath(); x.arc(hx, hy, 20 * u, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#1e1416'; x.beginPath(); x.arc(hx, hy, 15 * u, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#7a2e22'; x.fillRect(hx - 4 * u, hy - 10 * u, 8 * u, 14 * u); x.fillRect(hx - 5 * u, hy - 11 * u, 10 * u, 2 * u);
+  x.fillStyle = '#ff3355'; x.fillRect(hx - 1 * u, hy - 6 * u, 2 * u, 2 * u);
+  label(x, u, hx, hy + 30 * u, HILL.name, 'locked · 4 towers left', '#ff3355');
+  // districts
+  for (const p of PLACES) {
+    const px = p.x * W, py = p.y * H, c = p.fallen ? '#4a5470' : col(p);
+    x.fillStyle = rgba(c, 0.12); x.beginPath(); x.arc(px, py, 22 * u, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = c; x.lineWidth = 2 * u; x.beginPath(); x.arc(px, py, 12 * u, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = c; x.fillRect(px - 2 * u, py - 8 * u, 4 * u, 12 * u);     // tower
+    if (p.fallen) { x.strokeStyle = '#4dff88'; x.lineWidth = 2 * u; x.beginPath(); x.moveTo(px - 6 * u, py); x.lineTo(px - 1 * u, py + 5 * u); x.lineTo(px + 7 * u, py - 5 * u); x.stroke(); }
+    label(x, u, px, py + 24 * u, p.name, p.fallen ? 'FALLEN' : p.sub, p.fallen ? '#6b7a9c' : c);
+    // side-mission dots
+    for (let k = 0; k < 3; k++) { const a = -1.9 + k * 0.6; x.fillStyle = k === 0 ? '#ffb02b' : '#2a3557'; x.beginPath(); x.arc(px + Math.cos(a) * 17 * u, py + Math.sin(a) * 17 * u, 1.8 * u, 0, Math.PI * 2); x.fill(); }
+  }
+  // the hub
+  const ux = HUB.x * W, uy = HUB.y * H;
+  x.fillStyle = 'rgba(41,240,255,0.15)'; x.beginPath(); x.arc(ux, uy, 20 * u, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#29f0ff'; x.lineWidth = 2 * u;
+  x.beginPath(); x.moveTo(ux - 7 * u, uy + 6 * u); x.lineTo(ux - 7 * u, uy - 2 * u); x.lineTo(ux, uy - 8 * u); x.lineTo(ux + 7 * u, uy - 2 * u); x.lineTo(ux + 7 * u, uy + 6 * u); x.closePath(); x.stroke();
+  label(x, u, ux, uy + 22 * u, HUB.name, 'safehouse · YOU', '#29f0ff');
+  x.fillStyle = '#6b7a9c'; x.font = `${9 * u}px ui-monospace, Consolas, monospace`; x.textAlign = 'left';
+  x.fillText('NERIS', 0.06 * W, 0.355 * H);
+}
+function label(x, u, px, py, a, b, c) {
+  x.textAlign = 'center'; x.font = `bold ${10 * u}px ui-monospace, Consolas, monospace`;
+  x.fillStyle = '#000'; x.fillText(a, px + u, py + u); x.fillStyle = c; x.fillText(a, px, py);
+  x.font = `${8 * u}px ui-monospace, Consolas, monospace`; x.fillStyle = '#6b7a9c'; x.fillText(b, px, py + 10 * u);
+}
+
+// ---- B: pixel aerial (90x160, scaled up crisp)
+const B = setup('b', 90, 160);
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const bBase = document.createElement('canvas'); bBase.width = 90; bBase.height = 160;
+{
+  const x = bBase.getContext('2d'), r = rng(2089), W = 90, H = 160;
+  x.fillStyle = '#05060a'; x.fillRect(0, 0, W, H);
+  // blocks of rooftops; each pixel takes the colour of the nearest district
+  const all = [...PLACES, { ...HUB, id: 'uzupis' }];
+  for (let y = 0; y < H; y += 3) for (let xx = 0; xx < W; xx += 3) {
+    if (r() < 0.18) continue; // streets
+    let best = null, bd = 9;
+    for (const p of all) { const d = Math.hypot(p.x - xx / W, (p.y - y / H) * 1.7); if (d < bd) { bd = d; best = p; } }
+    const theme = THEMES[best.id], near = Math.max(0, 1 - bd * 3.2);
+    x.fillStyle = r() < 0.5 ? '#0e0f18' : '#12131e'; x.fillRect(xx, y, 2, 2);
+    if (r() < 0.12 + near * 0.35) { x.fillStyle = rgba(theme.signs[Math.floor(r() * theme.signs.length)], 0.35 + near * 0.6); x.fillRect(xx + Math.floor(r() * 2), y + Math.floor(r() * 2), 1, 1); }
+  }
+  // roads
+  x.fillStyle = '#1a1c28';
+  for (const p of all) { const steps = 40; for (let i = 0; i < steps; i++) { const q = i / steps; x.fillRect(Math.round((p.x + (HILL.x - p.x) * q) * W), Math.round((p.y + (HILL.y - p.y) * q) * H) + 1, 1, 1); } }
+  // rivers
+  x.strokeStyle = '#0c2a3a'; x.lineWidth = 4; path(x, NERIS, W, H); x.stroke();
+  x.strokeStyle = '#163c50'; x.lineWidth = 1; path(x, NERIS, W, H); x.stroke();
+  x.strokeStyle = '#0c2a3a'; x.lineWidth = 2; path(x, VILNELE, W, H); x.stroke();
+  // the hill: dark mound with the brick tower
+  x.fillStyle = '#1a1210'; x.beginPath(); x.ellipse(HILL.x * W, HILL.y * H, 8, 5, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#7a2e22'; x.fillRect(HILL.x * W - 1, HILL.y * H - 6, 3, 6);
+}
+function drawB(t) {
+  const { x, W, H } = B;
+  x.drawImage(bBase, 0, 0);
+  for (const p of PLACES) {
+    const px = Math.round(p.x * W), py = Math.round(p.y * H), c = p.fallen ? '#3a4056' : col(p);
+    if (!p.fallen) {   // beam to the hill, a light running along it
+      const steps = 50, q = (t / 1500) % 1;
+      for (let i = 0; i < steps; i++) { const k = i / steps; x.fillStyle = Math.abs(k - q) < 0.06 ? '#ff6a80' : 'rgba(255,51,85,0.45)'; x.fillRect(Math.round(px + (HILL.x * W - px) * k), Math.round(py - 6 + (HILL.y * H - 6 - (py - 6)) * k), 1, 1); }
+    }
+    x.fillStyle = '#000'; x.fillRect(px - 2, py - 8, 4, 9);
+    x.fillStyle = c; x.fillRect(px - 1, py - 7, 2, 7);
+    x.fillStyle = p.fallen ? '#22263a' : (Math.sin(t / 300 + px) > 0 ? '#ffffff' : c); x.fillRect(px - 1, py - 8, 2, 1);
+  }
+  const hx = Math.round(HILL.x * W), hy = Math.round(HILL.y * H);
+  x.fillStyle = Math.sin(t / 400) > 0 ? '#ff3355' : '#8a1a2a'; x.fillRect(hx, hy - 5, 1, 1);
+  const ux = Math.round(HUB.x * W), uy = Math.round(HUB.y * H);
+  x.fillStyle = '#29f0ff'; x.fillRect(ux - 2, uy - 1, 5, 3); x.fillRect(ux - 1, uy - 2, 3, 1); x.fillRect(ux, uy - 3, 1, 1);
+  if (Math.sin(t / 250) > 0) { x.fillStyle = 'rgba(41,240,255,0.5)'; x.fillRect(ux - 3, uy + 3, 7, 1); }
+}
+
+// ---- C: holo table (tilted plane, cyan wireframe)
+const C = setup('c');
+function drawC(t) {
+  const { x, W, H } = C, u = W / 300;
+  x.fillStyle = '#020309'; x.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H * 0.52, sx = W * 0.95, sy = H * 0.42;
+  const P = (gx, gy, z = 0) => { const a = (gx - 0.5), b = (gy - 0.5); return [cx + (a - b) * sx * 0.62, cy + (a + b) * sy * 0.5 - z * u]; };
+  // table glow
+  const g = x.createRadialGradient(cx, cy, 0, cx, cy, W * 0.7); g.addColorStop(0, 'rgba(41,240,255,0.1)'); g.addColorStop(1, 'rgba(41,240,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(41,240,255,0.16)'; x.lineWidth = 1;
+  for (let i = 0; i <= 12; i++) { const k = i / 12; let a = P(k, 0), b = P(k, 1); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); a = P(0, k); b = P(1, k); x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
+  x.strokeStyle = 'rgba(41,240,255,0.45)'; x.lineWidth = 3 * u; x.beginPath(); NERIS.forEach(([a, b], i) => { const p = P(a, b); i ? x.lineTo(...p) : x.moveTo(...p); }); x.stroke();
+  const [hx, hy] = P(HILL.x, HILL.y);
+  const hillTop = [hx, hy - 52 * u];
+  const items = [...PLACES.map((p) => ({ ...p, h: 34 })), { ...HUB, id: 'uzupis', h: 10, hub: true }].sort((a, b) => a.x + a.y - (b.x + b.y));
+  for (const p of items) {
+    const [px, py] = P(p.x, p.y), c = p.hub ? '#29f0ff' : p.fallen ? '#3a4560' : col(p);
+    const top = [px, py - p.h * u];
+    if (!p.hub && !p.fallen) {   // the Howl arcs over the rooftops
+      x.strokeStyle = 'rgba(255,51,85,0.6)'; x.lineWidth = 1.5 * u; x.beginPath(); x.moveTo(...top);
+      const mx = (top[0] + hillTop[0]) / 2, my = Math.min(top[1], hillTop[1]) - 40 * u;
+      x.quadraticCurveTo(mx, my, ...hillTop); x.stroke();
+      const q = (t / 1400 + p.x) % 1, bx = (1 - q) * (1 - q) * top[0] + 2 * (1 - q) * q * mx + q * q * hillTop[0], by = (1 - q) * (1 - q) * top[1] + 2 * (1 - q) * q * my + q * q * hillTop[1];
+      x.fillStyle = '#ff6a80'; x.beginPath(); x.arc(bx, by, 2 * u, 0, Math.PI * 2); x.fill();
+    }
+    x.fillStyle = rgba(c, 0.18); x.beginPath(); x.ellipse(px, py, 16 * u, 8 * u, 0, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = c; x.lineWidth = 1.5 * u; x.beginPath(); x.moveTo(px - 4 * u, py); x.lineTo(px - 4 * u, top[1]); x.lineTo(px + 4 * u, top[1]); x.lineTo(px + 4 * u, py); x.stroke();
+    x.fillStyle = rgba(c, 0.25); x.fillRect(px - 4 * u, top[1], 8 * u, py - top[1]);
+    x.textAlign = 'center'; x.font = `bold ${9 * u}px ui-monospace, Consolas, monospace`; x.fillStyle = c; x.fillText(p.name, px, py + 16 * u);
+    if (p.fallen) { x.font = `${8 * u}px ui-monospace, Consolas, monospace`; x.fillStyle = '#6b7a9c'; x.fillText('FALLEN', px, py + 26 * u); }
+  }
+  // the hill column
+  x.strokeStyle = '#ff3355'; x.lineWidth = 2 * u;
+  x.beginPath(); x.moveTo(hx - 6 * u, hy); x.lineTo(hx - 5 * u, hillTop[1]); x.lineTo(hx + 5 * u, hillTop[1]); x.lineTo(hx + 6 * u, hy); x.stroke();
+  x.strokeStyle = `rgba(255,51,85,${0.35 + 0.25 * Math.sin(t / 380)})`; x.beginPath(); x.ellipse(hx, hy - 26 * u, 22 * u, 34 * u, 0, 0, Math.PI * 2); x.stroke();
+  x.textAlign = 'center'; x.font = `bold ${9 * u}px ui-monospace, Consolas, monospace`; x.fillStyle = '#ff3355'; x.fillText(HILL.name, hx, hy + 16 * u);
+  // scanlines
+  x.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = (t / 40) % 3; y < H; y += 3 * u) x.fillRect(0, y, W, 1);
+}
+
+function frame(t) { drawA(t); drawB(t); drawC(t); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+</script>
+</body></html>
