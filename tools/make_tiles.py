@@ -714,14 +714,77 @@ def pallets(img):
         lambda f, s, t, c: shade(c, 1.1) if int(s * 12 + t) % 5 == 0 else c)
 
 
-def truck(img):
-    box(img, 0, 0, 1, 1, 2, 16, hexc('c8ccd8'), hexc('a8aec0'), hexc('8890a4'),
-        lambda f, s, t, c: hexc('ff3355') if f != 'T' and 3 < t < 5 else (shade(c, 0.85) if f != 'T' and int(s * 8) % 2 == 0 else c), outline=False)
-    for (u, v) in ((0.2, 1.0), (0.8, 1.0)):
-        x, y = img.proj(u, v, 0)
-        for dx in range(-2, 2):
-            for dy in range(-3, 0):
-                img.put(x + dx, y + dy, hexc('07080c'))
+def truck(dx, dy):
+    """One square of a 3x2 box truck (map generator: 3 squares along x, 2 along y).
+    The whole vehicle is modelled in truck space (U 0..3, V 0..2) and each square
+    draws the part standing on it, so the six images line up into one truck.
+    Audit fix #6: was a flat near-white box, the brightest thing on the map.
+    Now dark gunmetal under the neon, cab facing the viewer (+U)."""
+    def clip(a0, a1, o):
+        return max(0.0, a0 - o), min(1.0, a1 - o)
+
+    def part(img, U0, V0, U1, V1, z0, z1, top, left, right, tex=None):
+        u0, u1 = clip(U0, U1, dx)
+        v0, v1 = clip(V0, V1, dy)
+        if u1 <= u0 or v1 <= v0:
+            return
+        # Faces at a slice boundary are hidden by the neighbouring square, but
+        # tex gets truck-space s along the face so ribs and stripes line up.
+        def wrap(f, s, t, c):
+            if f == 'L':
+                S = (dx + u0 + s * (u1 - u0) - U0) / (U1 - U0)
+            elif f == 'R':
+                S = (dy + v0 + s * (v1 - v0) - V0) / (V1 - V0)
+            else:
+                return tex(f, s, t, c) if tex else c
+            return tex(f, S, t, c) if tex else c
+        box(img, u0, v0, u1, v1, z0, z1, top, left, right, wrap, outline=False)
+
+    gun = hexc('2a3040')
+    def container(f, s, t, c):
+        if f == 'T':
+            return shade(c, 0.85) if int(s * 23 + t * 7) % 9 == 0 else c   # roof grime
+        if 4 <= t < 5:
+            return hexc('1d5560')                                           # dim reflective strip
+        if int(s * 26) % 3 == 0:
+            return shade(c, 0.72)                                           # ribs
+        if t > 13.5:
+            return shade(c, 1.25)                                           # rain-wet top lip
+        if int(s * 26) % 7 == 3 and t < 9:
+            return shade(c, 0.85)                                           # rust drip
+        return c
+
+    def cab(f, s, t, c):
+        if f == 'R' and 6.5 <= t < 10.5 and 0.12 < s < 0.88:
+            return hexc('3a7a88') if t >= 9.5 and s < 0.5 else hexc('123840')  # windshield + glint
+        if f == 'L' and 6.5 <= t < 10 and 0.15 < s < 0.7:
+            return hexc('123840')                                           # side window
+        if f == 'R' and 2 <= t < 3 and (s < 0.2 or s > 0.8):
+            return hexc('fff3b0')                                           # headlights
+        if f == 'R' and 3.5 <= t < 5 and 0.3 < s < 0.7:
+            return hexc('0b0d14')                                           # grille
+        return c
+
+    def d(img):
+        dark = hexc('0b0d14')
+        part(img, 0.15, 0.25, 2.85, 1.75, 0, 2, dark, dark, dark)                       # chassis
+        part(img, 0.1, 0.15, 2.05, 1.85, 2, 17, shade(gun, 1.2), gun, shade(gun, 0.7), container)
+        part(img, 2.12, 0.25, 2.9, 1.75, 2, 12, shade(hexc('33384a'), 1.2), hexc('33384a'), hexc('262b3a'), cab)
+        # wheels on the visible (+V) side
+        for U in (0.45, 0.95, 2.5):
+            if dy == 1 and dx <= U < dx + 1:
+                x, y = img.proj(U - dx, 1.75 - dy, 0)
+                for ox in range(-2, 2):
+                    for oy in range(-3, 0):
+                        img.put(x + ox, y + oy, hexc('07080c'))
+                img.put(x, y - 2, hexc('3a3f4c'))
+        # amber roof markers on the cab
+        if dx == 2:
+            for V in (0.4, 1.6):
+                if dy <= V < dy + 1:
+                    x, y = img.proj(2.5 - dx, V - dy, 12)
+                    img.put(x, y, hexc('ffb02b'))
+    return d
 
 
 def pillar(img):
@@ -802,7 +865,9 @@ def main():
     prop('cabinet', 15, cabinet)
     prop('server', 18, server)
     prop('pallets', 11, pallets)
-    prop('truck', 18, truck)
+    for tdy in range(2):
+        for tdx in range(3):
+            prop(f'truck_{tdx}{tdy}', 18, truck(tdx, tdy))
     prop('pillar', 32, pillar)
     prop('cover_generic', 11, generic_cover)
 
