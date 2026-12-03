@@ -875,6 +875,41 @@ export class BoardRenderer {
     return this.tintCache[key];
   }
 
+  /**
+   * One-pixel outline round every figure on a sprite sheet (cached): the
+   * transparent pixels that touch an opaque one, in `col`. Frames have empty
+   * margins, so outlines never bleed from one frame into the next.
+   */
+  outlined(name, im, col) {
+    this.outlineCache = this.outlineCache || {};
+    const key = name + col;
+    if (this.outlineCache[key]) return this.outlineCache[key];
+    const w = im.width, h = im.height;
+    const src = document.createElement('canvas');
+    src.width = w; src.height = h;
+    const sg = src.getContext('2d');
+    sg.drawImage(im, 0, 0);
+    const a = sg.getImageData(0, 0, w, h).data;
+    const out = sg.createImageData(w, h);
+    const n = parseInt(col.slice(1), 16);
+    const r = (n >> 16) & 255, gg = (n >> 8) & 255, b = n & 255;
+    const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3] > 100;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (solid(x, y)) continue;
+        if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
+          const i = (y * w + x) * 4;
+          out.data[i] = r; out.data[i + 1] = gg; out.data[i + 2] = b; out.data[i + 3] = 150;
+        }
+      }
+    }
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    cv.getContext('2d').putImageData(out, 0, 0);
+    this.outlineCache[key] = cv;
+    return cv;
+  }
+
   /** Chest height of a square, where shots come from and land. */
   chest(p) {
     const c = this.centre(p.x, p.y);
@@ -1032,9 +1067,17 @@ export class BoardRenderer {
       ctx.stroke();
     }
     if (u.team === 'player') {
-      // Cyan ring so you can always find yourself among the buildings.
-      ctx.strokeStyle = 'rgba(41,240,255,0.8)';
-      ctx.lineWidth = 1;
+      // Cyan ring so you can always find yourself among the buildings (audit
+      // fix #3: brighter, with a soft glow pool, so it reads on any floor).
+      const glow = ctx.createRadialGradient(c.x, c.y + 1, 1, c.x, c.y + 1, 12);
+      glow.addColorStop(0, 'rgba(41,240,255,0.32)');
+      glow.addColorStop(1, 'rgba(41,240,255,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + 1, 12, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(41,240,255,0.95)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.ellipse(c.x, c.y + 1, 10, 4.5, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -1065,6 +1108,13 @@ export class BoardRenderer {
           ctx.restore();
         } else ctx.drawImage(src, frame * sdef.frame, row * sdef.frame, sdef.frame, sdef.frame, fx0, fy0, sdef.draw, sdef.draw);
       };
+      // The hero gets a thin cyan outline (rim light) so it never melts into the
+      // floor or a neighbouring enemy; the same outline is drawn again, faintly,
+      // after everything else, so you can see yourself behind props and people.
+      if (u.team === 'player') {
+        blit(this.outlined(u.sprite, im, '#29f0ff'));
+        this.heroBlit = { blit, src: this.outlined(u.sprite, im, '#29f0ff'), alpha: d.alpha };
+      }
       blit(im);
       if (d.hitT && t - d.hitT < 180) {
         ctx.globalAlpha = 0.6;
@@ -1314,6 +1364,7 @@ export class BoardRenderer {
     }
     draws.sort((a, b) => a.k - b.k || a.k2 - b.k2);
     const living = [...this.disp.values()].filter((d) => d.alpha > 0 && this.shown(d));
+    this.heroBlit = null;
     for (const it of draws) {
       if (it.b) {
         // See-through buildings when someone stands just behind them.
@@ -1327,6 +1378,12 @@ export class BoardRenderer {
         this.drawBlock(b, faded, !seenK(b.k));
       } else if (it.pile) this.drawPile(it.pile, pulse);
       else this.drawFigure(it.u, it.d, t);
+    }
+    // X-ray outline: the hero's silhouette, faint, over whatever stands in front.
+    if (this.heroBlit) {
+      ctx.globalAlpha = 0.45 * this.heroBlit.alpha;
+      this.heroBlit.blit(this.heroBlit.src);
+      ctx.globalAlpha = 1;
     }
 
     // Threat lines: from where each enemy would attack to the threatened square.
@@ -1399,11 +1456,42 @@ export class BoardRenderer {
     // ---- screen space (crisp text and icons)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
+    // Bars and intent plates over the heads. Audit fix #3: when units stand next
+    // to each other their plates used to overlap and cover the hero. Each unit's
+    // stack (intent plate + HP bar) is a box; boxes are placed from the lowest
+    // on screen upward, and one that would overlap is lifted clear (a thin
+    // leader line joins a lifted stack to its head). The hero's goes last, on top.
+    const stacks = [];
     for (const d of this.disp.values()) {
       const u = this.unit(d.id);
       if (!u || d.alpha < 1 || !this.shown(d)) continue;
       const c = this.centre(d.x, d.y);
       const head = this.toScreen(c.x, c.y - this.figSize(u) + 2);
+      const plate = !this.busy && u.team === 'enemy' && u.alive && u.intent;
+      stacks.push({ d, u, head, x: head.x, top: head.y - (plate ? 17 : 2), bottom: head.y + 5, lift: 0 });
+    }
+    stacks.sort((a, b) => b.bottom - a.bottom);
+    const placed = [];
+    for (const s of stacks) {
+      for (let guard = 0; guard < 6; guard++) {
+        const hit = placed.find((p) => Math.abs(p.x - s.x) < 30 &&
+          s.top - s.lift < p.bottom - p.lift && s.bottom - s.lift > p.top - p.lift);
+        if (!hit) break;
+        s.lift = s.bottom - (hit.top - hit.lift) + 1;
+      }
+      placed.push(s);
+    }
+    stacks.sort((a, b) => (a.u.team === 'player') - (b.u.team === 'player'));
+    for (const { d, u, head: h0, lift } of stacks) {
+      const head = { x: h0.x, y: h0.y - lift };
+      if (lift > 3) {
+        ctx.strokeStyle = 'rgba(207,227,255,0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(h0.x + 0.5, h0.y + 4);
+        ctx.lineTo(h0.x + 0.5, head.y + 4);
+        ctx.stroke();
+      }
       // HP bar over the head.
       const bw = 26, ratio = clamp(d.hp / d.maxHp, 0, 1);
       ctx.fillStyle = '#05060c';
