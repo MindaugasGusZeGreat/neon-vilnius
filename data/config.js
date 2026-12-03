@@ -62,6 +62,24 @@ export const CONFIG = {
       5: { eddies: 700, scrap: 90, circuits: 20, chips: 3, blueprints: 3 }, // ~5
     },
   },
+    // XP and levels (owner, 2026-12-03). XP is kept even when knocked out.
+  xp: {
+    kill: { basic: 5, epic: 15, legendary: 40 }, // reinforcements give none (like loot)
+    extract: 20,            // bonus for getting out alive
+    first: 100,             // XP from level 1 to 2
+    growth: 1.5,            // each next level needs 50% more
+    maxLevel: 20,
+  },
+  talents: {
+    pointsPerLevel: 1,
+    tierPoints: { 1: 0, 2: 2, 3: 5 }, // points spent in the tree to open each tier
+  },
+  implants: {
+    baseSlots: 2,           // every skeleton starts with 2 slots...
+    slotsPerLevel: 1,       // ...and gets 1 more per upgrade level (L5 = 6)
+    build: { blueprints: 1, eddies: 150, scrap: 25, circuits: 6 },
+    removeCost: { scrap: 20 }, // taking an implant out (swapping) costs scrap; installing is free
+  },
   medkit: {
     heal: 15,               // HP restored by one medkit
     default: 2,             // medkits on missions started outside the hub (tutorial, free play)

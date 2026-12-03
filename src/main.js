@@ -25,6 +25,8 @@ import { TUTORIALS, TUTORIAL_DONE_TEXT } from '../data/tutorial.js';
 import { DISTRICTS } from '../data/districts.js';
 import * as profile from './core/profile.js';
 import { SKELETONS, PATHS } from '../data/skeletons.js';
+import { TALENT_TREES } from '../data/talents.js';
+import { IMPLANTS } from '../data/implants.js';
 import { drawHub, HUB_STATIONS } from './ui/hubScene.js';
 import { drawCityMap, cityMapHit } from './ui/cityMap.js';
 
@@ -573,12 +575,13 @@ function showHub(note = '') {
      ${walletHtml()}
      <div class="hub-scene-wrap"><canvas class="hub-scene" aria-hidden="true"></canvas>${stations}</div>
      <p>Wearing: ${wearingLine()}</p>
+     ${levelLine()}
      ${note ? `<p class="t-yellow">${note}</p>` : ''}`,
     {
       map: showCityMap,
       locker: showLocker,
       bench: () => showBench(),
-      bed: showTitle,
+      bed: showRest,
     });
   const cv = document.querySelector('#overlay-box .hub-scene');
   if (cv) drawHub(cv, {});
@@ -605,8 +608,10 @@ function showLocker() {
      <p class="t-dim small">Your skeleton gives HP and one skill and decides which weapons fit. The weapon gives 4 skills. Build new ones at the bench.</p>
      <h3>Skeletons</h3>${skels}
      ${weapons ? `<h3>Weapons</h3>${weapons}` : ''}
+     <button class="wide" data-action="implants">IMPLANTS (${p.installed.length}/${profile.implantSlots(p)} slots)</button>
      <button class="wide" data-action="back">BACK</button>`,
     {
+      implants: () => showImplants(),
       wear: (id) => { profile.wear(p, id); writeSave(save); showLocker(); },
       back: () => showHub(),
     });
@@ -643,6 +648,10 @@ function showBench(tab = 'build') {
       return `<div class="nv-panel bench-path dir-${dir}"><p>${itemRow(id, `${gearLine(id)} <span class="t-dim small">L${profile.itemLevel(p, id)}/${CONFIG.upgrade.maxLevel}</span><br><span class="t-dim small">${what}</span>`)}</p>
         ${cost ? btn('up', id, `UPGRADE TO L${profile.itemLevel(p, id) + 1}`, cost) : '<p class="t-dim">Max level.</p>'}</div>`;
     }).join('');
+  } else if (tab === 'implants') {
+    body = Object.entries(IMPLANTS).map(([id, imp]) => `<div class="nv-panel"><p><b>${imp.name}</b><br><span class="t-dim small">${imp.desc}</span></p>
+      ${p.implants.includes(id) ? `<p class="t-dim small">Built${p.installed.includes(id) ? ', installed' : ''}. Install or swap it in the locker.</p>`
+    : btn('implant', id, 'BUILD IMPLANT', profile.implantCost())}</div>`).join('');
   } else if (tab === 'medkit') {
     body = `<div class="nv-panel"><p class="item-row">${art('mat_medkits', 'item-art')}<span>Medkits in stock: <b>${p.medkits}</b>. You pack up to ${CONFIG.hub.packMedkits} per job; ones you don't use come back, but they're lost if you're knocked out.</span></p>
       ${btn('med', 'x', 'MAKE A MEDKIT', profile.medkitCost())}</div>`;
@@ -652,7 +661,7 @@ function showBench(tab = 'build') {
       ? p.damaged.map((id) => `<div class="nv-panel"><p>${itemRow(id, gearLine(id))}</p>${btn('fix', id, 'REPAIR', cost)}</div>`).join('')
       : '<p>Everything you own is in working order.</p>';
   }
-  const tabs = [['build', 'BUILD'], ['upgrade', 'UPGRADE'], ['medkit', 'MEDKITS'], ['repair', `REPAIR${p.damaged.length ? ` (${p.damaged.length})` : ''}`]]
+  const tabs = [['build', 'BUILD'], ['upgrade', 'UPGRADE'], ['implants', 'IMPLANTS'], ['medkit', 'MEDKITS'], ['repair', `REPAIR${p.damaged.length ? ` (${p.damaged.length})` : ''}`]]
     .map(([t, l]) => `<button class="bench-tab${t === tab ? ' on' : ''}" data-action="tab" data-arg="${t}">${l}</button>`).join('');
   hud.showOverlay(
     `<h2>BENCH</h2>${walletHtml()}<div class="bench-tabs">${tabs}</div>${body}<button class="wide" data-action="back">BACK</button>`,
@@ -661,8 +670,90 @@ function showBench(tab = 'build') {
       craft: (id) => { profile.craft(p, id); writeSave(save); showBench('build'); },
       up: (id) => { profile.upgrade(p, id); writeSave(save); showBench('upgrade'); },
       med: () => { profile.craftMedkit(p); writeSave(save); showBench('medkit'); },
+      implant: (id) => { profile.buildImplant(p, id); writeSave(save); showBench('implants'); },
       fix: (id) => { profile.repair(p, id); writeSave(save); showBench('repair'); },
       back: () => showHub(),
+    });
+}
+
+/** "LEVEL 3 · 140 / 250 XP · 2 talent points" under the hub picture. */
+function levelLine() {
+  const p = save.profile;
+  const lvl = profile.playerLevel(p);
+  const next = lvl < CONFIG.xp.maxLevel ? profile.xpForLevel(lvl + 1) : null;
+  const pts = profile.talentPoints(p);
+  return `<p class="small">LEVEL <b>${lvl}</b> · ${p.xp}${next ? ` / ${next}` : ''} XP` +
+    (pts > 0 ? ` · <span class="t-yellow">${pts} talent point${pts === 1 ? '' : 's'}: rest at the bed</span>` : '') + '</p>';
+}
+
+// The bed: rest, talents (reset is free for now, owner 2026-12-03), back to the title.
+function showRest() {
+  const p = save.profile;
+  hud.showOverlay(
+    `<h2>BED · REST</h2>${levelLine()}
+     <p class="t-dim small">Sleep on what you've learned. Talents of a tree only work while you wear its skeleton.</p>
+     <button class="wide primary" data-action="talents">TALENTS (${profile.talentPoints(p)} point${profile.talentPoints(p) === 1 ? '' : 's'})</button>
+     <button class="wide" data-action="reset" ${profile.talentsSpent(p) ? '' : 'disabled'}>RESET TALENTS (free)</button>
+     <button class="wide" data-action="title">TITLE SCREEN</button>
+     <button class="wide" data-action="back">BACK</button>`,
+    {
+      talents: () => showTalents(),
+      reset: () => { profile.resetTalents(p); writeSave(save); showRest(); },
+      title: showTitle,
+      back: () => showHub(),
+    });
+}
+
+function showTalents(open = null) {
+  const p = save.profile;
+  const treeId = open || (TALENT_TREES[p.skeleton] ? p.skeleton : 'chrome');
+  const tree = TALENT_TREES[treeId];
+  const tabs = Object.entries(TALENT_TREES).map(([id, t]) =>
+    `<button class="bench-tab${id === treeId ? ' on' : ''}" data-action="tree" data-arg="${id}">${t.label.toUpperCase()}${p.skeleton === id ? ' ●' : ''}</button>`).join('');
+  const rows = [1, 2, 3].map((tier) => {
+    const openTier = profile.tierOpen(p, treeId, tier);
+    const items = tree.talents.filter((t) => t.tier === tier).map((t) => {
+      const r = p.talents[t.id] || 0;
+      const ok = profile.canLearn(p, treeId, t.id);
+      return `<button class="loadout dir-${SKEL_DIR[treeId]}${r ? ' on' : ''}" data-action="learn" data-arg="${t.id}" ${ok ? '' : 'disabled'}>` +
+        `<b>${t.name}</b> <span class="t-yellow">${r}/${t.max}</span><br><span class="t-dim small">${t.text}</span></button>`;
+    }).join('');
+    return `<h3>Tier ${tier}${openTier ? '' : ` <span class="t-dim small">· opens after ${CONFIG.talents.tierPoints[tier]} points in this tree</span>`}</h3>${items}`;
+  }).join('');
+  const wearing = p.skeleton === tree.skeleton;
+  hud.showOverlay(
+    `<h2>TALENTS</h2>${levelLine()}<div class="bench-tabs talent-tabs">${tabs}</div>
+     <p class="small ${wearing ? 't-dim' : 't-yellow'}">${wearing ? 'You wear this skeleton: these talents are active.' : `Only active while you wear the ${SKELETONS[tree.skeleton].name}.`}</p>
+     ${rows}
+     <button class="wide" data-action="back">BACK</button>`,
+    {
+      tree: (id) => showTalents(id),
+      learn: (id) => { profile.learn(p, treeId, id); writeSave(save); showTalents(treeId); },
+      back: () => showRest(),
+    });
+}
+
+// Implants in the worn skeleton's slots. Installing is free, taking one out costs scrap.
+function showImplants() {
+  const p = save.profile;
+  const slots = profile.implantSlots(p);
+  const rm = CONFIG.implants.removeCost;
+  const row = (id) => {
+    const imp = IMPLANTS[id];
+    const inn = p.installed.includes(id);
+    const ok = inn ? profile.canAfford(p, rm) : p.installed.length < slots;
+    return `<div class="nv-panel"><p><b>${imp.name}</b>${inn ? ' <span class="t-dim">(installed)</span>' : ''}<br><span class="t-dim small">${imp.desc}</span></p>
+      <button class="wide${inn ? '' : ' primary'}" data-action="${inn ? 'out' : 'in'}" data-arg="${id}" ${ok ? '' : 'disabled'}>${inn ? `REMOVE · ${priceText(rm)}` : 'INSTALL'}</button></div>`;
+  };
+  hud.showOverlay(
+    `<h2>IMPLANTS</h2>
+     <p>${gearLine(p.skeleton)}: <b>${p.installed.length}/${slots}</b> slots used. Each skeleton upgrade level adds a slot.</p>
+     ${p.implants.length ? p.implants.map(row).join('') : '<p class="t-dim">No implants yet. Build them at the bench (IMPLANTS tab).</p>'}
+     <button class="wide" data-action="back">BACK</button>`,
+    {
+      in: (id) => { profile.install(p, id); writeSave(save); showImplants(); },
+      out: (id) => { profile.removeImplant(p, id); writeSave(save); showImplants(); },
+      back: () => showLocker(),
     });
 }
 
@@ -765,8 +856,13 @@ function showEnd() {
   // Hub jobs: unused packed medkits come home (lost on a knock-out). The tutorial's
   // medkits aren't from your stock, so they cost nothing.
   const packed = ui.fromHub ? state.medkitsPacked : 0;
-  if (hub && won) profile.bankLoot(save.profile, state.bag, ui.fromHub ? packed - state.medkits : 0);
-  if (hub && !won) profile.knockedOut(save.profile, packed);
+  const lvlBefore = profile.playerLevel(save.profile);
+  const xp = state.stats.xp || 0;
+  if (hub && won) profile.bankLoot(save.profile, state.bag, ui.fromHub ? packed - state.medkits : 0, xp);
+  if (hub && !won) profile.knockedOut(save.profile, packed, xp);
+  const gained = hub ? xp + (won ? CONFIG.xp.extract : 0) : 0;
+  const lvlUp = hub && profile.playerLevel(save.profile) > lvlBefore;
+  const xpHtml = hub ? `<p class="t-yellow">+${gained} XP${lvlUp ? ` · LEVEL UP: you're level ${profile.playerLevel(save.profile)}. Spend talent points at the bed.` : ''}</p>` : '';
   writeSave(save);
   if (won && tutorial) {
     save.progress.tutorialDone = true;
@@ -799,7 +895,7 @@ function showEnd() {
       <p>Your gear came back with you, but <b>damaged</b>: it will need repairs at the hub.</p>` : '');
   }
   hud.showOverlay(
-    head + `<div class="nv-stats"><span><b>${state.turn}</b>turns</span><span><b>${s.kills}</b>kills</span>` +
+    head + xpHtml + `<div class="nv-stats"><span><b>${state.turn}</b>turns</span><span><b>${s.kills}</b>kills</span>` +
       `<span><b>${s.damageDealt}</b>damage</span><span><b>${s.skillsUsed}</b>skills</span></div>
        ${hub ? `<button class="wide primary" data-action="hub">BACK TO THE SAFEHOUSE</button>`
     : `<button class="wide primary" data-action="again">${tutorial ? 'TRY AGAIN' : mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>

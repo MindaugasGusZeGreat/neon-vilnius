@@ -11,7 +11,8 @@
 - **Live, up to the latest `main`:** the tutorial, the hub base (profile, banking, damage and repair, hub/locker/bench/city map screens), the Lizdeika secure-call panel and the tutorial map art. Hub loop tested end to end.
 - **Hub art is live** (merged 79e54cb, 2026-12-03): isometric cutaway hub (`src/ui/hubScene.js`) and neon schematic city map (`src/ui/cityMap.js`). Tested at 412×915: hub → map → district tap → back, locker, bench; sim problems 0. Check page: tests/hub_scene.html.
 - **Skeletons, crafting, upgrades and medkits are live** (see PROGRESS.md 'Milestone 3, step 2'). Rules in src/core/profile.js and src/core/loadout.js, data in data/skeletons.js, data/loot.js, data/config.js (craft, upgrade).
-- **The Visuals chat** is idle after the hub art; next art batch is in the steps below.
+- **XP, talents (bed) and implants (bench + locker)** are live; see PROGRESS.md step 3. Data: data/talents.js, data/implants.js, CONFIG.xp/talents/implants.
+- **The Visuals chat** is working on art batch F (see next steps).
 
 ## Owner decisions for the hub (2026-12-03)
 
@@ -39,12 +40,14 @@
 
 ## Next steps (in order)
 
-1. Wait for the owner's feedback on skeletons/crafting/upgrades/medkits (live 2026-12-03).
-2. Ask the art director for: the common skeleton hero sprite (now a copy of player_fists), skeleton
-   sprites for chrome/ballistic/netrunner, blueprint/medkit/material icons (mat_<kind> in assets.js),
-   and a look for the bench tabs.
-3. Then the rest of milestone 3: implant slots and the first talent tree. Ask the owner about the
-   implant slot count when you get there.
+1. **Visuals is on art batch F** (skeleton sprites, kit/skeleton skill icons, mat_blueprints/mat_medkits,
+   item_<id> art, bench look, plus implant and talent icons and the talents/implants screens).
+   When it hands off: review, merge `visuals` with `--no-ff`, test at 320/412/440, publish.
+2. Get the owner's feedback on skeletons, crafting, upgrades, medkits, XP, talents and implants.
+3. Flag to the owner: with +50% per level, level 10 needs about 90 missions and level 20 is out of
+   reach. Suggest about +20% per level (CONFIG.xp.growth) if they want to reach 20.
+4. Then milestone 4 (first tower vertical slice): city map, 2-3 side missions, one guardian
+   tower with a mid-boss and a boss, short story text. Plan it with the owner first.
 
 ## Working rules that save tokens
 
