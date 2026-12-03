@@ -67,7 +67,7 @@ export const CONFIG = {
     kill: { basic: 5, epic: 15, legendary: 40 }, // reinforcements give none (like loot)
     extract: 20,            // bonus for getting out alive
     first: 100,             // XP from level 1 to 2
-    growth: 1.5,            // each next level needs 50% more
+    growth: 1.2,            // each next level needs 20% more (owner, 2026-12-03; may change later)
     maxLevel: 20,
   },
   talents: {

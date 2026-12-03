@@ -99,3 +99,4 @@
 
 ## 2026-12-03 (late night): art batch F live
 - Merged Visuals batch F (common/skeleton hero looks, kit + skeleton skill icons, mat_blueprints/medkits, item art, bench/locker look) and published. Checked 320x568 + 412x915: all bench tabs, talents, a common-kit fight; no broken images, no overflow; sim 0. Implant/talent icons still to come from Visuals.
+- Batch F add-on merged (implant/talent icons, XP bar, talent tiers, implant slot strip, hub labels fix). XP growth 1.5 -> 1.2 (owner): L10 at 2080 XP, L20 at 15475. Checked 320x568 hub/bench/locker/implants/talents, sim 0.

@@ -201,7 +201,7 @@ Owner decisions: no shop for now (a black market comes later); everything is bui
 - Browser at 412×915 and 320×568: bench tabs, building the Chrome Skeleton, locker, a job with 5 skill cards, extraction banking (blueprints, medkits) and the knock-out screen; the tutorial on the common kit. No horizontal scroll.
 
 ## Milestone 3, step 3: XP, talents and implants (2026-12-03)
-- **XP:** basic enemy 5, epic 15, legendary 40 (reinforcements give none), +20 for getting out. Kept even when knocked out. Level 2 at 100 XP, each next level needs 50% more; cap 20. The hub shows your level and XP; the end screen shows +XP and LEVEL UP.
+- **XP:** basic enemy 5, epic 15, legendary 40 (reinforcements give none), +20 for getting out. Kept even when knocked out. Level 2 at 100 XP, each next level needs 20% more (owner changed from 50%); cap 20. The hub shows your level and XP; the end screen shows +XP and LEVEL UP.
 - **Talents:** 1 point per level, spent at the **bed** (TALENTS). Three trees (Chrome, Ballistic, Netrunner), 5 talents each in 3 tiers (tier 2 opens after 2 points in that tree, tier 3 after 5). A tree only works while you wear its skeleton. **Reset is free** at the bed for now.
 - **Implants:** built at the bench (IMPLANTS tab: 1 blueprint, 150 eddies, 25 scrap, 6 circuits), installed in the locker (IMPLANTS button). **2 slots, +1 per skeleton upgrade level.** Installing is free; taking one out costs 20 scrap. Any implant fits any skeleton (hybrids).
 - First implants: Subdermal Armor (3 block each turn), Pain Editor (+10% HP), Kinetic Servos (+1 energy), Smart Link (+15% gun damage), Neural Buffer (+3 RAM and +1 RAM per turn, owner asked for more RAM), Reflex Booster (+1 move in combat).
