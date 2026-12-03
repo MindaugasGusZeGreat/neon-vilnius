@@ -112,3 +112,20 @@ All in the "Reusable components" section at the end of `css/style.css`. Set `--c
 
 Testing note: a hidden browser pane pauses animation frames and resize events. In tests, drive
 `renderer.frame()` from a timer and call `renderer.resize()` after changing the viewport.
+
+## Hub art (M3, done 2026-12-03)
+
+Owner picks: hub = concept C (isometric cutaway); city map = concept A (neon schematic) over B's rooftops.
+
+**src/ui/hubScene.js** — `drawHub(canvas, { hot, t })`, `HUB_STATIONS` (+ `hubStationRect`, `hubHit`, `hubSceneBox`).
+- 150×200 art px, crisp, "contain" in the canvas. Station x/y/w/h are fractions of the scene box = the canvas when the wrap is 3:4.
+- Layout: double-height garage (roller door left wall, locker, bench + skeleton under a cyan lamp, stair on the right) with the flat on a back mezzanine (map table + hologram, Lizdeika's screen on the left wall, bed under the lit back window, railing). A full upper slab hid the garage, so the flat is a mezzanine.
+- `t` adds rain and a flickering garage bulb; main.js currently draws once with no `t` (static is fine).
+- CSS: `.hub-scene-wrap` is now `width: min(100%, 56vh*3/4)` + `aspect-ratio: 3/4` (the old `max-height` broke the 3:4 shape, so buttons would drift off their objects).
+
+**src/ui/cityMap.js** — `drawCityMap(canvas, data, t)`, `cityMapHit(canvas, data, px, py)`, `CITY_MAP_DEFAULTS`.
+- Text/ring scale `u = min(w, h)/320`; labels never below 11/9 CSS px. Hill sub-label is "N towers left" / "OPEN".
+- Hill = district with id or theme `'hill'`.
+
+**Check page:** tests/hub_scene.html (same markup as the game, hot toggles, district state cycling, tap readouts).
+Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), in-game hub → map → district tap, sim.html problems: 0.
