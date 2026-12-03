@@ -8,6 +8,7 @@
 //   enemies    [min, max] enemies placed at the start, in groups
 //   stashes    [min, max] loot stashes hidden around the map
 //   medkits    how many you bring (later: bought at the hub and packed before a mission)
+//   theme      colour mood from data/themes.js (art director's list)
 //   objective  'extract' = reach the exit at the far end; 'clear' = kill everyone
 //   waves      null = nobody comes; otherwise reinforcements arrive once the
 //              alarm is up (anyone has spotted you): first wave 'delay' turns
@@ -18,6 +19,7 @@ export const MISSIONS = {
     name: 'Užupis back streets',
     district: 'Užupis',
     recipe: 'streets',
+    theme: 'uzupis',
     walkable: [500, 1000],   // owner, round 12: half size while testing
     enemies: [7, 10],
     stashes: [3, 5],
@@ -30,6 +32,7 @@ export const MISSIONS = {
     name: 'Vilnelė riverside warehouse',
     district: 'Užupis',
     recipe: 'warehouse',
+    theme: 'riverside',          // interim until the warehouse district has its own
     walkable: [550, 1000],
     enemies: [7, 10],
     stashes: [3, 5],
@@ -42,6 +45,7 @@ export const MISSIONS = {
     name: 'Užupis back street',
     district: 'Užupis',
     map: 'underpass',
+    theme: 'uzupis',
     objective: 'clear',
     medkits: 2,
     waves: null,
