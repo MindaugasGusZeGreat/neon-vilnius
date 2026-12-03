@@ -326,10 +326,170 @@ def kovas():
     return p
 
 
+# ---- the Ferrets (art batch K): lit from below by an amber sodium stairwell lamp
+FUR_P = ramp('1c0f08', '3a2010', '5e3820', '84552e', 'b07a48')
+CREAM = ramp('6a5a40', '9a8664', 'c8b48c', 'e8d4a8', 'fff4dc')
+HAIR = ramp('060506', '100d0e', '1c1618', '2a2224', '3c3234')
+SUIT = ramp('0c0a10', '1c1824', '2e2638', '443a52', '5e5070')
+CHROME_P = ramp('161a26', '3a4256', '6c7890', 'a6b4ca', 'e8f0ff')
+SKIN_D = ramp('2e1a12', '5a3626', '8a5a42', 'b47e60', 'd8a888')
+MASK_C = hexc('120c0e')
+
+
+def sodium(p):
+    """Amber stairwell light on the lower-left rim."""
+    for y in range(S):
+        for x in range(S):
+            c = p.get(x, y)
+            if c[3] and c != OUTLINE and (x == 0 or not p.get(x - 1, y)[3] or p.get(x - 1, y) == OUTLINE):
+                if y > 10:
+                    p.put(x, y, (255, 184, 77, 110))
+                break
+
+
+def kiaune():
+    """Kiaunė, the Marten: a lean pale face, the marten's dark mask band over red
+    eyes, black hair swept over one side, a thick marten-fur collar with a cream
+    throat, a knife hilt at the shoulder."""
+    p = Pic()
+    cx = 15.5
+    # shoulders: dark fitted suit
+    for y in range(22, S):
+        half = 8 + (y - 22) * 0.9
+        for x in range(S):
+            d = (x + 0.5 - cx) / half
+            if abs(d) <= 1:
+                p.put(x, y, shade(SUIT, 0.45 - d * 0.25 - (y - 22) * 0.01))
+    # knife hilt over the right shoulder
+    for i in range(6):
+        p.put(23 + i // 2, 21 - i, CHROME_P[3] if i > 2 else HAIR[3])
+    p.put(26, 17, CHROME_P[4])
+    # face: narrow and pale
+    for y in range(7, 21):
+        half = 4.6 - max(0, y - 15) * 0.7 - max(0, 8.5 - y) * 0.8
+        for x in range(S):
+            dx = x + 0.5 - cx
+            if abs(dx) <= half:
+                p.put(x, y, shade(SKIN_C, 0.62 - dx * 0.07 - (y - 7) * 0.008))
+    # fur collar: a thick ruff with a cream throat
+    for y in range(17, 25):
+        half = 7.5 + math.sin((y - 17) / 7 * math.pi) * 2.5
+        for x in range(S):
+            dx = x + 0.5 - cx
+            if abs(dx) <= half and not (y < 20 and abs(dx) < 3.2):
+                v = 0.5 - dx * 0.05 + 0.18 * math.sin(x * 1.7 + y * 0.9)
+                p.put(x, y, shade(FUR_P, v))
+    for (x, y) in ((14, 20), (15, 20), (16, 20), (17, 20), (15, 21), (16, 21), (14, 19), (17, 19)):
+        p.put(x, y, CREAM[3] if x < 16 else CREAM[2])
+    # hair: dark cap, long fringe swept down over the left side
+    for y in range(3, 11):
+        half = 5.8 - max(0, 5 - y) * 0.8
+        for x in range(S):
+            if abs(x + 0.5 - cx) <= half:
+                p.put(x, y, shade(HAIR, 0.5 + (x - cx) * 0.03))
+    for y in range(8, 16):
+        for x in range(10, 13 - (y - 8) // 4):
+            p.put(x, y, HAIR[2] if x == 10 else HAIR[1])
+    # tail of hair falling behind the right shoulder
+    for y in range(9, 22):
+        p.put(21, y, HAIR[2]); p.put(22, y, HAIR[1])
+    # the mask band and red eyes
+    for x in range(10, 21):
+        p.put(x, 12, MASK_C)
+        p.put(x, 13, MASK_C if 11 <= x <= 20 else p.get(x, 13))
+    p.put(13, 12, RED[2]); p.put(14, 12, RED[1]); p.put(18, 12, RED[2]); p.put(19, 12, RED[3])
+    # nose, a thin mouth, a pale scar
+    p.put(16, 15, SKIN_C[2]); p.put(16, 16, SKIN_C[1])
+    for x in (15, 16, 17):
+        p.put(x, 18, SKIN_C[1])
+    p.put(19, 15, SKIN_C[4]); p.put(19, 16, SKIN_C[4])
+    p.outline()
+    sodium(p)
+    floodlight_red(p)
+    return p
+
+
+def floodlight_red(p):
+    """A faint red rim on the right: the hostile line."""
+    for y in range(S):
+        for x in range(S - 1, -1, -1):
+            c = p.get(x, y)
+            if c[3] and c != OUTLINE:
+                p.put(x, y, (255, 51, 85, 70))
+                break
+
+
+def seskas():
+    """Šeškas, the Ferret: a broad head with hair slicked back and a grey streak,
+    the ferret's mask tattooed across red eyes, gold teeth, a fur mantle and the
+    tops of two oversized chrome arms."""
+    p = Pic()
+    cx = 15.5
+    # chrome shoulders, huge, filling the bottom corners
+    for y in range(20, S):
+        for x in range(S):
+            for sx in (4.0, 27.0):
+                d = math.hypot((x + 0.5 - sx) / 7.5, (y + 0.5 - 29) / 9.0)
+                if d <= 1:
+                    v = 0.7 - (x + 0.5 - sx) * 0.05 * (1 if sx < 16 else -1) - (y - 20) * 0.02
+                    p.put(x, y, shade(CHROME_P, v))
+    for y in (24, 27, 30):
+        for x in list(range(0, 8)) + list(range(24, 32)):
+            if p.get(x, y)[3]:
+                p.put(x, y, CHROME_P[1])
+    p.put(5, 25, RED[2]); p.put(26, 25, RED[2]); p.put(5, 28, RED[1]); p.put(26, 28, RED[1])
+    # fur mantle across the neck
+    for y in range(19, 27):
+        half = 8.0 + (y - 19) * 0.3
+        for x in range(S):
+            dx = x + 0.5 - cx
+            if abs(dx) <= half and not (y < 22 and abs(dx) < 3.6):
+                p.put(x, y, shade(FUR_P, 0.5 - dx * 0.03 + 0.2 * math.sin(x * 1.9 + y * 1.1)))
+    # gold chain in the gap
+    for x, y in ((13, 23), (14, 24), (15, 25), (16, 25), (17, 24), (18, 23)):
+        p.put(x, y, GOLD[3] if x < 16 else GOLD[2])
+    # neck and a broad face
+    for y in range(6, 22):
+        half = 5.8 - max(0, y - 16) * 0.55 - max(0, 8 - y) * 0.9
+        for x in range(S):
+            dx = x + 0.5 - cx
+            if abs(dx) <= half:
+                p.put(x, y, shade(SKIN_D, 0.5 - dx * 0.06 - (y - 6) * 0.006))
+    # slicked-back hair with a grey streak
+    for y in range(3, 9):
+        half = 6.2 - max(0, 5 - y) * 0.9
+        for x in range(S):
+            if abs(x + 0.5 - cx) <= half:
+                p.put(x, y, shade(HAIR, 0.45 + 0.15 * math.sin(x * 0.9)))
+    for y in range(3, 8):
+        p.put(17, y, (138, 142, 152, 255)); p.put(18, y + 1, (100, 104, 114, 255))
+    # the tattooed mask: a dark band dipping to points under each eye
+    for x in range(9, 23):
+        p.put(x, 11, MASK_C); p.put(x, 12, MASK_C)
+    for x in (11, 12, 19, 20):
+        p.put(x, 13, MASK_C)
+    p.put(12, 11, RED[2]); p.put(13, 11, RED[3]); p.put(18, 11, RED[2]); p.put(19, 11, RED[1])
+    # heavy brow, broken nose, a grin of gold teeth
+    for x in range(10, 22):
+        p.put(x, 10, SKIN_D[1])
+    p.put(15, 14, SKIN_D[3]); p.put(16, 14, SKIN_D[1]); p.put(15, 15, SKIN_D[2]); p.put(16, 16, SKIN_D[0])
+    for x in range(12, 20):
+        p.put(x, 18, SKIN_D[0])
+    for x in (14, 15, 17):
+        p.put(x, 18, GOLD[2])
+    p.put(16, 18, GOLD[3])
+    p.outline()
+    sodium(p)
+    floodlight_red(p)
+    return p
+
+
 def main():
     write_png('portraits/lizdeika.png', lizdeika().px)
     write_png('portraits/rauda.png', rauda().px)
     write_png('portraits/kovas.png', kovas().px)
+    write_png('portraits/kiaune.png', kiaune().px)
+    write_png('portraits/seskas.png', seskas().px)
     print('portraits written')
 
 

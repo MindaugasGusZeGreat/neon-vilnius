@@ -212,3 +212,16 @@ Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), i
 - **Armour badge**: new 8 px `icon_armor` (a gold breastplate) replaces `icon_shield` on the gold armour number. The ARMOUR BROKEN text is unchanged.
 - **Implant**: `imp_bulwark`, a crenellated steel shield plate on the implant base.
 - **Check page**: `tests/units.html` animates every sheet in `data/sprites.js` (`?f=` filter, `?z=` zoom).
+
+## Art batch K: the Ferrets, Kiaunė and Šeškas (2026-12-03)
+
+- **Palette**: dusty olive and brown scavenged layers, salvaged chrome, amber sodium-lamp tags (`SODIUM` ffb84d). The bosses wear a dark "bandit mask" band across red eyes, the gang's motif.
+- **Enemy sheets** (`tools/make_enemies.py`, same rig, all five animations, front and back):
+  - `fr_runner`: hunched, grey hood, faded red scarf, one red cyber-eye, a chrome plate strapped on the chest, the amber ferret tag on the back. New `stab` attack (a low lunging thrust).
+  - `fr_scatter`: long brown coat with a red-shell bandolier, knit cap, respirator with amber filters, a taped sawn-off double barrel (`sawnoff`, rifle hold).
+  - `fr_lurker` (epic): crouched in a ragged dark cloak and cowl with a red eye slit, purple trim, a long blade (`swing`).
+  - `kiaune` (frame 80): fitted dark suit, crossed knife harness, marten-fur collar with a cream throat, black hair with a long tail, a knife in each hand. New `twin` attack (an X cut).
+  - `seskas` (frame 96): bare tattooed upper arms into oversized chrome forearms, a fur mantle, a gold chain, slicked hair with a grey streak, gold teeth.
+  - `seskas_p2` (FRENZY): forearms red-hot (`CHROME_HOT`) with rising steam, brighter eyes, a red back tag. The renderer swaps it in through the batch J `_p2` rule.
+- **Portraits**: `portrait_kiaune` and `portrait_seskas`, lit by an amber stairwell lamp from below-left with a faint red hostile rim.
+- **Intent**: new 8 px `icon_vanish` (a figure breaking into purple specks) replaces `icon_move` + '?' for Kiaunė's vanish.

@@ -120,20 +120,20 @@ export const ENEMIES = {
   // ---------------------------------------------------------------- the Ferrets (the Stacks)
   // Šeškas' street gang in the Šeškinė apartment blocks: fast, close, sneaky.
   // The Stacks teach close-range ambushes, flanking and watching every corridor
-  // (STORY.md). Sprites borrow street art until art batch K.
+  // (STORY.md). Sprites: art batch K; Šeškas swaps to seskas_p2 in FRENZY.
   fr_runner: {
-    tier: 'basic', faction: 'ferrets', name: 'Ferret Runner', sprite: 'punk', hp: 10, move: 6, patrolMove: 3, flying: false,
+    tier: 'basic', faction: 'ferrets', name: 'Ferret Runner', sprite: 'fr_runner', hp: 10, move: 6, patrolMove: 3, flying: false,
     attack: { damage: 5, range: 1, los: true, kind: 'melee' },
     pattern: ['attack'],
   },
   fr_scatter: {
-    tier: 'basic', faction: 'ferrets', name: 'Ferret Scattergun', sprite: 'gunner', hp: 12, move: 4, patrolMove: 2, flying: false,
+    tier: 'basic', faction: 'ferrets', name: 'Ferret Scattergun', sprite: 'fr_scatter', hp: 12, move: 4, patrolMove: 2, flying: false,
     attack: { damage: 8, range: 3, los: true, kind: 'shot', falloff: 2 },
     pattern: ['attack', 'cover', 'attack'],
     cover: { block: 4 },
   },
   fr_lurker: {
-    tier: 'epic', faction: 'ferrets', name: 'Ferret Lurker', sprite: 'enforcer', hp: 26, move: 4, patrolMove: 0, flying: false,
+    tier: 'epic', faction: 'ferrets', name: 'Ferret Lurker', sprite: 'fr_lurker', hp: 26, move: 4, patrolMove: 0, flying: false,
     lurk: true, ambush: 1.5,
     attack: { damage: 11, range: 1, los: true, kind: 'melee' },
     pattern: ['attack', 'attack', 'cover'],
@@ -164,7 +164,7 @@ export const ENEMIES = {
   kiaune: {
     // Mid-boss: Kiaunė, the Marten, Šeškas' knife. Every few turns she slips out
     // of sight and comes back from another side: watch every corridor.
-    tier: 'boss', faction: 'ferrets', name: 'Kiaunė, the Marten', sprite: 'rauda', hp: 60, move: 5, patrolMove: 0, flying: false,
+    tier: 'boss', faction: 'ferrets', name: 'Kiaunė, the Marten', sprite: 'kiaune', hp: 60, move: 5, patrolMove: 0, flying: false,
     scale: 1.15, ambush: 1.5,
     attack: { damage: 9, range: 1, los: true, kind: 'melee' },
     pattern: ['call', 'attack', 'attack', 'vanish'],
@@ -174,7 +174,7 @@ export const ENEMIES = {
     // Boss: Šeškas, the Ferret. Chrome arms, fast and deadly up close; dives
     // into the vents and bursts out where you stood. At half HP: FRENZY, he
     // calls runners, hits twice a turn and takes more damage.
-    tier: 'boss', faction: 'ferrets', name: 'Šeškas, the Ferret', sprite: 'bruiser', hp: 120, move: 4, patrolMove: 0, flying: false,
+    tier: 'boss', faction: 'ferrets', name: 'Šeškas, the Ferret', sprite: 'seskas', hp: 120, move: 4, patrolMove: 0, flying: false,
     scale: 1.3, immune: ['push'],
     attack: { damage: 10, range: 1, los: true, kind: 'melee' },
     pattern: ['attack', 'vent', 'attack'],

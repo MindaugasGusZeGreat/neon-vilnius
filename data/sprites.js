@@ -40,6 +40,12 @@ export const SPRITES = {
   rauda: { ...HERO, frame: 80, draw: 40, ground: 77 },
   kovas: { ...HERO, frame: 96, draw: 48, ground: 92 },
   kovas_p2: { ...HERO, frame: 96, draw: 48, ground: 92 },
+  // The Ferrets (art batch K). Kiaunė uses Rauda's 80 px frame; Šeškas and his
+  // FRENZY sheet (seskas_p2, swapped in by the renderer) the 96 px one.
+  fr_runner: HERO, fr_scatter: HERO, fr_lurker: HERO,
+  kiaune: { ...HERO, frame: 80, draw: 40, ground: 77 },
+  seskas: { ...HERO, frame: 96, draw: 48, ground: 92 },
+  seskas_p2: { ...HERO, frame: 96, draw: 48, ground: 92 },
 };
 
 /** Row of the sheet for a view + animation. */

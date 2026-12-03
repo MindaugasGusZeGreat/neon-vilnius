@@ -26,6 +26,12 @@ export const ASSETS = {
   rauda: 'assets/units/rauda.png',
   kovas: 'assets/units/kovas.png',
   kovas_p2: 'assets/units/kovas_p2.png', // Kovas in LOCKDOWN (phase 2)
+  fr_runner: 'assets/units/fr_runner.png', // the Ferrets (art batch K)
+  fr_scatter: 'assets/units/fr_scatter.png',
+  fr_lurker: 'assets/units/fr_lurker.png',
+  kiaune: 'assets/units/kiaune.png',
+  seskas: 'assets/units/seskas.png',
+  seskas_p2: 'assets/units/seskas_p2.png', // Šeškas in FRENZY (phase 2)
 
   // Isometric map tiles. Floor diamonds are 32x16; blocks are the same diamond
   // raised up (wall 32x36, cover 32x25) with the top face in the top 16 rows.
@@ -41,6 +47,7 @@ export const ASSETS = {
   icon_shot: 'assets/icons/shot.png',
   icon_shield: 'assets/icons/shield.png',
   icon_armor: 'assets/icons/armor.png',
+  icon_vanish: 'assets/icons/vanish.png',
   icon_heal: 'assets/icons/heal.png',
   icon_buff: 'assets/icons/buff.png',
   icon_call: 'assets/icons/call.png',
@@ -71,4 +78,6 @@ export const ASSETS = {
   portrait_lizdeika: 'assets/portraits/lizdeika.png',
   portrait_rauda: 'assets/portraits/rauda.png',
   portrait_kovas: 'assets/portraits/kovas.png',
+  portrait_kiaune: 'assets/portraits/kiaune.png',
+  portrait_seskas: 'assets/portraits/seskas.png',
 };

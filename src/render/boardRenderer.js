@@ -1959,7 +1959,7 @@ export class BoardRenderer {
     const it = u.intent;
     const map = {
       attack: [it.kind === 'melee' ? 'icon_melee' : 'icon_shot', it.hits > 1 ? `${it.damage}x${it.hits}` : String(it.damage), '#ff3355'],
-      vanish: ['icon_move', '?', '#9b5cff'],
+      vanish: ['icon_vanish', '', '#9b5cff'],
       cover: ['icon_shield', `+${it.block}`, '#29f0ff'],
       heal: ['icon_heal', `+${it.amount}`, '#4dff88'],
       buff: ['icon_buff', `+${it.amount}`, '#ff9a2b'],
