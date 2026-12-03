@@ -163,3 +163,18 @@ Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), i
   - They are used on the bench tabs, every bench action button, install/remove, and the locker's IMPLANTS button.
   - Upgrade panels get a level strip (lit/dark chevrons, one per level).
   - The blueprint cost already uses `mat_blueprints`.
+
+## Batch H (2026-12-04): title and save slots
+
+- **Title background** (`src/ui/titleBg.js`, `startTitleBg(canvas)`, replaces `animateTitle`): a 180×300 art-px Vilnius night, cover-scaled with crisp pixels.
+  - Three skyline layers drift slowly (parallax).
+  - Gediminas Hill holds the Iron Wolf citadel with a red beam. Every 6 s the Howl rings out, and the five relay towers blink in turn.
+  - Also: three flying-traffic lanes, flickering neon signs, a wet street with wobbling reflections, rain in two depths, and a far lightning flash.
+  - It stops when its canvas leaves the page. It draws its first frame at once.
+  - `prefers-reduced-motion`: one still frame, redrawn only on resize.
+- **Logo / START**: a red "● OFF THE HOWL · UNREGISTERED" kicker. The logo has a chromatic glitch every ~5 s (CSS, via `data-text`). START has cut corners, a pulse, a light sweep and a blinking ▶. DEV stays bottom-right at 44×44.
+- **Menus** (tone `menu`, `menuScreen()` in main.js): the start menu and slot screens sit on the same city behind a veil, with a scanline overlay.
+  - Menu buttons have 32 px icons (`ui_new`, `ui_load`, `ui_help`, `ui_back`) and a sub-line.
+  - Slot cards show the worn skeleton's `item_*` art with an LV chip in its direction colour. Empty slots are dashed, with a + in NEW mode.
+  - Overwrite/delete confirms outline the slot in red and use `ui_delete`.
+- **Transition**: START and menu BACK to the title glitch out (260 ms). Menus glitch in (320 ms). Both are skipped under reduced motion.

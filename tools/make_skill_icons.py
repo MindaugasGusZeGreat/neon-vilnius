@@ -1182,6 +1182,51 @@ UI_ART = {'build': ui_build, 'upgrade': ui_upgrade, 'repair': ui_repair, 'medkit
           'lvl_on': ui_lvl(True), 'lvl_off': ui_lvl(False), 'back': ui_back}
 
 
+# ------------------------------------------------- title menu icons (art batch H)
+def ui_new():
+    ic = Icon()
+    # a fresh skeleton chip with a pink plus: NEW GAME
+    ic.rect(4, 4, 16, 16, lambda x, y: lit(GUNMETAL, x, y, 4, 4, 20, 20))
+    ic.rect(10, 6, 4, 12, PINK[3]); ic.rect(6, 10, 12, 4, PINK[3])
+    ic.rect(10, 6, 4, 1, PINK[4]); ic.rect(6, 10, 1, 4, PINK[4])
+    ic.outline()
+    ic.glow(12, 12, 12, PINK[2], 60)
+    return ic
+
+
+def ui_load():
+    ic = Icon()
+    # a data shard with a cyan read light: LOAD GAME
+    ic.poly([(5, 3), (16, 3), (20, 7), (20, 21), (5, 21)], lambda x, y: lit(STEEL, x, y, 5, 3, 20, 21))
+    ic.rect(8, 4, 8, 6, GUNMETAL[1]); ic.rect(13, 5, 2, 4, STEEL[3])
+    ic.rect(7, 13, 11, 6, CYAN[1]); ic.rect(8, 14, 9, 1, CYAN[3]); ic.rect(8, 16, 6, 1, CYAN[2])
+    ic.outline()
+    ic.glow(12, 16, 8, CYAN[2], 50)
+    return ic
+
+
+def ui_help():
+    ic = Icon()
+    # a terminal window with a yellow question mark: HOW TO PLAY
+    ic.rect(3, 4, 18, 16, GUNMETAL[1]); ic.rect(3, 4, 18, 2, STEEL[2])
+    q = SHOCK[3]
+    ic.rect(9, 8, 6, 2, q); ic.rect(14, 9, 2, 4, q); ic.rect(11, 12, 4, 2, q); ic.rect(11, 13, 2, 2, q); ic.rect(11, 16, 2, 2, q)
+    ic.outline()
+    return ic
+
+
+def ui_delete():
+    ic = Icon()
+    # a red cross over a shard: DELETE
+    ic.poly([(6, 4), (15, 4), (18, 7), (18, 20), (6, 20)], lambda x, y: lit(GUNMETAL, x, y, 6, 4, 18, 20))
+    ic.line(5, 6, 19, 20, FIRE[2], 2); ic.line(19, 6, 5, 20, FIRE[2], 2)
+    ic.outline()
+    return ic
+
+
+UI_ART.update({'new': ui_new, 'load': ui_load, 'help': ui_help, 'delete': ui_delete})
+
+
 ITEMS = {'eddies': mat_eddies, 'scrap': mat_scrap, 'circuits': mat_circuits, 'chips': mat_chips,
          'blueprints': mat_blueprints, 'medkits': mat_medkits}
 
