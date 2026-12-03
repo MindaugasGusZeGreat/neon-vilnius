@@ -220,3 +220,46 @@ ul.help li { margin: 7px 0; line-height: 1.45; padding-left: 10px; border-left: 
 .loadout.dir-arms { --c: #ff2bd6; }
 .loadout.dir-gun { --c: #ff9a2b; }
 .loadout.dir-head { --c: #9b5cff; }
+
+/* ---- notches and rounded corners (iPhone Dynamic Island, punch-hole cameras).
+   index.html sets viewport-fit=cover, so keep buttons and text out of the
+   unsafe strip at the top; the board itself may run under it. */
+#zoom-btns { top: calc(4px + env(safe-area-inset-top)); right: calc(4px + env(safe-area-inset-right)); }
+#feed { top: calc(6px + env(safe-area-inset-top)); left: calc(6px + env(safe-area-inset-left)); }
+#overlay {
+  padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
+    calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+}
+/* See-through zoom buttons: still 44 px to tap, but the board shows through. */
+#zoom-btns button { background: rgba(11, 15, 30, 0.55); border-color: rgba(44, 58, 92, 0.8); }
+
+/* ---- compact layout for short screens (audit fix #1).
+   On a 320x568 phone the panels under the board took 60% of the screen. Here
+   they shrink: one tight status block, a 2-line info line, and skill cards
+   that show name, icon, cost and range only (tapping a skill puts its full
+   text in the info line). Every button stays at least 44 px. */
+@media (max-height: 700px) {
+  #hud { padding: 3px 6px 2px; }
+  #hp-row { gap: 4px; }
+  .bar { height: 8px; }
+  #hp-val { min-width: 0; font-size: 11px; }
+  .lbl { font-size: 11px; }
+  #stat-row { margin-top: 2px; gap: 3px; flex-wrap: nowrap; overflow: hidden; }
+  .chip { font-size: 10px; padding: 1px 4px; }
+  #turn-val { display: none; }
+  #info { height: 50px; padding: 3px 4px 3px 6px; font-size: 11px; line-height: 1.3; }
+  #btn-confirm { height: 40px; min-height: 40px; width: 92px; }
+  #hand { height: 86px; padding: 8px 4px 2px; gap: 3px; }
+  .card { height: 76px; padding: 3px 3px 2px; }
+  .card .name { min-height: 0; font-size: 10px; }
+  .card .desc { display: none; }
+  .card img { width: 22px; height: 22px; margin: 1px 0; }
+  .card.selected { transform: translateY(-6px); }
+  #controls { padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
+  #controls button { padding: 0 8px; }
+}
+/* Very narrow phones: drop the letter-spacing on the control buttons so
+   END TURN stays on one line. */
+@media (max-width: 340px) {
+  #controls button { letter-spacing: 0; padding: 0 6px; }
+}

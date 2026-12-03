@@ -28,7 +28,9 @@ def M(ramp, rim=None):
     return {'ramp': ramp, 'rim': rim}
 
 
-COAT = M(['10131e', '212839', '333d56', '4a5878', '6a7ca2'], '35b4c8')
+# Audit fix #3/#14: a slightly wider light range so the hero separates from the
+# dark streets (was ['10131e', '212839', '333d56', '4a5878', '6a7ca2']).
+COAT = M(['10131e', '232b3f', '38435f', '526288', '7a8db6'], '35b4c8')
 PANTS = M(['0d1018', '1a2030', '283043', '3a465e', '52607e'])
 BOOT = M(['07080d', '12151e', '1e2330', '2e3546', '4a5570'])
 PLATE = M(['10131c', '252b3c', '414c66', '66748f', '9aaac6'], '4fd8ec')
@@ -47,6 +49,11 @@ CYAN_D = '1497a8'
 MAGENTA = 'ff2bd6'
 ORANGE = 'ff9a2b'
 PURPLE = 'b48cff'
+# Gear accent on the body (chest lights, spine, coat lining), in the gear's
+# UI colour: melee pink, guns orange, hacking purple. The visor stays cyan (= you).
+ACCENT = {'fists': ('ff2bd6', 'a0186e'), 'blades': ('ff2bd6', 'a0186e'),
+          'shotgun': ('ff9a2b', 'a8561a'), 'machinegun': ('ff9a2b', 'a8561a'), 'sniper': ('ff9a2b', 'a8561a'),
+          'hacking': ('b48cff', '7a4dff')}
 
 # ------------------------------------------------------------------ helpers
 def mix(a, b, t):
@@ -352,14 +359,14 @@ def draw(gear, pose, cam):
         parts.append(poly(cam, plate, PLATE if gear != 'hacking' else HACKCOAT, 'torso', bias=4.0,
                           edge='8494b0' if gear != 'hacking' else '8a5cff'))
         lights = [add(chest, add(mul(fwd, 5.6), add(mul(left, -0.4), mul(up, k)))) for k in (-3.6, -5.0, -6.4)]
-        parts.append(dots(cam, lights, CYAN if gear != 'hacking' else PURPLE, bias=5))
+        parts.append(dots(cam, lights, ACCENT[gear][0], bias=5))
     else:
         # spine of the cyber-skeleton glowing through the coat
         spine = [add(chest, add(mul(fwd, -5.6), mul(up, k))) for k in (4.0, 2.0, 0.0, -2.0, -4.0)]
-        parts.append(dots(cam, spine, CYAN if gear != 'hacking' else PURPLE, bias=5))
+        parts.append(dots(cam, spine, ACCENT[gear][0], bias=5))
 
     # ---- long coat, open at the front; the flaps follow the legs
-    lining = 'a0186e' if gear != 'hacking' else '7a4dff'
+    lining = ACCENT[gear][1]
     for sgn, side in ((1, 'L'), (-1, 'R')):
         swing = 0.35 * (P['foot' + side][0] - stance(gear)['foot' + side][0])
         top_in = T((5.2, 1.0 * sgn, 13.0))
