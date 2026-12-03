@@ -29,8 +29,16 @@
 //   turn (unlike block). Hacks hit armour twice as hard, and a stun cracks
 //   'crack' points of it instead of stunning while any armour is left.
 // tier 'boss': never rolled; placed by tower boss floors (src/core/towers.js).
-// phase2: { at, armor, pattern, call, move, line } - at that share of HP the
-//   boss re-plates, changes pattern and calls the listed kinds (src/core/bosses.js).
+// phase2: { at, armor, pattern, call, move, line, text, frenzy, takenPct } - at
+//   that share of HP the boss re-plates, changes pattern and calls the listed
+//   kinds (src/core/bosses.js). frenzy: attacks twice per 'attack'. takenPct:
+//   takes that much more damage from then on.
+// falloff: on a shot, damage lost per square beyond the first (scatterguns).
+// ambush: damage multiplier on its first hit (and after each 'vanish').
+// lurk: never patrols; waits where it was placed (side rooms in the Stacks).
+// Pattern actions for bosses: 'vanish' slips out of your sight to a new side
+//   (its next hit is an ambush); 'vent' dives into the vents and bursts out next
+//   to where you stood, hitting the marked squares (shown a turn ahead).
 export const ENEMIES = {
   // ---------------------------------------------------------------- basic
   punk: {
@@ -53,7 +61,7 @@ export const ENEMIES = {
 
   // ---------------------------------------------------------------- epic
   bruiser: {
-    tier: 'epic', name: 'Chrome Bruiser', sprite: 'bruiser', hp: 40, move: 3, patrolMove: 2, flying: false,
+    tier: 'epic', faction: ['street', 'ferrets'], name: 'Chrome Bruiser', sprite: 'bruiser', hp: 40, move: 3, patrolMove: 2, flying: false,
     attack: { damage: 12, range: 1, los: true, kind: 'melee' },
     pattern: ['attack', 'attack', 'buff'],
     buff: { damage: 3 },
@@ -75,7 +83,7 @@ export const ENEMIES = {
   // ---------------------------------------------------------------- legendary
   juggernaut: {
     tier: 'legendary', name: 'Juggernaut', sprite: 'juggernaut', hp: 90, move: 2, patrolMove: 1, flying: false,
-    scale: 1.4, maxPerFight: 1, faction: ['street', 'wolfguard'],
+    scale: 1.4, maxPerFight: 1, faction: ['street', 'wolfguard', 'ferrets'],
     immune: ['stun', 'freeze', 'push'], // too heavy to lock down or knock back
     // Never punches directly (owner feedback: it one-shot you). 'attack' only
     // tells it how close it wants to walk.
@@ -109,6 +117,29 @@ export const ENEMIES = {
     cover: { block: 6 },
   },
 
+  // ---------------------------------------------------------------- the Ferrets (the Stacks)
+  // Šeškas' street gang in the Šeškinė apartment blocks: fast, close, sneaky.
+  // The Stacks teach close-range ambushes, flanking and watching every corridor
+  // (STORY.md). Sprites borrow street art until art batch K.
+  fr_runner: {
+    tier: 'basic', faction: 'ferrets', name: 'Ferret Runner', sprite: 'punk', hp: 10, move: 6, patrolMove: 3, flying: false,
+    attack: { damage: 5, range: 1, los: true, kind: 'melee' },
+    pattern: ['attack'],
+  },
+  fr_scatter: {
+    tier: 'basic', faction: 'ferrets', name: 'Ferret Scattergun', sprite: 'gunner', hp: 12, move: 4, patrolMove: 2, flying: false,
+    attack: { damage: 8, range: 3, los: true, kind: 'shot', falloff: 2 },
+    pattern: ['attack', 'cover', 'attack'],
+    cover: { block: 4 },
+  },
+  fr_lurker: {
+    tier: 'epic', faction: 'ferrets', name: 'Ferret Lurker', sprite: 'enforcer', hp: 26, move: 4, patrolMove: 0, flying: false,
+    lurk: true, ambush: 1.5,
+    attack: { damage: 11, range: 1, los: true, kind: 'melee' },
+    pattern: ['attack', 'attack', 'cover'],
+    cover: { block: 6 },
+  },
+
   // ---------------------------------------------------------------- bosses
   rauda: {
     // Mid-boss: Kovas' drill sergeant. The same lesson, smaller: armour, a squad.
@@ -129,6 +160,27 @@ export const ENEMIES = {
     slam: { damage: 18, radius: 1 },
     cone: { damage: 14, length: 4 },
     phase2: { at: 0.5, armor: 24, move: 3, pattern: ['heavy'], call: ['wg_shield', 'wg_rifleman'], line: 'kovasPhase2' },
+  },
+  kiaune: {
+    // Mid-boss: Kiaunė, the Marten, Šeškas' knife. Every few turns she slips out
+    // of sight and comes back from another side: watch every corridor.
+    tier: 'boss', faction: 'ferrets', name: 'Kiaunė, the Marten', sprite: 'rauda', hp: 60, move: 5, patrolMove: 0, flying: false,
+    scale: 1.15, ambush: 1.5,
+    attack: { damage: 9, range: 1, los: true, kind: 'melee' },
+    pattern: ['call', 'attack', 'attack', 'vanish'],
+    vanish: { block: 6, range: 6 },
+  },
+  seskas: {
+    // Boss: Šeškas, the Ferret. Chrome arms, fast and deadly up close; dives
+    // into the vents and bursts out where you stood. At half HP: FRENZY, he
+    // calls runners, hits twice a turn and takes more damage.
+    tier: 'boss', faction: 'ferrets', name: 'Šeškas, the Ferret', sprite: 'bruiser', hp: 120, move: 4, patrolMove: 0, flying: false,
+    scale: 1.3, immune: ['push'],
+    attack: { damage: 10, range: 1, los: true, kind: 'melee' },
+    pattern: ['attack', 'vent', 'attack'],
+    vent: { damage: 16 },
+    phase2: { at: 0.5, move: 5, pattern: ['attack', 'attack', 'vent'], call: ['fr_runner', 'fr_runner'], line: 'seskasPhase2',
+      text: 'FRENZY', frenzy: true, takenPct: 25 },
   },
 };
 

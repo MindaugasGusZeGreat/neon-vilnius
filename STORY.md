@@ -56,7 +56,9 @@ Listed in suggested order, easiest first. Each tower has floors that get harder,
 
 **Bastion mid-boss (approved 2026-12-04):** Drill Sergeant Rauda, Kovas' drill sergeant: armour and a squad, the same lesson in a smaller way.
 
-**Mid-bosses:** not designed yet for the other towers. When you need one, propose a lieutenant that fits that tower's faction and tests the same skill in a smaller way (for example Kovas' drill sergeant in the Bastion), and ask the owner to approve it.
+**Stacks mid-boss (approved 2026-12-04):** Kiaunė, the Marten, Šeškas' knife: she slips out of sight and strikes from another side, the same lesson in a smaller way.
+
+**Mid-bosses:** not designed yet for the remaining towers. When you need one, propose a lieutenant that fits that tower's faction and tests the same skill in a smaller way (for example Kovas' drill sergeant in the Bastion), and ask the owner to approve it.
 
 **Note on the TV Tower:** on 13 January 1991, unarmed civilians died at the Vilnius TV Tower defending free broadcasting against Soviet troops. The game's theme of freeing the tower from a machine that controls what the city hears should echo that **respectfully**. Never write jokes or anything flippant about it.
 

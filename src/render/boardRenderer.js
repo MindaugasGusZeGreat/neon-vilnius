@@ -762,7 +762,8 @@ export class BoardRenderer {
       case 'move': if (!ev.push && ev.path.length) part = `walked ${ev.path.length}`; break;
       case 'face': part = 'looked around'; break;
       case 'attack': part = ev.targetId === hero?.id ? 'attacked you' : 'attacked'; break;
-      case 'slam': part = ev.shape === 'cone' ? 'shockwave' : 'ground slam'; break;
+      case 'slam': part = ev.shape === 'cone' ? 'shockwave' : ev.shape === 'vent' ? 'burst out of a vent' : 'ground slam'; break;
+      case 'blink': part = 'slipped away'; break;
       case 'heal': if (ev.sourceId !== ev.id) part = `patched up ${this.unit(ev.id)?.name || 'an ally'}`; break;
       case 'alert': part = 'spotted you!'; break;
       case 'lost': part = 'lost you'; break;
@@ -842,7 +843,7 @@ export class BoardRenderer {
         if (d) d.hitT = 0;
         if (await this.windUp(ev.id, null, 330)) now = performance.now();
         this.effects.push({ type: 'slam', tiles: ev.tiles, t0: now, dur: 900 / this.speed });
-        this.float(d, ev.shape === 'cone' ? 'SHOCKWAVE' : 'GROUND SLAM', '#ffb02b', true);
+        this.float(d, ev.shape === 'cone' ? 'SHOCKWAVE' : ev.shape === 'vent' ? 'VENT STRIKE' : 'GROUND SLAM', '#ffb02b', true);
         await this.wait(A.attackMs);
         return;
       case 'attack':
@@ -892,6 +893,16 @@ export class BoardRenderer {
         return;
       case 'armor':
         if (d) d.armor = ev.armor;
+        return;
+      case 'blink':
+        // Vents and vanishing: gone from one square, there on another.
+        if (d) {
+          d.x = ev.to.x;
+          d.y = ev.to.y;
+          d.hitT = 0;
+          if (ev.id === this.state.activeUnitId) this.follow(d);
+        }
+        await this.wait(A.pauseMs * 2);
         return;
       case 'bossPhase':
         if (d) this.float(d, 'PHASE 2', '#ff3355', true);
@@ -1947,7 +1958,8 @@ export class BoardRenderer {
     const ctx = this.ctx;
     const it = u.intent;
     const map = {
-      attack: [it.kind === 'melee' ? 'icon_melee' : 'icon_shot', String(it.damage), '#ff3355'],
+      attack: [it.kind === 'melee' ? 'icon_melee' : 'icon_shot', it.hits > 1 ? `${it.damage}x${it.hits}` : String(it.damage), '#ff3355'],
+      vanish: ['icon_move', '?', '#9b5cff'],
       cover: ['icon_shield', `+${it.block}`, '#29f0ff'],
       heal: ['icon_heal', `+${it.amount}`, '#4dff88'],
       buff: ['icon_buff', `+${it.amount}`, '#ff9a2b'],

@@ -11,6 +11,7 @@ import { dangerMap } from '../src/core/enemyAI.js';
 import { getHero, livingEnemies } from '../src/core/units.js';
 import { gridDist, hasLOS, isWalkable, key, distanceField } from '../src/core/grid.js';
 import { activeEnemies } from '../src/core/waves.js';
+import { floorMission } from '../src/core/towers.js';
 
 /** Walking distance from each square to the nearest enemy (walls respected). */
 function walkDist(state, enemies) {
@@ -212,6 +213,29 @@ try {
       if (res === 'won' && (getHero(state).x !== state.exit.x || getHero(state).y !== state.exit.y)) problems.push(`${missionId}: won away from the exit`);
     }
     out.push(`${missionId.padEnd(12)} extracted ${r.won}/${N}  died ${r.lost}  timeout ${r.timeout}  avg turns ${(r.turns / N).toFixed(1)}  kills ${(r.kills / N).toFixed(1)}  loot kept ${r.items} / lost ${r.lostItems}  waves ${r.waves}`);
+  }
+
+  // Tower floors per faction: normal floors (bot heads for the exit) and the
+  // mid-boss / boss floors (smart bot fights it out).
+  out.push('--- tower floors (boss mission: floor 1, mid-boss, top boss) ---');
+  for (const tower of ['bastion', 'stacks']) {
+    const m = { tower, size: 'boss', floors: 13, name: 'sim', seed: 1 };
+    for (const floor of [1, 7, 13]) {
+      const r = { won: 0, lost: 0, timeout: 0, turns: 0, kinds: new Set() };
+      const N = 12;
+      for (let seed = 1; seed <= N; seed++) {
+        const id = STYLES[seed % STYLES.length].id;
+        const state = createCombat({ gearId: id, mission: floorMission(m, floor), seed: seed * 7727 + floor });
+        check(state, `${tower}${floor}-start`);
+        for (const u of state.units) if (u.team === 'enemy') r.kinds.add(u.kind);
+        const fn = state.bossId ? smartTurn : missionTurn;
+        while (state.phase === 'player' && state.turn <= 80) fn(state);
+        const res = state.phase === 'player' ? 'timeout' : state.phase;
+        r[res]++;
+        r.turns += state.turn;
+      }
+      out.push(`${(tower + ' f' + floor).padEnd(12)} won ${r.won}/${N}  lost ${r.lost}  timeout ${r.timeout}  avg turns ${(r.turns / N).toFixed(1)}  kinds ${[...r.kinds].join(',')}`);
+    }
   }
 
   const reckless = { won: 0, lost: 0, timeout: 0 };

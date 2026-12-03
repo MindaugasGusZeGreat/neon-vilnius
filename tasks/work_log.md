@@ -116,3 +116,9 @@
 - Fixed: stale end timer could flatline a tower run after a floor change; boss drop was left on the floor.
 - Tested: sim 0; rules checks on boss floors/armour/phase 2; browser 412 + 320 boss card, calls, victory, trophy, fallen map. Published. Visuals briefed (batch J).
 - Art batch J merged (Wolfguard rifleman/drone/shield, Rauda, Kovas + phase-2 sheet with red alarm glow, portraits, hostile INTERCEPT call, icon_armor, imp_bulwark). Checked 412x915: Kovas floor call with portrait, phase 2 swap, all new sheets loaded; Visuals checked 320/412/440; sim 0. Published.
+
+## 2026-12-04 (main chat): the Stacks
+- Owner approved the Stacks plan as recommended.
+- Built: the Ferrets (runner, scattergun with falloff, lurker with ambush), Kiaunė (vanish + ambush), Šeškas (vent dive, FRENZY phase 2), the 'stacks' corridor map recipe, story lines (beat 5), and the Ferret Reflexes trophy.
+- Fixed during testing: vanish found no square in open rooms (now falls back to behind you, max 14 squares); Šeškas' frenzy hit 24 per turn (punch 12 -> 10, HP 130 -> 120); a missing brace in story.js.
+- Sim problems 0 (it now covers the tower floors); checked in the game at 412 wide. Art batch K is pending.

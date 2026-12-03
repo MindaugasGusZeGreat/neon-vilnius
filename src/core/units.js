@@ -80,8 +80,10 @@ export function spawnEnemy(state, kind, x, y, opts = {}) {
     pattern: opts.pattern || def.pattern, patternIndex: 0, attack: { ...def.attack },
     dmgBonus: 0, calledBackup: false, intent: { type: 'react' },
     armor: def.armor ? def.armor.max : 0, moveBonus: 0,
+    ambushReady: !!def.ambush, frenzy: false, takenPct: 0,
     // Patrol route as waypoints; patrolIndex is the waypoint it is heading to.
-    patrol: opts.patrol ? opts.patrol.map(([px, py]) => ({ x: px, y: py })) : null, patrolIndex: 0,
+    // Lurkers never patrol: they wait where they were put.
+    patrol: opts.patrol && !def.lurk ? opts.patrol.map(([px, py]) => ({ x: px, y: py })) : null, patrolIndex: 0,
   };
   state.units.push(u);
   return u;
@@ -93,7 +95,18 @@ export function spawnEnemy(state, kind, x, y, opts = {}) {
  */
 export function calcAttackDamage(state, attacker, target, base, { fromPos = null, ignoresCover = false } = {}) {
   let dmg = base + (attacker.dmgBonus || 0);
-  const res = { amount: 0, unaware: false, covered: false };
+  const res = { amount: 0, unaware: false, covered: false, ambush: false };
+  const from0 = fromPos || attacker;
+  // Scatterguns: full damage point-blank, less per square further out.
+  if (attacker.attack && attacker.attack.falloff && base === attacker.attack.damage) {
+    dmg = Math.max(1, dmg - attacker.attack.falloff * Math.max(0, gridDist(from0, target) - 1));
+  }
+  // Lurkers and Kiaunė: the first hit out of hiding lands harder.
+  if (attacker.team === 'enemy' && attacker.ambushReady && attacker.def.ambush) {
+    dmg *= attacker.def.ambush;
+    res.ambush = true;
+  }
+  if (target.team === 'enemy' && target.takenPct) dmg *= 1 + target.takenPct / 100; // Šeškas' FRENZY
   const m = (state.gear && state.gear.mods) || {};
   if (target.team === 'enemy' && !target.aware) {
     dmg *= CONFIG.stealth.unawareDamageMult + (attacker.team === 'player' ? (m.unawarePct || 0) / 100 : 0);

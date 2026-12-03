@@ -76,9 +76,14 @@ export function skillMetaLong(def) {
 export function intentText(u) {
   const it = u.intent || {};
   switch (it.type) {
-    case 'attack': return `Attack for ${it.damage} (${it.kind === 'melee' ? 'melee' : 'range ' + it.range})`;
+    case 'attack': return `Attack for ${it.damage}${it.hits > 1 ? ` TWICE (frenzy)` : ''} (${it.kind === 'melee' ? 'melee' : 'range ' + it.range})` +
+      (u.def.attack.falloff ? `, -${u.def.attack.falloff} per square past the first` : '') +
+      (it.ambush ? `. AMBUSH: its first hit does +${Math.round((u.def.ambush - 1) * 100)}%` : '');
+    case 'vanish': return 'Vanish: slips out of your sight to another side. Her next hit is an AMBUSH';
     case 'slam': return it.shape === 'cone'
       ? `SHOCKWAVE for ${it.damage} in a cone in front of it. Step out of the red squares`
+      : it.shape === 'vent'
+      ? `VENT DIVE: bursts out next to you for ${it.damage} on the red squares. Step out of them`
       : `GROUND SLAM for ${it.damage} on every square around it. Get 3+ squares away`;
     case 'advance': return 'Advancing: walks closer, no attack this turn';
     case 'cover': return `Take cover (+${it.block} block)`;
@@ -106,6 +111,8 @@ export function enemyInfo(u) {
     (u.block ? ` · ${u.block} block` : '') +
     (u.armor ? ` · <span class="t-yellow">${u.armor} armour</span> (stuns and hacks crack it)` : '') +
     (u.dmgBonus ? ` · +${u.dmgBonus} dmg` : '') +
+    (u.frenzy ? ` · <span class="t-red">FRENZY</span> (hits twice, takes +${u.takenPct}% damage)` : '') +
+    (u.def.lurk && !u.aware ? ' · lurking: waits in hiding' : '') +
     ` · ${u.aware ? '<span class="t-red">ALERT</span>' : '<span class="t-yellow">UNAWARE (+50% dmg to it)</span>'}` +
     (st.length ? ` · ${st.join(', ')}` : '') + imm +
     `<br>Next: ${intentText(u)}.` +

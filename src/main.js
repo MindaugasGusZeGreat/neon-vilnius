@@ -123,7 +123,7 @@ function startFight(gearId, forceKinds = null, missionId = null, { fromHub = fal
   tutorialTick([]);
   const boss = state.bossId && state.units.find((u) => u.id === state.bossId);
   if (boss) {
-    hud.setInfo(`<b>${state.mapName}.</b> <span class="t-red">${boss.name}</span> holds the lift. Take them down to go on. Gold numbers are armour: stuns and hacks crack it.`);
+    hud.setInfo(`<b>${state.mapName}.</b> <span class="t-red">${boss.name}</span> holds the lift. Take them down to go on.${boss.armor ? ' Gold numbers are armour: stuns and hacks crack it.' : ''}`);
     storyLines(BOSS_INTRO[boss.kind]);
   }
 }
@@ -133,7 +133,7 @@ async function storyLines(lines) {
   for (const l of lines || []) {
     const s = SPEAKERS[l.who] || { name: l.who.toUpperCase() };
     await new Promise((resolve) => hud.showCall(
-      { ...s, text: l.text, ...(s.hostile ? { header: 'INTERCEPT', enc: 'WOLFGUARD BAND', button: 'CONTINUE' } : {}) },
+      { ...s, text: l.text, ...(s.hostile ? { header: 'INTERCEPT', enc: s.band || 'WOLFGUARD BAND', button: 'CONTINUE' } : {}) },
       () => { hud.hideOverlay(); resolve(); }));
   }
 }

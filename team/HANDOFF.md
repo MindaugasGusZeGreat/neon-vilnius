@@ -14,6 +14,7 @@
 - **XP, talents (bed) and implants (bench + locker)** are live; see PROGRESS.md step 3. Data: data/talents.js, data/implants.js, CONFIG.xp/talents/implants.
 - **Tower missions are live** (PROGRESS.md 'Milestone 4, step 1'): city map tower states, mission board, multi-floor climbs, retreat, completion rewards, 10-mission boss counter. data/towers.js + src/core/towers.js.
 - **Tower-screen art (batch I) is live.**
+- **The Stacks are live** (PROGRESS.md 'Milestone 4, step 3'): Ferrets faction, Kiaunė mid-boss (vanish/ambush), Šeškas boss (vent dive, FRENZY), 'stacks' corridor maps, Ferret Reflexes trophy. Its art (batch K) is pending: borrowed sprites, no portraits.
 - **The Bastion boss is live** (PROGRESS.md 'Milestone 4, step 2'): Wolfguard faction, armour rule, Rauda mid-boss, Kovas 2-phase boss, story lines (data/story.js), Kovas' Bulwark trophy. Its art (batch J) is live.
 
 ## Owner decisions for the hub (2026-12-03)
@@ -42,9 +43,10 @@
 
 ## Next steps (in order)
 
-1. Owner play-test feedback on the tower runs and the Bastion boss (balance by feel).
-2. Owner feedback on M3 (crafting, talents, implants) is still outstanding.
-3. Later: save a tower run mid-climb; the other four towers' factions, mid-bosses and bosses (ask the owner to approve each mid-boss, STORY.md).
+1. Art batch K for the Stacks (Visuals): fr_runner, fr_scatter, fr_lurker, kiaune, seskas (+ seskas_p2), portrait_kiaune, portrait_seskas, a vanish intent icon; then set the sprite keys in data/enemies.js.
+2. Owner play-test feedback on the tower runs, the Bastion and the Stacks (balance by feel).
+3. Owner feedback on M3 (crafting, talents, implants) is still outstanding.
+4. Later: save a tower run mid-climb; the other three towers' factions, mid-bosses and bosses (ask the owner to approve each mid-boss, STORY.md).
 
 ## Working rules that save tokens
 

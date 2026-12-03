@@ -59,6 +59,7 @@ export function planIntent(state, e) {
     if (type === 'heal' && !mostInjuredAlly(state, e)) continue;
     e.patternIndex = (e.patternIndex + i + 1) % pat.length;
     if (type === 'heavy') return (e.intent = heavyIntent(state, e));
+    if (type === 'vent') return (e.intent = ventIntent(state, e));
     return (e.intent = buildIntent(e, type));
   }
   return (e.intent = buildIntent(e, 'attack'));
@@ -146,13 +147,43 @@ function heavyIntent(state, e) {
   return { type: 'advance' };
 }
 
+/**
+ * Šeškas' vent dive: he picks a vent square next to where you stand now and,
+ * on his turn, bursts out of it hitting every marked square around it. Shown a
+ * turn ahead (as a slam, so the danger map and threat lines already know it):
+ * step out of the red squares.
+ */
+function ventIntent(state, e) {
+  const hero = getHero(state);
+  if (!hero) return { type: 'advance' };
+  const g = state.grid;
+  let emerge = null;
+  for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const x = hero.x + dx, y = hero.y + dy;
+    if (isWalkable(g, x, y, false) && !unitAt(state, x, y)) { emerge = { x, y }; break; }
+  }
+  if (!emerge) return buildIntent(e, 'attack');
+  const tiles = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const x = emerge.x + dx, y = emerge.y + dy;
+      if (isWalkable(g, x, y, false)) tiles.push({ x, y });
+    }
+  }
+  return { type: 'slam', shape: 'vent', damage: e.def.vent.damage + e.dmgBonus, tiles, emerge };
+}
+
+/** How many times an 'attack' intent hits (Šeškas' FRENZY: twice). */
+const hitsOf = (e) => (e.frenzy ? 2 : 1);
+
 function inSlam(it, pos) {
   return it.tiles.some((t) => t.x === pos.x && t.y === pos.y);
 }
 
 function buildIntent(e, type) {
   switch (type) {
-    case 'attack': return { type, damage: e.attack.damage + e.dmgBonus, range: e.attack.range, kind: e.attack.kind };
+    case 'attack': return { type, damage: e.attack.damage + e.dmgBonus, range: e.attack.range, kind: e.attack.kind, hits: hitsOf(e), ambush: !!(e.ambushReady && e.def.ambush) };
+    case 'vanish': return { type };
     case 'cover': return { type, block: e.def.cover.block };
     case 'heal': return { type, amount: e.def.heal.amount };
     case 'buff': return { type, amount: e.def.buff.damage };
@@ -197,7 +228,7 @@ export function dangerMap(state, onlyId = null) {
         for (const n of reach.values()) {
           if (n.x === x && n.y === y) continue;
           if (!canAttackFrom(g, e, n, target)) continue;
-          const d = calcAttackDamage(state, e, target, e.attack.damage, { fromPos: n }).amount;
+          const d = calcAttackDamage(state, e, target, e.attack.damage, { fromPos: n }).amount * hitsOf(e);
           if (d > best) best = d;
         }
         out[y * g.w + x] += best;
@@ -227,7 +258,7 @@ export function threatsAt(state, pos) {
     for (const n of reach.values()) {
       if (n.x === pos.x && n.y === pos.y) continue;
       if (!canAttackFrom(g, e, n, target)) continue;
-      const dmg = calcAttackDamage(state, e, target, e.attack.damage, { fromPos: n }).amount;
+      const dmg = calcAttackDamage(state, e, target, e.attack.damage, { fromPos: n }).amount * hitsOf(e);
       const safe = e.attack.range > 1 && isCoveredFrom(g, n, target) ? 3 : 0;
       const score = dmg * 10 + safe - n.cost;
       if (!best || score > best.score) best = { score, from: { x: n.x, y: n.y }, damage: dmg };
@@ -301,6 +332,10 @@ function act(state, e, events) {
         moveTo(e, plan.reach, plan.k, events);
         faceToward(e, hero);
         performAttack(state, e, hero, events);
+        // FRENZY: a second swing if you're still standing and in reach.
+        if (e.frenzy && e.alive && hero.alive && state.phase === 'enemy' && canAttackFrom(state.grid, e, e, hero)) {
+          performAttack(state, e, hero, events);
+        }
       } else {
         approach(state, e, hero, events);
       }
@@ -309,7 +344,16 @@ function act(state, e, events) {
     case 'advance':
       approach(state, e, hero, events);
       return;
+    case 'vanish':
+      vanish(state, e, hero, events);
+      return;
     case 'slam': {
+      if (it.emerge) {
+        // Out of the vent: the nearest free square to the planned one.
+        const to = unitAt(state, it.emerge.x, it.emerge.y) ? freeTileNear(state, it.emerge) : it.emerge;
+        if (to) blink(e, to, events);
+        if (hero) faceToward(e, hero);
+      }
       if (it.dir) e.facing = { ...it.dir };
       events.push({ t: 'slam', id: e.id, tiles: it.tiles, shape: it.shape });
       for (const u of state.units) {
@@ -380,8 +424,47 @@ function approach(state, e, target, events) {
 
 function performAttack(state, e, target, events) {
   const r = calcAttackDamage(state, e, target, e.attack.damage);
+  e.ambushReady = false;
   events.push({ t: 'attack', id: e.id, targetId: target.id, kind: e.attack.kind, covered: r.covered });
+  if (r.ambush) events.push({ t: 'text', id: e.id, text: 'AMBUSH', color: '#ff3355' });
   dealDamage(state, target, r.amount, events);
+}
+
+/** Instant reposition (vents, vanishing): no walk animation, no path. */
+function blink(e, to, events) {
+  e.x = to.x;
+  e.y = to.y;
+  events.push({ t: 'blink', id: e.id, to: { x: to.x, y: to.y } });
+}
+
+/**
+ * Kiaunė slips away to a free square near you that you can't see, preferring
+ * one behind you (out of sight first, then behind you if the room is open).
+ * She never jumps across the map: only squares within 14 of where she is.
+ * Her next hit is an ambush.
+ */
+function vanish(state, e, hero, events) {
+  const g = state.grid;
+  const range = e.def.vanish.range;
+  let best = null;
+  if (hero) {
+    const R = range + 4;
+    for (let y = hero.y - R; y <= hero.y + R; y++) {
+      for (let x = hero.x - R; x <= hero.x + R; x++) {
+        const d = gridDist(hero, { x, y });
+        if (d < 2 || d > R || gridDist(e, { x, y }) > 14 || !isWalkable(g, x, y, false) || unitAt(state, x, y)) continue;
+        const hidden = !hasLOS(g, hero, { x, y });
+        const behind = (x - hero.x) * (hero.facing?.x || 0) + (y - hero.y) * (hero.facing?.y || 0) < 0;
+        const score = (hidden ? 20 : 0) + (behind ? 6 : 0) - (d > range ? (d - range) * 3 : 0) - d + state.rng() * 2;
+        if (!best || score > best.score) best = { x, y, score };
+      }
+    }
+  }
+  events.push({ t: 'text', id: e.id, text: 'VANISHED', color: '#9b5cff' });
+  if (best) blink(e, best, events);
+  if (hero) faceToward(e, hero);
+  e.block += e.def.vanish.block;
+  e.ambushReady = true;
 }
 
 function takeCover(state, e, hero, it, events) {

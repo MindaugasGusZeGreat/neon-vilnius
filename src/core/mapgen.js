@@ -33,6 +33,16 @@ const RECIPES = {
     startType: 'yard', exitType: 'yard',
     linkWidth: (a, b, rng) => (a.type === 'shop' || b.type === 'shop' ? 2 : rng() < 0.5 ? 3 : 4),
   },
+  // The Stacks (owner, 2026-12-04): apartment-block corridors with flats off
+  // them through 1-wide doorways. Tight, many corners, someone in most flats.
+  stacks: {
+    theme: 'streets',
+    cw: 6, ch: 7,
+    types: [['alley', 0.42], ['office', 0.28], ['shop', 0.30]],
+    startType: 'office', exitType: 'office',
+    linkWidth: (a, b, rng) => (a.type === 'shop' || b.type === 'shop' ? 1 : rng() < 0.7 ? 2 : 1),
+    groups: { office: [1, 2], alley: [0, 1], shop: [1, 1] },
+  },
   warehouse: {
     theme: 'warehouse',
     cw: 6, ch: 6,
@@ -147,7 +157,7 @@ function tryGenerate(mission, seed) {
   for (let pass = 0; pass < 3 && enemies.length < target; pass++) {
     for (const c of order) {
       if (enemies.length >= target) break;
-      const [lo, hi] = groupSize[c.type] || [1, 2];
+      const [lo, hi] = (R.groups && R.groups[c.type]) || groupSize[c.type] || [1, 2];
       let n = pass === 0 ? ri(lo, hi) : (rng() < 0.4 ? 1 : 0);
       if (c === exitCell && pass === 0) n = Math.max(n, 2);
       for (let i = 0; i < n && enemies.length < target; i++) {
@@ -290,6 +300,11 @@ const PIECES = {
     office: [['desk', [[0, 0], [1, 0]]], ['desk', [[0, 0], [0, 1]]], ['cabinet', [[0, 0]]], ['server', [[0, 0]]]],
     yard: [['truck', [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]], ['crates', [[0, 0], [1, 0], [1, 1]]], ['bin', [[0, 0]]], ['barrels', [[0, 0], [1, 0]]], ['pallets', [[0, 0]]]],
   },
+};
+PIECES.stacks = {
+  alley: [['bin', [[0, 0]]], ['crates', [[0, 0]]], ['barrels', [[0, 0]]], ['vending', [[0, 0]]]],
+  office: [['counter', [[0, 0], [1, 0]]], ['cabinet', [[0, 0]]], ['crates', [[0, 0], [1, 0]]], ['planter', [[0, 0]]]],
+  shop: [['rack', [[0, 0]]], ['cabinet', [[0, 0]]], ['counter', [[0, 0], [0, 1]]]],
 };
 const AMOUNT = { yard: [3, 5], hall: [3, 6], office: [1, 3], alley: [1, 2], shop: [1, 2] };
 

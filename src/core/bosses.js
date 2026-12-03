@@ -14,9 +14,11 @@ export function checkPhase(state, u, events) {
   u.patternIndex = 0;
   u.moveBonus = (p2.move || u.def.move) - u.def.move;
   u.armor = Math.max(u.armor, p2.armor || 0);
+  u.frenzy = !!p2.frenzy;            // attacks twice (Šeškas)
+  u.takenPct = p2.takenPct || 0;     // ...but takes more damage
   u.status.stun = 0;
-  events.push({ t: 'text', id: u.id, text: 'LOCKDOWN', color: '#ff3355' });
-  events.push({ t: 'armor', id: u.id, armor: u.armor });
+  events.push({ t: 'text', id: u.id, text: p2.text || 'LOCKDOWN', color: '#ff3355' });
+  if (p2.armor) events.push({ t: 'armor', id: u.id, armor: u.armor });
   events.push({ t: 'bossPhase', id: u.id, line: p2.line || null });
   for (const kind of p2.call || []) {
     const tile = freeTileNear(state, u);

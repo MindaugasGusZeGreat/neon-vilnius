@@ -11,4 +11,5 @@ export const IMPLANTS = {
   reflex: { name: 'Reflex Booster', mods: { move: 1 }, desc: '+1 move in combat.' },
   // Boss trophies: 'from' = the tower whose boss drops it the first time it falls. Never built at the bench.
   bulwark: { name: "Kovas' Bulwark", from: 'bastion', mods: { startBlock: 4, takenPct: 10 }, desc: 'Start each turn with 4 block and take 10% less damage.' },
+  ferret: { name: 'Ferret Reflexes', from: 'stacks', mods: { move: 1, unawarePct: 15 }, desc: '+1 move in combat and +15% damage on sneak attacks.' },
 };

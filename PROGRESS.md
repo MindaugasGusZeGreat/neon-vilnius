@@ -251,6 +251,27 @@ Owner: missions work like Darkest Dungeon.
 - Browser 412×915: boss card on the board, intro calls (Kovas then Lizdeika), armour badges on the map, victory → Kovas and Lizdeika lines → MISSION COMPLETE with the trophy, Bastion fallen on the map. 320×568: Rauda call fits, floor 6 cleared → floor 7.
 - Bug found and fixed: a leftover end-of-turn timer could end a tower run as a death after the floor had changed; it's ignored now.
 
+## Milestone 4, step 3: the Stacks (2026-12-04)
+
+Owner approved all five items "as recommended".
+
+- **The Ferrets** (faction 'ferrets', data/enemies.js), plus the Chrome Bruiser and the Juggernaut:
+  - Ferret Runner (basic): fast knife, move 6.
+  - Ferret Scattergun (basic): 8 point-blank, -2 per square further (`attack.falloff`).
+  - Ferret Lurker (epic): never patrols (`lurk`); its first hit does +50% (`ambush`).
+- **Mid-boss Kiaunė, the Marten:** knife, calls backup; 'vanish' moves her out of your sight (or behind you) within 14 squares and re-arms her ambush.
+- **Boss Šeškas, the Ferret:** chrome-arm melee; 'vent' dives and bursts out next to where you stood, hitting a 3x3 shown a turn ahead (a slam with `emerge`). At half HP: FRENZY, 2 runners, hits twice per attack, takes +25% damage.
+- **Corridor maps:** mapgen recipe 'stacks' (corridors, 1-wide doors into flats, someone in most flats).
+- **Story:** intros, the frenzy line and STORY.md beat 5 (data/story.js), on a "FERRET BAND" intercept.
+- **Trophy:** Ferret Reflexes (+1 move, +15% sneak-attack damage).
+- **Art:** borrowed street sprites until art batch K; there are no portraits yet (the call shows without a face).
+
+**Testing:**
+- The sim now plays tower floors 1, 7 and 13 for the Bastion and the Stacks; problems 0.
+- Bots with level-1 gear won 12/12 on Stacks floor 1, 10/12 against Kiaunė and 5/12 against Šeškas (Kovas: 8/12). Balance is a guess; the player should be level 3+ by then.
+- Checked by script: vanish, ambush (+50%), vent strike, frenzy x2 and the phase-2 call.
+- In the game at 412x915: the intro calls (red FERRET BAND panel), the vent squares, the vent strike landing next to you, FRENZY and the info text, and a Stacks corridor floor.
+
 ## Known issues / limits
 - Boss balance is a guess: judge by feel.
 - A tower run is not saved mid-run: closing the app during a climb loses the run (no penalty, no loot).
