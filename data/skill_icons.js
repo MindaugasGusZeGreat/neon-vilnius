@@ -56,6 +56,7 @@ export const SKILL_ICON_ASSETS = {
   imp_smartlink: 'assets/items/imp_smartlink.png',
   imp_neuralbuffer: 'assets/items/imp_neuralbuffer.png',
   imp_reflex: 'assets/items/imp_reflex.png',
+  imp_bulwark: 'assets/items/imp_bulwark.png',
   ui_build: 'assets/items/ui_build.png',
   ui_upgrade: 'assets/items/ui_upgrade.png',
   ui_repair: 'assets/items/ui_repair.png',

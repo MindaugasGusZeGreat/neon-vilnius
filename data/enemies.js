@@ -87,22 +87,22 @@ export const ENEMIES = {
 
   // ---------------------------------------------------------------- Wolfguard (the Bastion)
   // Corporate security: disciplined, armoured, fond of cover. The Bastion teaches
-  // cover, breaking armour and reading intents (STORY.md). Sprites are stand-ins
-  // until the art director draws Wolfguard.
+  // cover, breaking armour and reading intents (STORY.md). Sprites: art batch J
+  // (tools/make_enemies.py); Kovas swaps to kovas_p2 in LOCKDOWN (boardRenderer).
   wg_rifleman: {
-    tier: 'basic', faction: 'wolfguard', name: 'Wolfguard Rifleman', sprite: 'gunner', hp: 13, move: 4, patrolMove: 2, flying: false,
+    tier: 'basic', faction: 'wolfguard', name: 'Wolfguard Rifleman', sprite: 'wg_rifleman', hp: 13, move: 4, patrolMove: 2, flying: false,
     attack: { damage: 4, range: 6, los: true, kind: 'shot' },
     pattern: ['attack', 'cover', 'attack'],
     cover: { block: 5 },
   },
   wg_drone: {
-    tier: 'basic', faction: 'wolfguard', name: 'Security Drone', sprite: 'turret', hp: 9, move: 5, patrolMove: 3, flying: true, machine: true,
+    tier: 'basic', faction: 'wolfguard', name: 'Security Drone', sprite: 'wg_drone', hp: 9, move: 5, patrolMove: 3, flying: true, machine: true,
     maxPerFight: 2, scale: 0.8,
     attack: { damage: 3, range: 4, los: true, kind: 'shot' },
     pattern: ['attack'],
   },
   wg_shield: {
-    tier: 'epic', faction: 'wolfguard', name: 'Riot Shield Trooper', sprite: 'bruiser', hp: 30, move: 3, patrolMove: 2, flying: false,
+    tier: 'epic', faction: 'wolfguard', name: 'Riot Shield Trooper', sprite: 'wg_shield', hp: 30, move: 3, patrolMove: 2, flying: false,
     armor: { max: 12, crack: 12 }, immune: ['push'],
     attack: { damage: 9, range: 1, los: true, kind: 'melee' },
     pattern: ['cover', 'attack', 'attack'],
@@ -112,7 +112,7 @@ export const ENEMIES = {
   // ---------------------------------------------------------------- bosses
   rauda: {
     // Mid-boss: Kovas' drill sergeant. The same lesson, smaller: armour, a squad.
-    tier: 'boss', faction: 'wolfguard', name: 'Drill Sergeant Rauda', sprite: 'enforcer', hp: 70, move: 3, patrolMove: 0, flying: false,
+    tier: 'boss', faction: 'wolfguard', name: 'Drill Sergeant Rauda', sprite: 'rauda', hp: 70, move: 3, patrolMove: 0, flying: false,
     scale: 1.2, armor: { max: 20, crack: 10 }, immune: ['push'],
     attack: { damage: 7, range: 5, los: true, kind: 'shot' },
     pattern: ['call', 'attack', 'buff', 'attack', 'cover'],
@@ -121,7 +121,7 @@ export const ENEMIES = {
   kovas: {
     // Boss: Warden Kovas. Phase 1 behind heavy plating with a riot gun; at half
     // HP he locks the floor down, re-plates, calls shields and starts slamming.
-    tier: 'boss', faction: 'wolfguard', name: 'Warden Kovas', sprite: 'juggernaut', hp: 140, move: 2, patrolMove: 0, flying: false,
+    tier: 'boss', faction: 'wolfguard', name: 'Warden Kovas', sprite: 'kovas', hp: 140, move: 2, patrolMove: 0, flying: false,
     scale: 1.35, armor: { max: 36, crack: 12 }, immune: ['push'],
     attack: { damage: 10, range: 3, los: true, kind: 'shot' },
     pattern: ['attack', 'cover', 'attack'],

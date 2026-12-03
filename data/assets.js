@@ -20,6 +20,12 @@ export const ASSETS = {
   bruiser: 'assets/units/bruiser.png',
   enforcer: 'assets/units/enforcer.png',
   juggernaut: 'assets/units/juggernaut.png',
+  wg_rifleman: 'assets/units/wg_rifleman.png', // Wolfguard (art batch J)
+  wg_drone: 'assets/units/wg_drone.png',
+  wg_shield: 'assets/units/wg_shield.png',
+  rauda: 'assets/units/rauda.png',
+  kovas: 'assets/units/kovas.png',
+  kovas_p2: 'assets/units/kovas_p2.png', // Kovas in LOCKDOWN (phase 2)
 
   // Isometric map tiles. Floor diamonds are 32x16; blocks are the same diamond
   // raised up (wall 32x36, cover 32x25) with the top face in the top 16 rows.
@@ -34,6 +40,7 @@ export const ASSETS = {
   icon_melee: 'assets/icons/melee.png',
   icon_shot: 'assets/icons/shot.png',
   icon_shield: 'assets/icons/shield.png',
+  icon_armor: 'assets/icons/armor.png',
   icon_heal: 'assets/icons/heal.png',
   icon_buff: 'assets/icons/buff.png',
   icon_call: 'assets/icons/call.png',
@@ -62,4 +69,6 @@ export const ASSETS = {
   ...SKILL_ICON_ASSETS,
   // Comms portraits, 32x32 (tools/make_portraits.py).
   portrait_lizdeika: 'assets/portraits/lizdeika.png',
+  portrait_rauda: 'assets/portraits/rauda.png',
+  portrait_kovas: 'assets/portraits/kovas.png',
 };

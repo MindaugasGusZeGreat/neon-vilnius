@@ -31,6 +31,15 @@ export const SPRITES = {
   enforcer: HERO,
   turret: HERO,
   juggernaut: { ...HERO, frame: 96, draw: 48, ground: 92 },
+  // Wolfguard and the Bastion bosses (art batch J). Rauda's 80 px frame draws
+  // 1.25x the hero; Kovas uses the Juggernaut's 96 px frame. kovas_p2 is his
+  // LOCKDOWN look (same layout), swapped in by the renderer when u.phase2.
+  wg_rifleman: HERO,
+  wg_drone: HERO,
+  wg_shield: HERO,
+  rauda: { ...HERO, frame: 80, draw: 40, ground: 77 },
+  kovas: { ...HERO, frame: 96, draw: 48, ground: 92 },
+  kovas_p2: { ...HERO, frame: 96, draw: 48, ground: 92 },
 };
 
 /** Row of the sheet for a view + animation. */

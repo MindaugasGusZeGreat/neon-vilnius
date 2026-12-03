@@ -83,6 +83,8 @@ def put(px, x, y, code):
 ICONS = {
     'melee': ['......rr', '.....rr.', '....rr..', '...rr...', 'o.rr....', '.oo.....', '.oo.....', 'o..o....'],
     'shot': ['...rr...', '.rrrrrr.', '.r.rr.r.', 'rrr..rrr', 'rrr..rrr', '.r.rr.r.', '.rrrrrr.', '...rr...'],
+    # armour plating (art batch J): a gold breastplate, for the armour badge
+    'armor': ['.oo..oo.', 'oyyooyyo', 'oyyyyyyo', 'oyywyyyo', 'oyyyyyyo', '.oyyyyo.', '.oyyyyo.', '..oooo..'],
     'shield': ['cccccccc', 'cwwccccc', 'cwcccccc', 'cccccccc', 'cccccccc', '.cccccc.', '..cccc..', '...cc...'],
     'heal': ['..gggg..', '..gggg..', 'gggggggg', 'gggggggg', 'gggggggg', 'gggggggg', '..gggg..', '..gggg..'],
     'buff': ['...oo...', '..oooo..', '.oooooo.', 'oooooooo', '...oo...', '...oo...', '...oo...', '...oo...'],

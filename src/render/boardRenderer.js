@@ -1281,7 +1281,9 @@ export class BoardRenderer {
   drawFigure(u, d, t) {
     const ctx = this.ctx;
     const c = this.centre(d.x, d.y);
-    const im = this.img[u.sprite];
+    // Phase 2 (Kovas' LOCKDOWN): swap to the red-lit '<sprite>_p2' sheet if one exists.
+    const skey = u.phase2 && this.img[u.sprite + '_p2'] ? u.sprite + '_p2' : u.sprite;
+    const im = this.img[skey];
     const flying = u.def && u.def.flying;
     const bob = flying ? Math.round(Math.sin(t / 260 + d.id)) - 6 : 0;
     const size = this.figSize(u);
@@ -1328,6 +1330,17 @@ export class BoardRenderer {
       ctx.ellipse(c.x, c.y + 1, 10, 4.5, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
+    if (u.phase2) {
+      // LOCKDOWN: a pulsing red alarm pool under the boss.
+      const pr = 14 * size / UNIT, a = 0.28 + 0.18 * Math.sin(t / 180);
+      const g = ctx.createRadialGradient(c.x, c.y + 1, 1, c.x, c.y + 1, pr);
+      g.addColorStop(0, rgba('#ff3355', a));
+      g.addColorStop(1, rgba('#ff3355', 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y + 1, pr, pr * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     if (this.busy && this.actorId === d.id) {
       ctx.strokeStyle = rgba('#ff9a2b', 0.5 + 0.5 * Math.sin(t / 150));
       ctx.lineWidth = 1.5;
@@ -1364,7 +1377,7 @@ export class BoardRenderer {
       blit(im);
       if (d.hitT && t - d.hitT < 180) {
         ctx.globalAlpha = 0.6;
-        blit(this.tinted(u.sprite, im, '#ff3355'));
+        blit(this.tinted(skey, im, '#ff3355'));
       }
       ctx.globalAlpha = 1;
       return;
@@ -1774,7 +1787,7 @@ export class BoardRenderer {
       ctx.fillRect(head.x - bw / 2, head.y, Math.max(1, Math.round(bw * ratio)), 3);
       if (d.block > 0) this.badge(head.x - bw / 2 - 26, head.y - 4, 'icon_shield', String(d.block), '#29f0ff');
       // Armour plates (riot shields, bosses): gold, above the block badge; they don't refill each turn.
-      if (d.armor > 0) this.badge(head.x - bw / 2 - 26, head.y - 16, 'icon_shield', String(d.armor), '#ffb02b');
+      if (d.armor > 0) this.badge(head.x - bw / 2 - 26, head.y - 16, 'icon_armor', String(d.armor), '#ffb02b');
       let i = 0;
       for (const [st, ic] of Object.entries(STATUS_ICON)) {
         if (u.status[st] > 0 && u.alive) { this.icon(ic, head.x + bw / 2 + 2 + i * 10, head.y - 3, 9); i++; }
