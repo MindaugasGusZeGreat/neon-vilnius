@@ -178,3 +178,21 @@ Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), i
   - Slot cards show the worn skeleton's `item_*` art with an LV chip in its direction colour. Empty slots are dashed, with a + in NEW mode.
   - Overwrite/delete confirms outline the slot in red and use `ui_delete`.
 - **Transition**: START and menu BACK to the title glitch out (260 ms). Menus glitch in (320 ms). Both are skipped under reduced motion.
+
+## Batch I (2026-12-04): tower screens
+
+- **Theme accents**: `.theme-<id>` sets `--tc` / `--tc2`. Bastion is steel #c8d8ee with cold #5cc0ff floodlights. The others: Stacks acid/rust, TV Tower crimson/violet, Pine Lab teal/green, Spire gold. `tone-tower` panels take `--c` from `--tc`.
+- **Crests** (`crest_<theme>`, 24 px, shown at 48): Bastion wolf head on a steel shield, Stacks rusted blocks, TV Tower mast with broadcast arcs, Pine Lab pine with a helix, Spire gold needle. New UI icons: `ui_stairs` (GO / GO UP), `ui_retreat`, `ui_skull` (boss).
+- **City map** (`cityMap.js`, data gains `tower` and `level` from `cityData()`):
+  - locked towers get a yellow `LV n` badge by the padlock and the label "LOCKED · LV n";
+  - open towers have a blinking red Howl beacon, labelled "OPEN";
+  - fallen towers show a broken grey mast with a dark lamp and drifting smoke, a small green tick, and the label "FALLEN · DARK".
+- **Tower panel / board header** (`towerHead()`): crest, name, boss with a skull, floodlight beams, and a 10-segment boss track.
+- **Mission cards**:
+  - a CSS tower silhouette with one band per floor;
+  - size tag chips; 8 diamond danger pips (`dangerPips()`);
+  - frames that get heavier with size: small thin and grey-tinted, medium 2 px, large 4 px double in `--tc2`, boss 5 px red double with a glow;
+  - rewards keep `priceText` icons.
+- **Floor cleared**: an amber "FL 03/07" lift display with a blinking ▲ over brushed-steel doors, a floor strip (`floorStrip()`: lit cleared floors, blinking next, red failed), and an HP bar that previews the heal.
+- **Run end**: a crest line with a size chip and a floor strip on all three endings. RETREATED now uses tone `cleared` (cyan) to set it apart from MISSION COMPLETE (green).
+- **Fix**: `.nv-state` headers clip their 4 px glitch copies. This removes a 4 px sideways scroll that every end screen had.

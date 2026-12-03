@@ -10,7 +10,7 @@
 //      dark dashed line for each fallen tower, your safehouse in cyan.
 //
 // Pure drawing: no game logic. data = { districts: [{ id, name, theme, x, y,
-// state: 'hub'|'open'|'locked'|'fallen', missions }] }, x/y in 0..1 of the
+// state: 'hub'|'open'|'locked'|'fallen', missions, tower?, level? }] }, x/y in 0..1 of the
 // canvas. The district with id (or theme) 'hill' is the central tower.
 import { THEMES } from '../../data/themes.js';
 
@@ -350,18 +350,38 @@ export function drawCityMap(canvas, data, t = 0) {
     if (dim) x.setLineDash([4 * u, 3 * u]);
     x.beginPath(); x.arc(px, py, 12 * u, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
     if (d.state === 'fallen') {
-      x.strokeStyle = '#4dff88'; x.lineWidth = 2 * u;
-      x.beginPath(); x.moveTo(px - 6 * u, py); x.lineTo(px - u, py + 5 * u); x.lineTo(px + 7 * u, py - 5 * u); x.stroke();
+      // a dead Howl beacon: a broken grey mast, its lamp dark, a little smoke (art batch I)
+      x.fillStyle = '#3a4258'; x.fillRect(px - 2 * u, py - 4 * u, 4 * u, 8 * u);
+      x.beginPath(); x.moveTo(px - 2 * u, py - 4 * u); x.lineTo(px + u, py - 9 * u); x.lineTo(px + 2 * u, py - 4 * u); x.fill();
+      x.fillStyle = '#1a1e2a'; x.fillRect(px - u, py - 12 * u, 2 * u, 2 * u);
+      for (let k = 0; k < 3; k++) {
+        const q = ((t / 2400) + k / 3) % 1;
+        x.fillStyle = `rgba(110,120,140,${0.35 * (1 - q)})`;
+        x.beginPath(); x.arc(px + 2 * u + q * 6 * u, py - 10 * u - q * 14 * u, (1.5 + q * 2.5) * u, 0, Math.PI * 2); x.fill();
+      }
+      x.strokeStyle = '#4dff88'; x.lineWidth = 1.5 * u;   // small "taken" tick on the ring
+      x.beginPath(); x.moveTo(px + 9 * u, py - 9 * u); x.lineTo(px + 11 * u, py - 7 * u); x.lineTo(px + 15 * u, py - 12 * u); x.stroke();
     } else if (dim) {
-      // padlock
+      // padlock with the level it opens at
       x.strokeStyle = rgba(col, 0.7); x.lineWidth = 1.5 * u;
       x.beginPath(); x.arc(px, py - 2 * u, 3 * u, Math.PI, 0); x.stroke();
       x.fillStyle = rgba(col, 0.7); x.fillRect(px - 4.5 * u, py - 2 * u, 9 * u, 7 * u);
+      if (d.level) {
+        const fs = Math.round(Math.max(8 * u, 8 * DPR));
+        x.font = `bold ${fs}px ${FONT}`; x.textAlign = 'center';
+        const txt = `LV${d.level}`, tw = x.measureText(txt).width + 6 * u;
+        const bx = px + 10 * u, by = py - 16 * u;
+        x.fillStyle = '#ffe14d'; x.fillRect(bx - tw / 2, by - fs * 0.6, tw, fs * 1.2);
+        x.fillStyle = '#05060c'; x.fillText(txt, bx, by + fs * 0.35);
+      }
     } else {
       x.fillStyle = col; x.fillRect(px - 2 * u, py - 8 * u, 4 * u, 12 * u); // tower
-      x.fillStyle = '#fff'; x.fillRect(px - u, py - 9 * u, 2 * u, u * (Math.sin(t / 250 + px) > 0 ? 1 : 0));
+      // the live Howl beacon: a red lamp that blinks with a halo
+      const on = Math.sin(t / 260 + px) > 0;
+      if (on) { x.fillStyle = 'rgba(255,51,85,0.35)'; x.beginPath(); x.arc(px, py - 10 * u, 4 * u, 0, Math.PI * 2); x.fill(); }
+      x.fillStyle = on ? '#ff3355' : '#5a1020'; x.fillRect(px - u, py - 11 * u, 2 * u, 2 * u);
     }
-    const sub = d.state === 'fallen' ? 'FALLEN' : dim ? 'LOCKED' : `${d.missions || 0} job${d.missions === 1 ? '' : 's'}`;
+    const sub = d.state === 'fallen' ? 'FALLEN · DARK' : dim ? (d.level ? `LOCKED · LV ${d.level}` : 'LOCKED') : d.tower ? 'OPEN' : `${d.missions || 0} job${d.missions === 1 ? '' : 's'}`;
     label(x, u, px, py + 24 * u, name, sub, d.state === 'fallen' ? '#6b7a9c' : dim ? rgba(col, 0.6) : col);
     // a small dot per available job round the ring
     if (d.state === 'open') {

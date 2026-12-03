@@ -1227,6 +1227,126 @@ def ui_delete():
 UI_ART.update({'new': ui_new, 'load': ui_load, 'help': ui_help, 'delete': ui_delete})
 
 
+# ------------------------------------------------- tower crests and run icons (art batch I)
+def _shield(ic, ramp):
+    pts = [(3, 2), (21, 2), (21, 13), (12, 22), (3, 13)]
+    ic.poly(pts, lambda x, y: lit(ramp, x, y, 3, 2, 21, 22))
+    ic.line(3, 2, 21, 2, ramp[4])
+
+
+STEELC = [hexc(c) for c in ('1a2232', '34425e', '6a7ea4', 'b4c6e0', 'f0f8ff')]
+ACID = [hexc(c) for c in ('2a3a00', '5a7a00', 'a8e000', 'c8ff00', 'f0ffb0')]
+CRIMSON = [hexc(c) for c in ('4a0610', '8a0c1e', 'e8102a', 'ff6070', 'ffd0d6')]
+TEAL = [hexc(c) for c in ('063a36', '0a7a70', '00f0e0', 'a0fff4', 'e8fffc')]
+GOLD = [hexc(c) for c in ('4a3a08', '8a6e14', 'e0c040', 'fff0b8', 'fffbe8')]
+
+
+def crest_bastion():
+    ic = Icon()
+    # Wolfguard: a steel shield with a white wolf head under a floodlight bar
+    _shield(ic, STEELC)
+    w = STEELC[4]
+    ic.poly([(7, 7), (9, 5), (10, 8), (14, 8), (15, 5), (17, 7), (16, 12), (12, 17), (8, 12)], STEELC[1])
+    ic.poly([(8, 8), (9, 6), (10, 9), (14, 9), (15, 6), (16, 8), (15, 12), (12, 16), (9, 12)], w)
+    ic.put(10, 11, CYAN[2]); ic.put(14, 11, CYAN[2])
+    ic.rect(11, 14, 3, 1, STEELC[1])
+    ic.outline()
+    ic.glow(12, 10, 12, STEELC[4], 40)
+    return ic
+
+
+def crest_stacks():
+    ic = Icon()
+    # the Stacks: rusty blocks piled crooked, acid signs
+    _shield(ic, [hexc(c) for c in ('2a1606', '5a2e0c', 'a04a14', 'ff5a14', 'ffb080')])
+    for i, (x, y, w) in enumerate([(7, 14, 10), (8, 10, 8), (6, 6, 9)]):
+        ic.rect(x, y, w, 4, GUNMETAL[1]); ic.rect(x, y, w, 1, GUNMETAL[3])
+        for k in range(x + 1, x + w - 1, 2):
+            ic.put(k, y + 2, ACID[3] if (k + i) % 3 else ORANGE[3])
+    ic.outline()
+    ic.glow(12, 11, 11, ACID[3], 40)
+    return ic
+
+
+def crest_tvtower():
+    ic = Icon()
+    # the TV Tower: the mast with broadcast arcs, crimson and violet
+    _shield(ic, [hexc(c) for c in ('140818', '2a1036', '4a1c5a', '9440ff', 'd8b8ff')])
+    ic.line(12, 5, 12, 19, STEEL[3]); ic.rect(10, 11, 5, 3, STEEL[2]); ic.line(9, 19, 15, 19, STEEL[2])
+    ic.put(12, 4, CRIMSON[3])
+    for r in (3, 5):
+        ic.ring(12, 6, r, r + 0.8, CRIMSON[2], 200, 340)
+    ic.outline()
+    ic.glow(12, 5, 8, CRIMSON[2], 70)
+    return ic
+
+
+def crest_pinelab():
+    ic = Icon()
+    # the Pine Lab: a pine tree with a teal helix through it
+    _shield(ic, [hexc(c) for c in ('041a12', '0a3a24', '1f8a3a', '3ac060', 'a0ffc0')])
+    ic.poly([(12, 4), (17, 11), (14, 11), (18, 16), (6, 16), (10, 11), (7, 11)], hexc('0c4a22'))
+    ic.rect(11, 16, 3, 3, BRASS[1])
+    for yy in range(5, 18):
+        dx = round(math.sin(yy * 0.9) * 3)
+        ic.put(12 + dx, yy, TEAL[3]); ic.put(12 - dx, yy, TEAL[2])
+    ic.outline()
+    ic.glow(12, 11, 10, TEAL[2], 50)
+    return ic
+
+
+def crest_spire():
+    ic = Icon()
+    # the Spire: a gold glass needle with a lit crown
+    _shield(ic, [hexc(c) for c in ('121008', '2a2410', '4a4020', 'e0c040', 'fff0b8')])
+    ic.poly([(12, 3), (15, 19), (9, 19)], lambda x, y: lit(ICE, x, y, 9, 3, 15, 19))
+    for yy in range(8, 19, 3):
+        ic.line(10 + (19 - yy) // 6, yy, 14 - (19 - yy) // 6, yy, GOLD[3])
+    ic.put(12, 3, GOLD[4])
+    ic.outline()
+    ic.glow(12, 5, 9, GOLD[3], 70)
+    return ic
+
+
+def ui_stairs():
+    ic = Icon()
+    # stairs going up with a green arrow: GO UP / GO
+    for k in range(4):
+        ic.rect(3 + k * 4, 17 - k * 4, 18 - k * 4, 4, lambda x, y: lit(STEEL, x, y, 3, 5, 21, 21))
+    ic.line(6, 9, 12, 3, TOXIC[3], 2); ic.poly([(9, 2), (14, 2), (14, 7)], TOXIC[3])
+    ic.outline()
+    return ic
+
+
+def ui_retreat():
+    ic = Icon()
+    # a loot bag with an arrow down and away: RETREAT
+    ic.disc(9, 15, 6, lambda x, y, d: lit(BRASS, x, y, 3, 9, 15, 21))
+    ic.rect(7, 7, 4, 3, BRASS[2]); ic.line(6, 7, 12, 7, BRASS[4])
+    ic.line(15, 4, 20, 13, CYAN[3], 2); ic.poly([(16, 14), (22, 14), (21, 8)], CYAN[3])
+    ic.outline()
+    return ic
+
+
+def ui_skull():
+    ic = Icon()
+    # a cracked chrome skull: boss marker, flatlined
+    ic.disc(12, 10, 7.5, lambda x, y, d: lit(STEEL, x, y, 4, 2, 20, 18))
+    ic.rect(8, 15, 8, 5, STEEL[2])
+    ic.rect(8, 9, 3, 3, CRIMSON[2]); ic.rect(13, 9, 3, 3, CRIMSON[2])
+    ic.put(12, 13, OUTLINE)
+    for k in range(9, 16, 2):
+        ic.rect(k, 18, 1, 2, OUTLINE)
+    ic.line(12, 3, 10, 7, OUTLINE)
+    ic.outline()
+    ic.glow(12, 10, 11, CRIMSON[2], 50)
+    return ic
+
+
+UI_ART.update({'stairs': ui_stairs, 'retreat': ui_retreat, 'skull': ui_skull})
+CRESTS = {'bastion': crest_bastion, 'stacks': crest_stacks, 'tvtower': crest_tvtower, 'pinelab': crest_pinelab, 'spire': crest_spire}
+
+
 ITEMS = {'eddies': mat_eddies, 'scrap': mat_scrap, 'circuits': mat_circuits, 'chips': mat_chips,
          'blueprints': mat_blueprints, 'medkits': mat_medkits}
 
@@ -1281,6 +1401,10 @@ def main():
         rel = f'items/ui_{uid}.png'
         write_png(rel, fn().px)
         assets.append((f'ui_{uid}', f'assets/{rel}'))
+    for cid, fn in CRESTS.items():
+        rel = f'items/crest_{cid}.png'
+        write_png(rel, fn().px)
+        assets.append((f'crest_{cid}', f'assets/{rel}'))
     for tid, (fn, ramp) in TALENT_ART.items():
         rel = f'items/tal_{tid}.png'
         ic = fn(ramp)
@@ -1288,7 +1412,7 @@ def main():
         write_png(rel, ic.px)
         assets.append((f'tal_{tid}', f'assets/{rel}'))
     out = ['// Skill icons written by tools/make_skill_icons.py (do not edit by hand: rerun the tool).',
-           '// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*), item art (item_*), implants (imp_*), talents (tal_*) and bench UI icons (ui_*).',
+           '// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*), item art (item_*), implants (imp_*), talents (tal_*), UI icons (ui_*) and tower crests (crest_*).',
            '// data/assets.js includes SKILL_ICON_ASSETS;',
            '// the UI looks icons up with skillIcon(gearId, def). Check them all: tests/icons.html.',
            'export const SKILL_ICON_ASSETS = {']
