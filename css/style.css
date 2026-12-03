@@ -115,6 +115,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .dir-arms { --c: #ff2bd6; }
 .dir-gun { --c: #ff9a2b; }
 .dir-head { --c: #9b5cff; }
+.dir-kit { --c: #2be4ff; }
+.dir-skel { --c: #7fffd4; }
 
 
 /* ---- controls */
@@ -512,3 +514,9 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
   .call-face, .call-face img { width: 64px; height: 64px; }
   .call-enc { display: none; }
 }
+
+/* ---- bench (crafting, upgrades, medkits, repairs) */
+.bench-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0; }
+.bench-tab { min-height: 44px; padding: 0 2px; font-size: 11px; letter-spacing: 0; }
+.bench-tab.on { border-color: var(--cyan, #2be4ff); color: var(--cyan, #2be4ff); box-shadow: 0 0 8px rgba(43, 228, 255, .35); }
+.bench-cost { margin: 4px 0 2px; text-align: center; }

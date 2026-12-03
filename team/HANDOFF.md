@@ -10,7 +10,8 @@
 
 - **Live, up to the latest `main`:** the tutorial, the hub base (profile, banking, damage and repair, hub/locker/bench/city map screens), the Lizdeika secure-call panel and the tutorial map art. Hub loop tested end to end.
 - **Hub art is live** (merged 79e54cb, 2026-12-03): isometric cutaway hub (`src/ui/hubScene.js`) and neon schematic city map (`src/ui/cityMap.js`). Tested at 412×915: hub → map → district tap → back, locker, bench; sim problems 0. Check page: tests/hub_scene.html.
-- **The Visuals chat** is idle after the hub art; give it the next art batch when milestone 3 needs one.
+- **Skeletons, crafting, upgrades and medkits are live** (see PROGRESS.md 'Milestone 3, step 2'). Rules in src/core/profile.js and src/core/loadout.js, data in data/skeletons.js, data/loot.js, data/config.js (craft, upgrade).
+- **The Visuals chat** is idle after the hub art; next art batch is in the steps below.
 
 ## Owner decisions for the hub (2026-12-03)
 
@@ -24,11 +25,26 @@
 5. **City map:** concept **A**, the neon schematic, with **B**'s buildings and rooftops drawn under
    it (tests/citymap_concept.html).
 
+## Owner decisions for crafting (2026-12-03)
+
+- **No shop for now.** Gear is unlocked, crafted and upgraded from mission loot. A **black market** comes later (buy specific blueprints, items or materials).
+- **Medkits:** crafted at the bench (about 10 scrap + 1 circuit), plus a low-chance loot drop. Stock kept at the hub, pack up to 3; unused ones come back on extract, lost on knock-out; start with 2.
+- **Blueprints are a general currency** (they drop as loot). They unlock the next item, and upgrades also cost some.
+- **Crafting** a new item: about 150 eddies + 30 scrap + 8 circuits + 1 rare chip (3-4 good missions).
+- **Upgrades:** levels 1-5, +10% damage per level, +1 resource at levels 3 and 5; cost about 1/2/3/5 missions of loot for levels 2/3/4/5, the last ones need rare chips.
+- **Eddies** are part of every craft, upgrade and repair cost.
+- **Materials:** keep scrap/circuits/chips; enemy-flavoured loot items; drop amounts raised to fit the costs.
+- **Knocked out:** unchanged (bag lost, worn gear damaged). Upgrade levels are never lost.
+- **Skeletons:** the tutorial uses a **common skeleton** (basic punch, shoot, simple hack, armor). At the hub you unlock specialised cyber skeletons for melee, guns or hacking.
+
 ## Next steps (in order)
 
-1. The rest of milestone 3: gear drops or a shop (so more gear can be owned), medkits bought at
-   the hub, implant slots and the first talent tree. Ask the owner about the implant slot count
-   when you get there.
+1. Wait for the owner's feedback on skeletons/crafting/upgrades/medkits (live 2026-12-03).
+2. Ask the art director for: the common skeleton hero sprite (now a copy of player_fists), skeleton
+   sprites for chrome/ballistic/netrunner, blueprint/medkit/material icons (mat_<kind> in assets.js),
+   and a look for the bench tabs.
+3. Then the rest of milestone 3: implant slots and the first talent tree. Ask the owner about the
+   implant slot count when you get there.
 
 ## Working rules that save tokens
 

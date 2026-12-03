@@ -12,6 +12,7 @@ import { initFog, updateFog, isRevealed } from './fog.js';
 import { rollItems, addPile, pickUpAt } from './loot.js';
 import { updateAlarm, runWaves } from './waves.js';
 import { GEAR, RESOURCE } from '../../data/gear.js';
+import { loadoutForGear } from './loadout.js';
 import { makeRng } from './rng.js';
 import { buildGrid, findReachable, pathTo, key, gridDist, hasLOS, isWalkable } from './grid.js';
 import {
@@ -25,7 +26,9 @@ import { planIntents, planIntent, runEnemyTurn } from './enemyAI.js';
  * Sets up a fight. missionId picks a mission from data/missions.js: either a
  * handcrafted map (the small arena) or a freshly generated mission map.
  */
-export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fists', seed = Date.now(), forceKinds = null, gearCondition = 1 } = {}) {
+export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fists', loadout = null, medkits = null, seed = Date.now(), forceKinds = null, gearCondition = 1 } = {}) {
+  const gear = loadout || loadoutForGear(gearId);
+  gearId = gear.id;
   const mission = MISSIONS[missionId] || MISSIONS.arena;
   let grid, playerStart, spawnPoint, slots, gen = null, exit = null, stashes = [];
   if (mission.recipe) {
@@ -40,25 +43,26 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
   }
   const rng = makeRng(seed);
   const state = {
-    grid, mapId: mapId || mission.map || missionId, missionId, mapName: mission.name, gearId, seed, rng,
+    grid, mapId: mapId || mission.map || missionId, missionId, mapName: mission.name, gearId, gear, seed, rng,
     objective: mission.objective, exit: gen ? gen.exit : exit, spawns: gen ? gen.spawns : [],
     // Loot exists on mission maps (and handcrafted ones that ask for it); the bag is lost if you die.
     loot: gen || mission.loot ? [] : null, bag: [], nextPileId: 1,
     tutorial: mission.tutorial || null,
     gearCondition,                       // 1 = fine, less = damaged (hub repairs it)
     // Medkits you brought (later: bought at the hub and packed before a mission).
-    medkits: mission.medkits ?? CONFIG.medkit.default, medkitsUsedThisTurn: 0,
+    medkits: medkits ?? mission.medkits ?? CONFIG.medkit.default, medkitsPacked: medkits ?? mission.medkits ?? CONFIG.medkit.default, medkitsUsedThisTurn: 0,
     waves: mission.waves || null, alarm: { on: false, next: 0, count: 0 },
     fog: null,
     units: [], nextUnitId: 1, turn: 1, phase: 'setup',
     // One resource pool, set by the equipped gear (energy, ammo or RAM).
-    resource: GEAR[gearId].resource, res: 0, resMax: GEAR[gearId].max,
+    resource: gear.resource, res: 0, resMax: gear.max,
     activeUnitId: null, spawnPoint,
     stats: { damageDealt: 0, kills: 0, skillsUsed: 0 },
     version: 0,
   };
   const hero = addPlayerUnit(state, playerStart.x, playerStart.y);
   hero.sprite = `player_${gearId}`; // the hero visibly carries the chosen gear
+  hero.hp = hero.maxHp = gear.hp;
   state.activeUnitId = hero.id;
   // Each slot rolls its enemy (basic 70% / epic 25% / legendary 5%) unless fixed.
   slots.forEach((ed, i) => {
@@ -94,7 +98,7 @@ function startPlayerTurn(state, events) {
   state.medkitsUsedThisTurn = 0;
   if (state.phase !== 'player') return; // a status effect finished you off
   // Energy refills fully, guns get a fresh magazine, RAM regenerates part-way.
-  const gear = GEAR[state.gearId];
+  const gear = state.gear;
   state.res = gear.resource === 'ram'
     ? Math.min(state.resMax, state.res + (state.turn === 1 ? 0 : gear.regen))
     : state.resMax;
@@ -168,7 +172,7 @@ export function playerMove(state, x, y) {
 
 /** The skill definition for slot index i (0..3) of the equipped gear. */
 export function skillDef(state, i) {
-  return GEAR[state.gearId].skills[i] || null;
+  return state.gear.skills[i] || null;
 }
 
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -190,12 +194,12 @@ export function enemiesAround(state, p, radius = 1) {
 /** Guns hit harder if you haven't moved yet this turn. */
 export function steadyAim(state) {
   const hero = getHero(state);
-  return GEAR[state.gearId].slot === 'gun' && hero && !hero.movedThisTurn;
+  return state.gear.slot === 'gun' && hero && !hero.movedThisTurn;
 }
 
 function aimed(state, amount) {
   // Damaged gear (knocked out and not yet repaired at the hub) hits softer.
-  const a = amount * (state.gearCondition || 1);
+  const a = amount * (state.gearCondition || 1) * (state.gear.dmgMult || 1);
   return steadyAim(state) ? Math.round(a * (1 + CONFIG.guns.steadyAimBonus)) : Math.round(a);
 }
 

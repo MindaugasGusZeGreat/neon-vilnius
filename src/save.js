@@ -1,9 +1,9 @@
 // Saved data in the browser (localStorage). Versioned so later milestones can
 // upgrade old saves instead of breaking them.
-import { newProfile } from './core/profile.js';
+import { newProfile, upgradeProfile } from './core/profile.js';
 
 const KEY = 'neonVilnius.save';
-const VERSION = 4;
+const VERSION = 5;
 
 function defaults() {
   return {
@@ -30,7 +30,9 @@ function migrate(data) {
   if (data.version === 2) data = { ...data, version: 3, progress: { tutorialDone: false } };
   // v3 -> v4: the hub profile (money, materials, gear).
   if (data.version === 3) data = { ...data, version: 4, profile: newProfile() };
-  if (data.version === 4) {
+  // v4 -> v5: skeletons, blueprints, medkit stock, upgrade levels (owner, 2026-12-03).
+  if (data.version === 4) data = { ...data, version: 5, profile: upgradeProfile(data.profile || {}) };
+  if (data.version === 5) {
     const d = defaults();
     return {
       ...d, ...data,

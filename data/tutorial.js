@@ -15,12 +15,13 @@ export const TUTORIALS = {
     { on: 'start', text: 'Lizdeika here. Your skeleton is unregistered: the Howl can\'t see you. Tap a square to plan a walk, tap it again to go. While nobody knows you\'re here, there are no turns: walk as far as you\'ve seen.' },
     { on: 'start', text: 'There\'s a case at the end of this street, to the east. Walk over it to take what\'s inside. Remember: whatever you carry is lost if you go down.' },
     { on: 'pickup', text: 'Good. Now north, up the alley. One of the gang is keeping watch there.' },
-    { on: 'reach', maxY: 13, text: 'The yellow cone is what he sees. Stay out of it. He doesn\'t know you\'re here, so hit him from behind: +50% damage. LUNGE (dash and strike) hits hardest: pick it, then tap him. Your blades are quiet; nobody else will hear.' },
-    { on: 'kill', text: 'Clean. The yard ahead has two more. Look before you walk in.' },
+    { on: 'reach', maxY: 13, text: 'The yellow cone is what he sees. Stay out of it. He doesn\'t know you\'re here, so hit him from behind: +50% damage. Walk up behind him, pick PUNCH, then tap him. Fists are quiet; nobody else will hear.' },
+    { on: 'kill', text: 'Clean. The yard ahead has two more. Look before you walk in. Your cheap skeleton has four tricks: PUNCH, a PISTOL, a SIMPLE HACK and ARMOR. Each costs energy, and you get 3 back every turn.' },
     { on: 'combat', text: 'They\'ve seen you. Now it\'s turns: 5 squares each. Red lines show who will hit you and for how much. Stand next to a crate to halve gunfire from that side. Press END TURN when you\'re done.' },
+    { on: 'combat', text: 'The PISTOL hits from 5 squares, but it\'s LOUD: everyone near hears it. The SIMPLE HACK goes through walls and stuns for a turn. ARMOR blocks the next hits. Mix them.' },
     { on: 'hurt', below: 0.7, text: 'You\'re bleeding. The ✚ button patches you up for 15. One per turn, and it costs no moves.' },
     { on: 'calm', kills: 3, text: 'That\'s the yard. The exit is at the top: the green arrow. Get out.' },
   ],
 };
 
-export const TUTORIAL_DONE_TEXT = 'Lizdeika: "You\'ll do. There\'s a garage-flat in a back yard in Užupis, off the Howl\'s map. It\'s yours now: rest there, fix your gear, and I\'ll send jobs." (The hub opens in the next update.)';
+export const TUTORIAL_DONE_TEXT = 'Lizdeika: "You\'ll do. There\'s a garage-flat in a back yard in Užupis, off the Howl\'s map. It\'s yours now: rest there, fix your gear, and I\'ll send jobs. Bring back blueprints and parts: at the bench you can build a real skeleton, for close fighting, guns or the net."';

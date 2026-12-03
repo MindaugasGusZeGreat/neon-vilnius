@@ -1,62 +1,176 @@
-// The player's lasting progress between missions: money, materials, the gear
-// you own and wear, and what's damaged. Pure data rules, no drawing, so the hub
-// screen (main.js) and later a Godot port can both use it.
+// The player's lasting progress between missions: money, materials, blueprints,
+// medkits, the skeletons and weapons you own and wear, their upgrade levels and
+// what's damaged. Pure data rules, no drawing, so the hub screens (main.js) and
+// later a Godot port can both use it.
 import { CONFIG } from '../../data/config.js';
 import { GEAR } from '../../data/gear.js';
+import { SKELETONS, PATHS } from '../../data/skeletons.js';
 import { bagTotals } from './loot.js';
+import { resolveLoadout } from './loadout.js';
 
 export const MATERIALS = ['scrap', 'circuits', 'chips'];
+// Everything a cost can ask for (eddies and blueprints live outside materials).
+const COST_KEYS = ['eddies', 'blueprints', ...MATERIALS];
 
 export function newProfile() {
   return {
     eddies: 0,
     materials: { scrap: 0, circuits: 0, chips: 0 },
-    owned: [...CONFIG.hub.startGear],
-    equipped: CONFIG.hub.startGear[0],
-    damaged: [],          // gear ids that were equipped when you got knocked out
+    blueprints: 0,
+    medkits: CONFIG.hub.startMedkits,
+    owned: [...CONFIG.hub.startGear],   // skeleton and weapon ids
+    skeleton: 'common',
+    weapon: null,                        // null = the skeleton's own kit (common)
+    levels: {},                          // id -> upgrade level (missing = 1)
+    damaged: [],          // ids that were worn when you got knocked out
     missions: { done: 0, failed: 0 },
   };
 }
 
-/** Survived: everything in the bag becomes yours. Returns the totals added. */
-export function bankLoot(p, bag) {
+/** Old (v4) profiles: one 'equipped' weapon and no skeletons. Keep what was owned. */
+export function upgradeProfile(old) {
+  const p = { ...newProfile(), ...old, materials: { ...newProfile().materials, ...(old.materials || {}) } };
+  if (!p.owned.includes('common')) p.owned.unshift('common');
+  if (!SKELETONS[p.skeleton]) p.skeleton = 'common';
+  if (p.weapon === undefined) p.weapon = null;
+  delete p.equipped;
+  p.levels = p.levels || {};
+  return p;
+}
+
+export const isSkeleton = (id) => !!SKELETONS[id];
+export const itemName = (id) => (SKELETONS[id] ? SKELETONS[id].name : GEAR[id] ? GEAR[id].name : id);
+export const itemLevel = (p, id) => p.levels[id] || 1;
+
+/** What a fight uses: skeleton + weapon + levels. */
+export function loadout(p) {
+  return resolveLoadout({ skeleton: p.skeleton, weapon: p.weapon, levels: p.levels });
+}
+
+/** The item that takes the damage on a knock-out (the weapon, or the common kit). */
+export function wornId(p) { return loadout(p).id; }
+
+/** Survived: everything in the bag becomes yours, and unused medkits come home. */
+export function bankLoot(p, bag, medkitsUsed = 0) {
   const t = bagTotals(bag);
   p.eddies += t.eddies || 0;
+  p.blueprints += t.blueprints || 0;
   for (const m of MATERIALS) p.materials[m] += t[m] || 0;
+  p.medkits = Math.max(0, p.medkits - medkitsUsed) + (t.medkits || 0);
   p.missions.done++;
   return t;
 }
 
-/** Knocked out: the bag is already gone; the gear you wore comes back damaged. */
-export function knockedOut(p) {
-  if (!p.damaged.includes(p.equipped)) p.damaged.push(p.equipped);
+/** Knocked out: the bag and packed medkits are gone; what you wore comes back damaged. */
+export function knockedOut(p, medkitsPacked = 0) {
+  const id = wornId(p);
+  if (!p.damaged.includes(id)) p.damaged.push(id);
+  p.medkits = Math.max(0, p.medkits - medkitsPacked);
   p.missions.failed++;
 }
 
-export function isDamaged(p, gearId) { return p.damaged.includes(gearId); }
+/** How many medkits you take on a hub mission. */
+export function medkitsToPack(p) { return Math.min(p.medkits, CONFIG.hub.packMedkits); }
+
+export function isDamaged(p, id) { return p.damaged.includes(id); }
 
 /** 1 for gear in good shape, less for damaged gear. */
-export function gearCondition(p, gearId) {
-  return isDamaged(p, gearId) ? CONFIG.hub.damagedStrength : 1;
+export function gearCondition(p, id = wornId(p)) {
+  return isDamaged(p, id) ? CONFIG.hub.damagedStrength : 1;
 }
 
 export function repairCost() { return { ...CONFIG.hub.repair }; }
 
 export function canAfford(p, cost) {
-  return p.eddies >= (cost.eddies || 0) && MATERIALS.every((m) => p.materials[m] >= (cost[m] || 0));
+  return COST_KEYS.every((k) => have(p, k) >= (cost[k] || 0));
 }
 
-export function repair(p, gearId) {
-  const cost = repairCost(gearId);
-  if (!isDamaged(p, gearId) || !canAfford(p, cost)) return false;
+function have(p, k) {
+  if (k === 'eddies') return p.eddies;
+  if (k === 'blueprints') return p.blueprints;
+  return p.materials[k];
+}
+
+function pay(p, cost) {
   p.eddies -= cost.eddies || 0;
+  p.blueprints -= cost.blueprints || 0;
   for (const m of MATERIALS) p.materials[m] -= cost[m] || 0;
-  p.damaged = p.damaged.filter((g) => g !== gearId);
+}
+
+export function repair(p, id) {
+  const cost = repairCost(id);
+  if (!isDamaged(p, id) || !canAfford(p, cost)) return false;
+  pay(p, cost);
+  p.damaged = p.damaged.filter((g) => g !== id);
   return true;
 }
 
-export function equip(p, gearId) {
-  if (!p.owned.includes(gearId) || !GEAR[gearId]) return false;
-  p.equipped = gearId;
+// ------------------------------------------------------------ medkits
+export function medkitCost() { return { ...CONFIG.craft.medkit }; }
+
+export function craftMedkit(p) {
+  if (!canAfford(p, medkitCost())) return false;
+  pay(p, medkitCost());
+  p.medkits++;
+  return true;
+}
+
+// ------------------------------------------------------------ building new items
+/** The next item to build on a path (null when the path is complete). */
+export function nextOnPath(p, pathId) {
+  return PATHS[pathId].items.find((id) => !p.owned.includes(id)) || null;
+}
+
+export function craftCost(id) {
+  return { ...(isSkeleton(id) ? CONFIG.craft.skeleton : CONFIG.craft.weapon) };
+}
+
+export function craft(p, id) {
+  const path = Object.keys(PATHS).find((k) => PATHS[k].items.includes(id));
+  if (!path || nextOnPath(p, path) !== id || !canAfford(p, craftCost(id))) return false;
+  pay(p, craftCost(id));
+  p.owned.push(id);
+  // Wear it straight away when it fits: a new skeleton replaces the common one,
+  // a new weapon goes on if its skeleton is worn and the hands are free.
+  if (isSkeleton(id) && p.skeleton === 'common') wear(p, id);
+  else if (!isSkeleton(id) && SKELETONS[p.skeleton].weaponSlot === GEAR[id].slot && !p.weapon) wear(p, id);
+  return true;
+}
+
+// ------------------------------------------------------------ upgrades
+export function upgradeCost(p, id) {
+  const next = itemLevel(p, id) + 1;
+  return next > CONFIG.upgrade.maxLevel ? null : { ...CONFIG.upgrade.cost[next] };
+}
+
+export function upgrade(p, id) {
+  const cost = upgradeCost(p, id);
+  if (!p.owned.includes(id) || !cost || !canAfford(p, cost)) return false;
+  pay(p, cost);
+  p.levels[id] = itemLevel(p, id) + 1;
+  return true;
+}
+
+// ------------------------------------------------------------ wearing
+/** Weapons you own that fit a skeleton. */
+export function weaponsFor(p, skeletonId) {
+  const slot = SKELETONS[skeletonId].weaponSlot;
+  return slot ? p.owned.filter((id) => GEAR[id] && GEAR[id].slot === slot) : [];
+}
+
+/** Wear a skeleton (keeps a fitting weapon) or a weapon (switches to its skeleton if you own it). */
+export function wear(p, id) {
+  if (!p.owned.includes(id)) return false;
+  if (isSkeleton(id)) {
+    p.skeleton = id;
+    const fits = weaponsFor(p, id);
+    if (!fits.includes(p.weapon)) p.weapon = fits[0] || null;
+    return true;
+  }
+  if (!GEAR[id]) return false;
+  const sk = Object.keys(SKELETONS).find((k) => SKELETONS[k].weaponSlot === GEAR[id].slot);
+  if (!sk || !p.owned.includes(sk)) return false;
+  p.skeleton = sk;
+  p.weapon = id;
   return true;
 }

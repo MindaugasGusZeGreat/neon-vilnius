@@ -44,7 +44,7 @@ function check(state, where) {
   if (hero.alive && hero.hp <= 0) problems.push(`${where}: hero alive at 0 hp`);
 }
 
-const skillsOf = (state) => GEAR[state.gearId].skills.map((d, i) => ({ d, i }));
+const skillsOf = (state) => state.gear.skills.map((d, i) => ({ d, i }));
 
 /** A reasonable player: get into attack position, avoid danger, spend the resource well. */
 function smartTurn(state) {

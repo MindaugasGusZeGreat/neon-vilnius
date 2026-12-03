@@ -24,6 +24,7 @@ import { drawSkyline } from './ui/skyline.js';
 import { TUTORIALS, TUTORIAL_DONE_TEXT } from '../data/tutorial.js';
 import { DISTRICTS } from '../data/districts.js';
 import * as profile from './core/profile.js';
+import { SKELETONS, PATHS } from '../data/skeletons.js';
 import { drawHub, HUB_STATIONS } from './ui/hubScene.js';
 import { drawCityMap, cityMapHit } from './ui/cityMap.js';
 
@@ -82,11 +83,16 @@ function startFight(gearId, forceKinds = null, missionId = null, { fromHub = fal
   missionId = missionId || save.settings.lastMission || 'backstreets';
   if (!MISSIONS[missionId]) missionId = 'backstreets';
   if (MISSIONS[missionId].gear) gearId = MISSIONS[missionId].gear; // the tutorial hands you its own kit
-  else save.settings.lastGear = gearId;
+  else if (!fromHub) save.settings.lastGear = gearId;
   if (missionId !== 'arena' && missionId !== 'tutorial') save.settings.lastMission = missionId;
   writeSave(save);
-  const gearCondition = fromHub ? profile.gearCondition(save.profile, gearId) : 1;
-  state = createCombat({ missionId, gearId, forceKinds, gearCondition, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
+  // From the hub you go in with what you wear (skeleton + weapon + upgrades) and
+  // the medkits you packed; free play and the tutorial use a fixed kit.
+  const p = save.profile;
+  const loadout = fromHub ? profile.loadout(p) : null;
+  const gearCondition = fromHub ? profile.gearCondition(p) : 1;
+  const medkits = fromHub ? profile.medkitsToPack(p) : null;
+  state = createCombat({ missionId, gearId, loadout, medkits, forceKinds, gearCondition, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   clearSelection();
   hud.hideOverlay();
   renderer.setState(state);
@@ -503,7 +509,7 @@ function showTitle() {
       boss: () => startFight(save.settings.lastGear, ['juggernaut'], 'arena'),
       help: () => showHelp(true),
       viewer: () => { location.href = 'viewer.html'; },
-      tutorial: () => startFight('blades', null, 'tutorial'),
+      tutorial: () => startFight('common', null, 'tutorial'),
       hub: () => showHub(),
     });
   const sky = document.querySelector('#overlay-box .skyline');
@@ -519,13 +525,32 @@ function showTitle() {
 function walletHtml() {
   const p = save.profile;
   return `<div class="nv-stats hub-wallet"><span><b>${p.eddies}</b>eddies</span><span><b>${p.materials.scrap}</b>scrap</span>` +
-    `<span><b>${p.materials.circuits}</b>circuits</span><span><b>${p.materials.chips}</b>rare chips</span></div>`;
+    `<span><b>${p.materials.circuits}</b>circuits</span><span><b>${p.materials.chips}</b>rare chips</span>` +
+    `<span><b>${p.blueprints}</b>blueprints</span><span><b>${p.medkits}</b>medkits</span></div>`;
 }
 
+const PRICE_LABEL = { eddies: 'eddies', blueprints: 'BP', scrap: 'scrap', circuits: 'circuits', chips: 'chips' };
+/** "150 eddies · 2 BP · 30 scrap", the parts you can't afford in red. */
+function priceText(cost) {
+  const p = save.profile;
+  const have = { eddies: p.eddies, blueprints: p.blueprints, ...p.materials };
+  return Object.entries(cost).filter(([, v]) => v).map(([k, v]) =>
+    `<span class="${have[k] >= v ? '' : 't-red'}">${v} ${PRICE_LABEL[k]}</span>`).join(' · ');
+}
+
+/** An item's name, level and damage state. */
 function gearLine(id) {
-  const g = GEAR[id];
-  const dmg = profile.isDamaged(save.profile, id);
-  return `<b>${g.name}</b>${dmg ? ` <span class="t-red">DAMAGED (${Math.round(CONFIG.hub.damagedStrength * 100)}% strength)</span>` : ''}`;
+  const p = save.profile;
+  const lvl = profile.itemLevel(p, id);
+  const dmg = profile.isDamaged(p, id);
+  return `<b>${profile.itemName(id)}</b>${lvl > 1 ? ` <span class="t-yellow">L${lvl}</span>` : ''}` +
+    (dmg ? ` <span class="t-red">DAMAGED (${Math.round(CONFIG.hub.damagedStrength * 100)}% strength)</span>` : '');
+}
+
+/** What you wear: skeleton, plus weapon if any. */
+function wearingLine() {
+  const p = save.profile;
+  return gearLine(p.skeleton) + (p.weapon ? ` + ${gearLine(p.weapon)}` : '');
 }
 
 function showHub(note = '') {
@@ -536,50 +561,94 @@ function showHub(note = '') {
     `<h2>SAFEHOUSE · UŽUPIS</h2>
      ${walletHtml()}
      <div class="hub-scene-wrap"><canvas class="hub-scene" aria-hidden="true"></canvas>${stations}</div>
-     <p>Wearing: ${gearLine(save.profile.equipped)}</p>
+     <p>Wearing: ${wearingLine()}</p>
      ${note ? `<p class="t-yellow">${note}</p>` : ''}`,
     {
       map: showCityMap,
       locker: showLocker,
-      bench: showBench,
+      bench: () => showBench(),
       bed: showTitle,
     });
   const cv = document.querySelector('#overlay-box .hub-scene');
   if (cv) drawHub(cv, {});
 }
 
+const SKEL_DIR = { common: 'kit', chrome: 'arms', ballistic: 'gun', netrunner: 'head' };
+
 function showLocker() {
   const p = save.profile;
-  const rows = p.owned.map((id) =>
-    `<button class="loadout dir-${GEAR[id].slot}${id === p.equipped ? ' on' : ''}" data-action="equip" data-arg="${id}">` +
-    `${gearLine(id)}${id === p.equipped ? ' <span class="t-dim">(wearing)</span>' : ''}<br><span class="t-dim">${GEAR[id].desc}</span></button>`).join('');
+  const skels = p.owned.filter(profile.isSkeleton).map((id) => {
+    const on = id === p.skeleton;
+    return `<button class="loadout dir-${SKEL_DIR[id]}${on ? ' on' : ''}" data-action="wear" data-arg="${id}">` +
+      `${gearLine(id)}${on ? ' <span class="t-dim">(wearing)</span>' : ''}<br><span class="t-dim">${SKELETONS[id].desc}</span></button>`;
+  }).join('');
+  const weapons = p.owned.filter((id) => !profile.isSkeleton(id) && GEAR[id]).map((id) => {
+    const on = id === p.weapon;
+    const sk = Object.keys(SKELETONS).find((k) => SKELETONS[k].weaponSlot === GEAR[id].slot);
+    const usable = p.owned.includes(sk);
+    return `<button class="loadout dir-${GEAR[id].slot}${on ? ' on' : ''}" data-action="wear" data-arg="${id}" ${usable ? '' : 'disabled'}>` +
+      `${gearLine(id)}${on ? ' <span class="t-dim">(wearing)</span>' : ''}<br><span class="t-dim">${usable ? GEAR[id].desc : `Needs the ${SKELETONS[sk].name}.`}</span></button>`;
+  }).join('');
   hud.showOverlay(
     `<h2>LOCKER</h2>
-     <p class="t-dim small">The gear you wear decides your skills on a job. New gear comes from jobs and, later, shops.</p>
-     ${rows}
+     <p class="t-dim small">Your skeleton gives HP and one skill and decides which weapons fit. The weapon gives 4 skills. Build new ones at the bench.</p>
+     <h3>Skeletons</h3>${skels}
+     ${weapons ? `<h3>Weapons</h3>${weapons}` : ''}
      <button class="wide" data-action="back">BACK</button>`,
     {
-      equip: (id) => { profile.equip(p, id); writeSave(save); showLocker(); },
+      wear: (id) => { profile.wear(p, id); writeSave(save); showLocker(); },
       back: () => showHub(),
     });
 }
 
-function showBench() {
+// The bench: repairs, medkits, building the next item on a path, upgrades.
+function showBench(tab = 'build') {
   const p = save.profile;
-  const cost = profile.repairCost();
-  const costText2 = `${cost.eddies} eddies + ${cost.scrap} scrap`;
-  const rows = p.damaged.length
-    ? p.damaged.map((id) => {
-      const ok = profile.canAfford(p, cost);
-      return `<div class="nv-panel"><p>${gearLine(id)}</p>
-        <button class="wide${ok ? ' primary' : ''}" data-action="fix" data-arg="${id}" ${ok ? '' : 'disabled'}>REPAIR · ${costText2}</button>
-        ${ok ? '' : '<p class="t-dim small">Not enough. Run a job for eddies and scrap; damaged gear still works, just weaker.</p>'}</div>`;
-    }).join('')
-    : '<p>Everything you own is in working order.</p>';
+  const btn = (action, arg, label, cost) => {
+    const ok = profile.canAfford(p, cost);
+    return `<button class="wide${ok ? ' primary' : ''}" data-action="${action}" data-arg="${arg}" ${ok ? '' : 'disabled'}>${label}</button>
+      <p class="small bench-cost">${priceText(cost)}</p>`;
+  };
+  let body = '';
+  if (tab === 'build') {
+    body = Object.entries(PATHS).map(([pid, path]) => {
+      const next = profile.nextOnPath(p, pid);
+      const owned = path.items.filter((id) => p.owned.includes(id)).map(profile.itemName).join(', ');
+      const desc = next && (SKELETONS[next] ? SKELETONS[next].desc : GEAR[next].desc);
+      return `<div class="nv-panel"><h3>${path.label}</h3>
+        ${owned ? `<p class="t-dim small">Built: ${owned}</p>` : ''}
+        ${next ? `<p>Next: <b>${profile.itemName(next)}</b><br><span class="t-dim small">${desc}</span></p>
+          ${btn('craft', next, `BUILD ${profile.itemName(next).toUpperCase()}`, profile.craftCost(next))}`
+    : '<p class="t-dim">Path complete (more later).</p>'}</div>`;
+    }).join('');
+  } else if (tab === 'upgrade') {
+    body = p.owned.map((id) => {
+      const cost = profile.upgradeCost(p, id);
+      const what = id === 'common' ? `+${Math.round(CONFIG.upgrade.hpPerLevel * 100)}% HP and damage per level, +energy at L${CONFIG.upgrade.resourceLevels.join(' and L')}`
+        : profile.isSkeleton(id) ? `+${Math.round(CONFIG.upgrade.hpPerLevel * 100)}% HP per level`
+        : `+${Math.round(CONFIG.upgrade.damagePerLevel * 100)}% damage per level, +resource at L${CONFIG.upgrade.resourceLevels.join(' and L')}`;
+      return `<div class="nv-panel"><p>${gearLine(id)} <span class="t-dim small">L${profile.itemLevel(p, id)}/${CONFIG.upgrade.maxLevel}</span><br><span class="t-dim small">${what}</span></p>
+        ${cost ? btn('up', id, `UPGRADE TO L${profile.itemLevel(p, id) + 1}`, cost) : '<p class="t-dim">Max level.</p>'}</div>`;
+    }).join('');
+  } else if (tab === 'medkit') {
+    body = `<div class="nv-panel"><p>Medkits in stock: <b>${p.medkits}</b>. You pack up to ${CONFIG.hub.packMedkits} per job; ones you don't use come back, but they're lost if you're knocked out.</p>
+      ${btn('med', 'x', 'MAKE A MEDKIT', profile.medkitCost())}</div>`;
+  } else {
+    const cost = profile.repairCost();
+    body = p.damaged.length
+      ? p.damaged.map((id) => `<div class="nv-panel"><p>${gearLine(id)}</p>${btn('fix', id, 'REPAIR', cost)}</div>`).join('')
+      : '<p>Everything you own is in working order.</p>';
+  }
+  const tabs = [['build', 'BUILD'], ['upgrade', 'UPGRADE'], ['medkit', 'MEDKITS'], ['repair', `REPAIR${p.damaged.length ? ` (${p.damaged.length})` : ''}`]]
+    .map(([t, l]) => `<button class="bench-tab${t === tab ? ' on' : ''}" data-action="tab" data-arg="${t}">${l}</button>`).join('');
   hud.showOverlay(
-    `<h2>BENCH</h2>${walletHtml()}${rows}<button class="wide" data-action="back">BACK</button>`,
+    `<h2>BENCH</h2>${walletHtml()}<div class="bench-tabs">${tabs}</div>${body}<button class="wide" data-action="back">BACK</button>`,
     {
-      fix: (id) => { profile.repair(p, id); writeSave(save); showBench(); },
+      tab: (t) => showBench(t),
+      craft: (id) => { profile.craft(p, id); writeSave(save); showBench('build'); },
+      up: (id) => { profile.upgrade(p, id); writeSave(save); showBench('upgrade'); },
+      med: () => { profile.craftMedkit(p); writeSave(save); showBench('medkit'); },
+      fix: (id) => { profile.repair(p, id); writeSave(save); showBench('repair'); },
       back: () => showHub(),
     });
 }
@@ -597,11 +666,11 @@ function showCityMap(selected = 'uzupis') {
     `<h2>CITY MAP</h2>
      <canvas class="city-map" aria-label="Map of Vilnius: tap a district"></canvas>
      <h3>${sel.name} <span class="t-dim small">· ${sel.role}</span></h3>
-     <p class="t-dim small">You go in wearing ${gearLine(save.profile.equipped)}.</p>
+     <p class="t-dim small">You go in wearing ${wearingLine()} with ${profile.medkitsToPack(save.profile)} medkit${profile.medkitsToPack(save.profile) === 1 ? '' : 's'}.</p>
      ${jobs}
      <button class="wide" data-action="back">BACK TO SAFEHOUSE</button>`,
     {
-      job: (id) => startFight(save.profile.equipped, null, id, { fromHub: true }),
+      job: (id) => startFight(null, null, id, { fromHub: true }),
       back: () => showHub(),
     });
   const cv = document.querySelector('#overlay-box .city-map');
@@ -621,14 +690,14 @@ function showHelp(fromTitle) {
     `<h2>HOW TO PLAY</h2>
      <ul class="help">
        <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. Outside combat there are no turns and no limit: walk anywhere you've seen, and the enemies take their step each time you stop. Once anyone knows you're there (red COMBAT chip) it's turns again, with 5 squares each. Up/down/left/right, split as you like. The number by your feet is what's left. You can only walk where you've already seen. Tap the map while walking to stop; you also stop by yourself if a new enemy comes into view.</li>
-       <li><b>Skills:</b> your gear gives 4 skills. Tap one, then tap a pink enemy, then tap it again or press CONFIRM. Self skills: tap twice. Use as many as your resource allows: melee <b>energy</b> refills every turn, guns get a fresh <b>magazine</b> every turn, the hacking chip has 8 <b>RAM</b> and gets +3 back each turn.</li>
+       <li><b>Skills:</b> your weapon gives 4 skills and your skeleton 1 more (the common skeleton has its own basic kit of 4). Tap one, then tap a pink enemy, then tap it again or press CONFIRM. Self skills: tap twice. Use as many as your resource allows: melee <b>energy</b> refills every turn, guns get a fresh <b>magazine</b> every turn, the hacking chip has 8 <b>RAM</b> and gets +3 back each turn.</li>
        <li><b>Threat:</b> red lines show which enemies will hit you where you stand (or where you plan to move) and for how much. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
        <li><b>Enemies:</b> grey ring = basic (fast, weak), purple = epic (slower, hits hard), gold = LEGENDARY (very slow, huge damage, slams the ground: get out of the red squares, hit and run).</li>
        <li><b>Stealth:</b> yellow cones = what unaware enemies see; yellow dots = where a patrolling guard walks next. Walk in and you're spotted. Hitting unaware enemies deals +50%. LOUD skills alert everyone nearby.</li>
        <li><b>Cover:</b> stand beside a barrier or wall to halve gunfire from that side. Walls block line of sight; hacks go through them.</li>
        <li><b>Missions:</b> reach the green <b>EXIT</b> at the far end (an arrow points to it). Grey areas are places you haven't seen yet: you see the layout, not who is there. Enemies out of your sight are hidden, but one about to attack you is always shown.</li>
        <li><b>Loot:</b> crates and fallen enemies leave loot; walk over it to take it (gold edge = legendary, purple = epic). It's only yours once you reach the exit. Die and you lose all of it; your gear is only damaged.</li>
-       <li><b>Medkits ✚:</b> you bring 2. Tap ✚ to heal 15 HP (one per turn, costs no moves). Later you'll buy more at the hub.</li>
+       <li><b>Medkits ✚:</b> make them at the safehouse bench and pack up to 3 per job (free play and the tutorial give you 2). Tap ✚ to heal 15 HP (one per turn, costs no moves). Rarely, one drops as loot.</li>
        <li><b>End turn</b> when done. Enemies then act one by one; a short line at the top says what each one you can see did.</li>
      </ul>
      <p class="t-dim small">Zoom with two fingers or the + / − buttons, drag to look around.</p>
@@ -680,8 +749,11 @@ function showEnd() {
   let head;
   const tutorial = !!state.tutorial;
   const hub = ui.fromHub || (tutorial && won);
-  if (hub && won) profile.bankLoot(save.profile, state.bag);
-  if (hub && !won) profile.knockedOut(save.profile);
+  // Hub jobs: unused packed medkits come home (lost on a knock-out). The tutorial's
+  // medkits aren't from your stock, so they cost nothing.
+  const packed = ui.fromHub ? state.medkitsPacked : 0;
+  if (hub && won) profile.bankLoot(save.profile, state.bag, ui.fromHub ? packed - state.medkits : 0);
+  if (hub && !won) profile.knockedOut(save.profile, packed);
   writeSave(save);
   if (won && tutorial) {
     save.progress.tutorialDone = true;
@@ -697,6 +769,7 @@ function showEnd() {
     head = `<h2 class="nv-state" data-text="FLATLINED">FLATLINED</h2>
       <p>Your vitals drop to zero. A trauma crew drags you out and you wake up in the safehouse, patched and aching.</p>
       <p class="t-red">Everything you were carrying is gone (${state.bag.length} item${state.bag.length === 1 ? '' : 's'}).</p>
+      ${state.medkitsPacked ? `<p class="t-red">The ${state.medkitsPacked} medkit${state.medkitsPacked === 1 ? '' : 's'} you packed are gone too.</p>` : ''}
       <p>Your ${GEAR[state.gearId].name} came back <b>damaged</b> (${Math.round(CONFIG.hub.damagedStrength * 100)}% strength). Repair it at the bench.</p>`;
   } else if (won && mission) {
     head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>

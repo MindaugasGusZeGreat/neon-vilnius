@@ -16,6 +16,7 @@ const ANIMS = {
 const HERO = { frame: 64, draw: 32, ground: 61, views: ['front', 'back'], anims: ANIMS };
 
 export const SPRITES = {
+  player_common: HERO,
   player_fists: HERO,
   player_blades: HERO,
   player_shotgun: HERO,

@@ -3,7 +3,7 @@
 // Adding a weapon or implant = adding one entry here. Each has 4 skills.
 //
 // Gear fields:
-//   name, slot ('arms' | 'gun' | 'head'), desc
+//   name, slot ('kit' | 'arms' | 'gun' | 'head'), desc
 //   resource  what its skills spend:
 //     energy  melee arms: refills FULLY every turn
 //     ammo    guns: a fresh magazine every turn
@@ -33,6 +33,24 @@
 //     { op:'move', amount }             extra movement this turn
 //     { op:'vanish' }                   enemies that can't see you lose track
 export const GEAR = {
+  // ---------------------------------------------------------------- common skeleton kit
+  // The cheap default skeleton's built-in kit (tutorial and new players): a bit
+  // of everything, weaker than any specialist weapon. Can't wear weapons.
+  common: {
+    name: 'Common Skeleton', slot: 'kit', resource: 'energy', max: 3,
+    desc: '3 energy. A cheap skeleton with a basic kit: punch, pistol, a simple hack and armor.',
+    skills: [
+      { name: 'Punch', type: 'attack', cost: 1, target: 'enemy', range: 1, los: true, noise: 'quiet', icon: 'icon_fist',
+        effects: [{ op: 'damage', amount: 8 }] },
+      { name: 'Pistol', type: 'attack', cost: 1, target: 'enemy', range: 5, los: true, noise: 'loud', icon: 'icon_shot',
+        effects: [{ op: 'damage', amount: 6 }] },
+      { name: 'Simple Hack', type: 'hack', cost: 2, target: 'enemy', range: 4, los: false, noise: 'quiet', icon: 'icon_hack',
+        effects: [{ op: 'damage', amount: 5 }, { op: 'status', status: 'stun', amount: 1 }] },
+      { name: 'Armor', type: 'defence', cost: 1, target: 'self', noise: 'quiet', icon: 'icon_shield',
+        effects: [{ op: 'block', amount: 6 }] },
+    ],
+  },
+
   // ---------------------------------------------------------------- arms (melee)
   fists: {
     name: 'Servo Fists', slot: 'arms', resource: 'energy', max: 4,
@@ -126,6 +144,7 @@ export const GEAR = {
 
 /** Play styles offered before a fight (testing only; later: the hub's inventory). */
 export const STYLES = [
+  { id: 'common', group: 'Basic' },
   { id: 'fists', group: 'Melee' },
   { id: 'blades', group: 'Melee' },
   { id: 'shotgun', group: 'Guns' },

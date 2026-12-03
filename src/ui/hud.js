@@ -43,7 +43,7 @@ export function renderHud(state, incoming, shown = null) {
   $('turn-val').textContent = exploring ? '' : `T${state.combatTurn || 1}`;
   $('turn-val').classList.toggle('hidden', exploring);
   // Guns: lit while you haven't moved yet this turn.
-  const gun = GEAR[state.gearId].slot === 'gun';
+  const gun = state.gear.slot === 'gun';
   $('aim-val').classList.toggle('hidden', !(gun && state.phase === 'player' && !hero.movedThisTurn));
   // Mission maps: what you carry (lost if you die) and the alarm countdown.
   const loot = $('loot-val');
@@ -73,14 +73,14 @@ export function renderFeed(items) {
   if (el.innerHTML) renderFeed.timer = setTimeout(() => renderFeed(items), 500);
 }
 
-/** The 4 skill buttons of the equipped gear. */
+/** The skill buttons: the weapon's 4 (or the kit's) + the skeleton skill. */
 export function renderSkills(state, ui, onSkillTap) {
   const bar = $('hand');
   bar.innerHTML = '';
-  const gear = GEAR[state.gearId];
+  const gear = state.gear;
   gear.skills.forEach((def, i) => {
     const b = document.createElement('button');
-    b.className = `nv-card dir-${gear.slot}` +
+    b.className = `nv-card dir-${def.fromSkeleton ? 'skel' : gear.slot}` +
       (ui.selectedSkill === i ? ' selected' : '') +
       (def.cost > state.res ? ' unplayable' : '');
     // Card layout (art director, audit #9): type banner, cost gem, big icon

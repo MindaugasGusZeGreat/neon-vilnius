@@ -85,3 +85,8 @@
 
 ## 2026-12-03 (evening): hub art live
 - Merged Visuals hub art (isometric cutaway hub, neon schematic city map, 3:4 hub wrap) as 79e54cb and published. Checked at 412×915: hub, map, district tap, locker, bench; sim problems 0. Next: rest of M3 (gear drops/shop, hub medkits, implants, first talent tree).
+
+## 2026-12-03 (night): skeletons, crafting, upgrades, medkits
+- Owner: no shop; build from loot; blueprints as currency; medkits crafted + rare drop; common skeleton in the tutorial, specialist skeletons at the hub.
+- New data/skeletons.js, src/core/loadout.js; profile v5 (skeleton, weapon, levels, blueprints, medkits) with v4 migration; bench tabs build/upgrade/medkits/repair; locker skeletons + weapons; 5th skill card from the skeleton; tutorial texts for punch/pistol/hack/armor.
+- Costs tuned from a 400-map loot roll. Tests: sim 0, mapgen 0, browser 412x915 + 320x568.

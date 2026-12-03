@@ -57,7 +57,7 @@ Hub (heal, repair, upgrade, equip gear from the inventory) → City map (pick a 
 - **Enemy intents:** every enemy shows an icon for its next action (attack with damage number and target squares, hide, heal, buff, call reinforcements). The player always sees the threat before acting.
 - **Stealth:** each enemy has a **vision cone** drawn on the grid. An enemy that hasn't seen you is **unaware**, and attacks on unaware enemies deal **+50%** damage. Noisy actions (shotguns, explosions) alert enemies within a radius; quiet ones (blades, hacks, silenced shots) don't.
 - **Enemies:** at most 10 active at once. Reinforcement waves only in special events such as tower assaults (owner, round 12).
-- **Medkits:** 2 per mission for now; later bought at the hub and packed before a mission.
+- **Medkits:** made at the hub bench (or a rare drop) and packed before a mission, up to 3.
 - **Enemy tiers** (also used for loot rarity later): each enemy rolls **basic 70% / epic 25% / legendary 5%**.
   - Basic: fast, low damage, low HP.
   - Epic: slower, hits hard, tough but beatable.
@@ -67,7 +67,7 @@ Hub (heal, repair, upgrade, equip gear from the inventory) → City map (pick a 
 
 ## Character build (no classes)
 
-Everyone starts with the same **default cyber-skeleton** with a fixed number of implant slots. Implants and weapons push you towards three directions, and the skills you can use in combat come from what you have equipped:
+Everyone starts with the same cheap **common skeleton** with a basic kit (punch, pistol, simple hack, armor). At the hub you build **specialist skeletons** (Chrome, Ballistic, Netrunner) from blueprints and materials; a skeleton gives HP and one skill and decides which weapons fit, and the weapon gives 4 skills *(owner, 2026-12-03)*. Implants (later) push you further and allow hybrids:
 
 | Direction | Play styles | Example gear |
 | --- | --- | --- |
@@ -88,7 +88,8 @@ Everyone starts with the same **default cyber-skeleton** with a fixed number of 
 | XP | kills, objectives, bosses | levels, which give talent points |
 | Eddies (cash) | missions, selling loot | weapons, implants, healing, repairs |
 | Materials (scrap, circuits, rare chips) | loot, side missions | upgrades and repairs |
-| Gear and implants | loot, bosses, shops | equipping your build |
+| Blueprints | loot | building the next skeleton or weapon, upgrades L3+ |
+| Gear and implants | built at the bench from loot (no shop for now; a black market later) | equipping your build |
 
 ## World
 

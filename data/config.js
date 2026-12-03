@@ -31,13 +31,40 @@ export const CONFIG = {
 
   // The hub (milestone 3, owner decisions 2026-12-03).
   hub: {
-    startGear: ['blades'],           // after the tutorial you own only the Arm Blades
+    startGear: ['common'],           // you start with only the common skeleton (owner, 2026-12-03)
+    startMedkits: 2,                 // medkits in the hub stock on a new profile
+    packMedkits: 3,                  // most medkits you can take on one mission
     damagedStrength: 0.75,           // knocked out: equipped gear hits at 75% until repaired
     repair: { eddies: 60, scrap: 5 }, // cost to repair one damaged piece of gear
   },
+  // Building new skeletons/weapons at the bench (owner, 2026-12-03). Blueprints are
+  // a general currency from loot; each path unlocks in a fixed order (data/skeletons.js).
+  craft: {
+    // Tuned 2026-12-03 from a loot roll of 400 maps: a full clear gives about 290 eddies,
+    // 33 scrap, 7.5 circuits, 0.8 chips, 2 blueprints; a normal run about 60% of that.
+    // So one build is about 3-4 normal missions.
+    skeleton: { blueprints: 3, eddies: 300, scrap: 50, circuits: 12, chips: 2 },
+    weapon: { blueprints: 2, eddies: 300, scrap: 50, circuits: 12, chips: 2 },
+    medkit: { scrap: 10, circuits: 1 },
+  },
+  // Upgrades: levels 1-5 per item. Weapons +10% damage per level and +1 resource
+  // at levels 3 and 5 (RAM +2); skeletons +10% HP per level. Never lost.
+  upgrade: {
+    maxLevel: 5,
+    damagePerLevel: 0.10,
+    hpPerLevel: 0.10,
+    resourceLevels: [3, 5],
+    ramPerStep: 2,
+    cost: {   // cost to reach that level
+      2: { eddies: 120, scrap: 18, circuits: 4 },                          // ~1 normal mission
+      3: { eddies: 220, scrap: 35, circuits: 8, blueprints: 1 },           // ~2
+      4: { eddies: 400, scrap: 55, circuits: 12, chips: 1, blueprints: 2 }, // ~3
+      5: { eddies: 700, scrap: 90, circuits: 20, chips: 3, blueprints: 3 }, // ~5
+    },
+  },
   medkit: {
     heal: 15,               // HP restored by one medkit
-    default: 2,             // medkits per mission until the hub sells them
+    default: 2,             // medkits on missions started outside the hub (tutorial, free play)
     perTurn: 1,             // how many can be used in one turn
   },
 

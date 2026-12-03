@@ -27,7 +27,7 @@ export const MISSIONS = {
     fog: true,
     medkits: 2,
     waves: null,
-    gear: 'blades',          // quiet blades: the best kit for learning to sneak
+    gear: 'common',          // the common skeleton's basic kit: punch, pistol, hack, armor (owner, 2026-12-03)
     tutorial: 'first',
     brief: 'Lizdeika has a small job for you: three gang lookouts in a back yard near the river. Learn how your skeleton moves, take what you find, get out at the top.',
   },
