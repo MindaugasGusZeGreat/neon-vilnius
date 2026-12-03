@@ -16,6 +16,8 @@ import { coneTiles } from '../core/stealth.js';
 import { isRevealed } from '../core/fog.js';
 import { bestRarity } from '../core/loot.js';
 import { RARITY_COLOR } from '../../data/loot.js';
+import { MISSIONS } from '../../data/missions.js';
+import { THEMES, themeFor } from '../../data/themes.js';
 import { pickFloor, pickWall, pickCover } from './tilePicker.js';
 
 const TW = 32;          // diamond width in art pixels
@@ -24,7 +26,6 @@ const WALL_H = 20;      // street/room walls: a little taller than a person
 const UNIT = 32;        // figures are 32x32 art drawn 1:1 (same pixel size as the tiles)
 const MAX_LIFT = 48;     // tallest map art (back buildings) above its square
 const TOP_PAD = MAX_LIFT + 30; // room above the map for walls and intent plates
-const NEON = ['#ff2bd6', '#29f0ff', '#9b5cff'];
 const KIND_COLOR = { melee: '#ff2bd6', shot: '#ff9a2b', hack: '#9b5cff' };
 const STATUS_ICON = { burn: 'icon_burn', poison: 'icon_poison', freeze: 'icon_freeze', stun: 'icon_stun' };
 const STATUS_COLOR = { burn: '#ff9a2b', poison: '#4dff88', freeze: '#6fb6ff', stun: '#ffe14d' };
@@ -118,6 +119,11 @@ export class BoardRenderer {
     this.ox = g.h * (TW / 2);
     this.worldW = (g.w + g.h) * (TW / 2);
     this.worldH = (g.w + g.h) * (TH / 2) + TOP_PAD + 8;
+    // Colour mood for this area (data/themes.js). themeOverride lets the
+    // check page (tests/themes.html) show one map in every theme.
+    this.theme = (this.themeOverride && THEMES[this.themeOverride]) || themeFor(MISSIONS[state.missionId], g.theme);
+    this.themeCache = {};
+    this.greyCache = {};
     this.bounds = this.mapBounds();
     this.tileCentres = null;
     this.disp.clear();
@@ -174,7 +180,7 @@ export class BoardRenderer {
         if (t === 'wall') {
           const deco = g.decor && g.decor[ty * g.w + tx];
           if (deco && deco.n === 'pillar') {
-            if (this.img.t_st_pave_0) x.drawImage(this.img[pickFloor(g, tx, ty)], top.x - TW / 2, top.y);
+            if (this.img.t_st_pave_0) x.drawImage(this.timg(pickFloor(g, tx, ty)), top.x - TW / 2, top.y);
             this.blocks.push({ type: 'wall', x: tx, y: ty, k: ty * g.w + tx, img: 't_pillar', sign: null });
             continue;
           }
@@ -184,7 +190,8 @@ export class BoardRenderer {
           const faceE = tileAt(g, tx + 1, ty) !== 'wall';
           let sign = null;
           if (pick.sign && (faceS || faceE) && hash(tx, ty) % 4 === 0) {
-            sign = { face: faceS ? 'S' : 'E', color: NEON[hash(ty, tx) % 3] };
+            const signs = this.theme.signs;
+            sign = { face: faceS ? 'S' : 'E', color: signs[hash(ty, tx) % signs.length] };
             signs.push({ tx: faceS ? tx : tx + 1, ty: faceS ? ty + 1 : ty, color: sign.color });
           }
           // The map's near edges (bottom-left and bottom-right on screen) get a low
@@ -193,7 +200,7 @@ export class BoardRenderer {
           this.blocks.push({ type: near ? 'edge' : 'wall', x: tx, y: ty, k: ty * g.w + tx, img: near ? 'tile_edge' : pick.img, sign: near ? null : sign });
           continue;
         }
-        const im = this.img[pickFloor(g, tx, ty)] || this.img[hash(tx, ty) % 4 === 0 ? 'tile_floor2' : 'tile_floor'];
+        const im = this.timg(pickFloor(g, tx, ty)) || this.timg(hash(tx, ty) % 4 === 0 ? 'tile_floor2' : 'tile_floor');
         if (im) x.drawImage(im, top.x - TW / 2, top.y);
         if (t === 'spawn' && this.img.tile_spawn) x.drawImage(this.img.tile_spawn, top.x - TW / 2, top.y);
         if (t === 'cover') this.blocks.push({ type: 'cover', x: tx, y: ty, k: ty * g.w + tx, img: pickCover(g, tx, ty) });
@@ -211,6 +218,24 @@ export class BoardRenderer {
       x.fillStyle = rgba(s.color, 0.3); // streaky reflections
       x.fillRect(Math.round(p.x) - 3, Math.round(p.y) - 2, 1, 7);
       x.fillRect(Math.round(p.x) + 2, Math.round(p.y) - 1, 1, 5);
+    }
+    // Street / ceiling light pools in the theme's light colour, on open squares
+    // beside a wall (where a lamp would hang). How many depends on the theme.
+    const th = this.theme;
+    for (let ty = 0; ty < g.h; ty++) {
+      for (let tx = 0; tx < g.w; tx++) {
+        const t = raw(tx, ty);
+        if (t !== 'floor' && t !== 'cover') continue;
+        const byWall = raw(tx - 1, ty) === 'wall' || raw(tx, ty - 1) === 'wall';
+        if (!byWall || (hash(tx * 3 + 1, ty * 5 + 2) % 1000) / 1000 > th.lamps * 0.09) continue;
+        const p = this.centre(tx, ty);
+        const gr = x.createRadialGradient(p.x, p.y, 1, p.x, p.y, TW * 2.2);
+        gr.addColorStop(0, rgba(th.light, th.lightA));
+        gr.addColorStop(0.6, rgba(th.light, th.lightA * 0.35));
+        gr.addColorStop(1, rgba(th.light, 0));
+        x.fillStyle = gr;
+        x.fillRect(p.x - TW * 2.5, p.y - TW * 1.3, TW * 5, TW * 2.6);
+      }
     }
     x.globalCompositeOperation = 'source-over';
     this.floorLayer = c;
@@ -240,7 +265,7 @@ export class BoardRenderer {
         if (t === 'void' || t === 'wall' || f.visible[k]) continue;
         this.diamond(x, tx, ty);
         if (!f.seen[k]) {
-          x.fillStyle = 'rgba(18,20,30,0.86)';
+          x.fillStyle = this.theme.fog;
           x.fill();
           x.strokeStyle = 'rgba(120,132,160,0.22)';
           x.stroke();
@@ -251,6 +276,51 @@ export class BoardRenderer {
       }
     }
     this.fogVer = f.version;
+  }
+
+  /**
+   * Map art in the area's colour theme (cached per image): drained by
+   * theme.desat, then multiplied by theme.tint. Bright, saturated pixels (neon
+   * windows, signs, hazard lights) stay bright but take the theme's light colours.
+   */
+  timg(name) {
+    const im = this.img[name];
+    const th = this.theme;
+    if (!im || !th) return im;
+    if (this.themeCache[name]) return this.themeCache[name];
+    const c = document.createElement('canvas');
+    c.width = im.width;
+    c.height = im.height;
+    const x = c.getContext('2d');
+    x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height);
+    const n = parseInt(th.tint.slice(1), 16);
+    const tr = ((n >> 16) & 255) / 255, tg = ((n >> 8) & 255) / 255, tb = (n & 255) / 255;
+    const ds = th.desat || 0;
+    // Neon in the art is recoloured into the area's own lights: warm window
+    // glow -> theme light, pink -> first sign colour, cyan/blue -> second.
+    const rgb = (h) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+    const warm = rgb(th.light), neonA = rgb(th.signs[0]), neonB = rgb(th.signs[1 % th.signs.length]);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const r = d.data[i], g = d.data[i + 1], b = d.data[i + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (mx > 150 && mx - mn > 80) {
+        const to = r >= g && r >= b ? (b > g ? neonA : warm) : neonB;
+        const k = mx / 255;
+        // Keep a little of the original so neighbouring pixels still vary.
+        d.data[i] = r * 0.3 + to[0] * k * 0.7;
+        d.data[i + 1] = g * 0.3 + to[1] * k * 0.7;
+        d.data[i + 2] = b * 0.3 + to[2] * k * 0.7;
+        continue;
+      }
+      const l = r * 0.3 + g * 0.59 + b * 0.11;
+      d.data[i] = (r + (l - r) * ds) * tr;
+      d.data[i + 1] = (g + (l - g) * ds) * tg;
+      d.data[i + 2] = (b + (l - b) * ds) * tb;
+    }
+    x.putImageData(d, 0, 0);
+    this.themeCache[name] = c;
+    return c;
   }
 
   /** Grey, darkened copy of an image (walls and cover you haven't seen yet). */
@@ -1153,7 +1223,7 @@ export class BoardRenderer {
     // Every map image has its square's diamond at the bottom, so it is drawn
     // (image height - 16) pixels above the square's top corner.
     const name = this.img[b.img] ? b.img : `tile_${b.type}`;
-    const im = grey ? this.greyImg(name) : this.img[name];
+    const im = grey ? this.greyImg(name) : this.timg(name);
     const h = im ? im.height - TH : WALL_H;
     ctx.globalAlpha = faded ? 0.35 : 1;
     if (im) ctx.drawImage(im, top.x - TW / 2, top.y - h);
@@ -1216,7 +1286,7 @@ export class BoardRenderer {
     const { dpr } = this;
     const s = this.cam.s;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#04050b';
+    ctx.fillStyle = this.theme ? this.theme.void : '#04050b';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     if (!this.state || !this.floorLayer) return;
     ctx.imageSmoothingEnabled = false;
@@ -1627,7 +1697,7 @@ export class BoardRenderer {
     }
 
     // Rain over everything.
-    ctx.strokeStyle = 'rgba(150,190,255,0.22)';
+    ctx.strokeStyle = this.theme ? this.theme.rain : 'rgba(150,190,255,0.22)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (const r of this.rain) {
