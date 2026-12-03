@@ -40,8 +40,8 @@
 
 ## Next steps (in order)
 
-1. **Visuals is on art batch F** (skeleton sprites, kit/skeleton skill icons, mat_blueprints/mat_medkits,
-   item_<id> art, bench look, plus implant and talent icons and the talents/implants screens).
+1. **Art batch F is live** (merged 2026-12-03). Visuals is now on the add-on: implant and talent icons, an XP/level
+   look, locked talent tiers, and styling the talents/implants screens.
    When it hands off: review, merge `visuals` with `--no-ff`, test at 320/412/440, publish.
 2. Get the owner's feedback on skeletons, crafting, upgrades, medkits, XP, talents and implants.
 3. Flag to the owner: with +50% per level, level 10 needs about 90 missions and level 20 is out of

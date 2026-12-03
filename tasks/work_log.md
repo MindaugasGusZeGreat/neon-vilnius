@@ -96,3 +96,6 @@
 - data/talents.js, data/implants.js; loadout mods (hpPct, dmgPct, unawarePct, startBlock, move, res, regen, aimPct, takenPct, hackRange) applied in combat; profile v6; bed/talents, implants screens, bench IMPLANTS tab, XP on end screen.
 - Bug found in testing: config block inserted inside craft (substring match) -> fixed. Sim 0, browser 412x915 + 320x568.
 - Visuals started on art batch F.
+
+## 2026-12-03 (late night): art batch F live
+- Merged Visuals batch F (common/skeleton hero looks, kit + skeleton skill icons, mat_blueprints/medkits, item art, bench/locker look) and published. Checked 320x568 + 412x915: all bench tabs, talents, a common-kit fight; no broken images, no overflow; sim 0. Implant/talent icons still to come from Visuals.
