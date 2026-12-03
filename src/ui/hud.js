@@ -13,8 +13,11 @@ const $ = (id) => document.getElementById(id);
 /** A small pixel icon at the start of a status chip. */
 const chipIcon = (name) => (ASSETS[name] ? `<img class="ci" src="${ASSETS[name]}" alt="">` : '');
 
-export function renderHud(state, incoming) {
-  const hero = getHero(state);
+export function renderHud(state, incoming, shown = null) {
+  // While an action plays out, show the HP the animation has reached (the rules
+  // already know the result), so the bar drops when the hit lands (owner, 2026-12-03).
+  const real = getHero(state);
+  const hero = shown ? { ...real, hp: shown.hp, block: shown.block } : real;
   $('hp-fill').style.width = `${Math.max(0, (hero.hp / hero.maxHp) * 100)}%`;
   // Segmented bar (audit #13): one tick every 5 HP; block shows as a cyan
   // shield sitting on the end of the HP it protects.

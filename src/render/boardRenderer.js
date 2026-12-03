@@ -855,6 +855,7 @@ export class BoardRenderer {
         if (d) {
           d.hp = Math.max(0, d.hp - ev.amount);
           d.block = Math.max(0, d.block - ev.absorbed);
+          if (this.onHp) this.onHp(ev.id);
           if (ev.amount > 0) {
             const label = ev.cause === 'burn' ? ' BURN' : ev.cause === 'poison' ? ' POISON' : ev.cause === 'ambush' ? '!' : '';
             this.float(d, `-${ev.amount}${label}`, ev.cause === 'ambush' ? '#ffe14d' : '#ff3355', ev.cause === 'ambush');
@@ -881,7 +882,7 @@ export class BoardRenderer {
         return;
       }
       case 'heal':
-        if (d) { d.hp = Math.min(d.maxHp, d.hp + ev.amount); this.float(d, `+${ev.amount}`, '#4dff88'); }
+        if (d) { d.hp = Math.min(d.maxHp, d.hp + ev.amount); this.float(d, `+${ev.amount}`, '#4dff88'); if (this.onHp) this.onHp(ev.id); }
         if (ev.sourceId !== ev.id) {
           if (await this.windUp(ev.sourceId, ev.id)) now = performance.now();
           this.lineEffect(ev.sourceId, ev.id, 'heal', now);

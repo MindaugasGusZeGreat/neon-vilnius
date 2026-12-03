@@ -257,6 +257,7 @@ Owner: maps too big for testing, walking too slow, no need for the camera to jum
 - Outside combat there are no turns and no move limit: walk anywhere you've seen (move chip shows FREE, no turn number, no turn banners). Each time you stop walking or use a skill, the enemies quietly take one step (patrols move, cones turn).
 - Once anyone is aware of you it's turns again, 5 squares each, and the turn count starts at 1 for that fight.
 - Still stop on a tap, when spotted, or when a new enemy comes into view.
+- The HP bar at the bottom now drops when each hit lands, not the moment the enemy turn starts.
 - Art batch D (detailed skill icons, card-style skills, HUD chips, segmented HP bar, framed overlays and end screens) merged and published. Loot bags/stashes detail queued with the art director (owner request).
 
 ## Next
