@@ -1412,38 +1412,42 @@ export class BoardRenderer {
     ctx.globalAlpha = 1;
   }
 
-  /** A loot pile: a crate (stash) or a dropped bag, edged in its best rarity colour. */
+  /**
+   * A loot pile on the map (owner request: proper pixel art that reads by
+   * rarity). Art from tools/make_tiles.py: a locked tech case for a stash, a
+   * duffel bag for a drop, a heap (bag + case + parts) for 3+ items, each in
+   * its best rarity colour. Drawn untinted so rarity colours stay true in
+   * every district. A pulsing pool and a rising mote mark it from afar.
+   */
   drawPile(p, pulse) {
     const ctx = this.ctx;
     const c = this.centre(p.x, p.y);
-    const col = RARITY_COLOR[bestRarity(p.items)];
+    const rar = bestRarity(p.items);
+    const col = RARITY_COLOR[rar];
     const x = Math.round(c.x), y = Math.round(c.y);
-    ctx.globalAlpha = 0.25 + 0.25 * pulse;
+    // glow pool under it
+    ctx.globalAlpha = 0.22 + 0.22 * pulse;
     ctx.fillStyle = col;
     ctx.beginPath();
-    ctx.ellipse(x, y, 9, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, 11, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
-    if (p.stash) {
-      // Crate: dark box with a lit lid edge and a status light.
-      ctx.fillStyle = '#05060c';
-      ctx.fillRect(x - 6, y - 9, 12, 9);
-      ctx.fillStyle = '#2a3040';
-      ctx.fillRect(x - 5, y - 8, 10, 7);
-      ctx.fillStyle = '#3d4658';
-      ctx.fillRect(x - 5, y - 8, 10, 2);
-      ctx.fillStyle = col;
-      ctx.fillRect(x - 5, y - 9, 10, 1);
-      ctx.fillRect(x - 1, y - 5, 2, 2);
+    const kind = p.stash ? 'stash' : p.items.length >= 3 ? 'pile' : 'bag';
+    const im = this.img[`t_loot_${kind}_${rar}`];
+    if (im) {
+      const top = this.proj(p.x, p.y);
+      ctx.drawImage(im, Math.round(top.x - TW / 2), Math.round(top.y - (im.height - TH)));
     } else {
-      // Dropped bag / parts.
-      ctx.fillStyle = '#05060c';
-      ctx.fillRect(x - 4, y - 7, 8, 7);
-      ctx.fillStyle = '#4a3a2a';
-      ctx.fillRect(x - 3, y - 6, 6, 5);
       ctx.fillStyle = col;
-      ctx.fillRect(x - 3, y - 7, 6, 1);
-      ctx.fillRect(x - 1, y - 9, 2, 2);
+      ctx.fillRect(x - 3, y - 6, 6, 6);
+    }
+    // a mote of light rising off epic and legendary loot
+    if (rar !== 'basic') {
+      const k = (performance.now() / (rar === 'legendary' ? 900 : 1300)) % 1;
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = col;
+      ctx.fillRect(x + (rar === 'legendary' ? 2 : -2), Math.round(y - 10 - k * 10), 1, 1);
+      ctx.globalAlpha = 1;
     }
   }
 

@@ -93,6 +93,8 @@ Notes:
 
 | Batch E: #14 hero, #11 desktop, sighted ping | (this commit) | Hero ramps pushed (darker darks, brighter lights), glowing hem trim in the gear colour; desktop shows a 400×250 rainy skyline behind the column; yellow rings close in on enemies that come into sight mid-walk. All eight district themes marked approved. |
 
+| Loot on the map (owner request) | (this commit) | Pixel-art tech case (stash), duffel bag (drop) and heap (3+ items) in basic/epic/legendary colours, drawn untinted; glow pool plus a rising mote on epic and legendary. On `tests/tiles.html` as `loot_*`. |
+
 All 14 audit items are done.
 
 ### Reusable UI kit (for M3 hub, inventory, city map)

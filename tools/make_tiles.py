@@ -822,6 +822,99 @@ def generic_cover(img):
 
 # ------------------------------------------------------------------ main
 
+# ------------------------------------------------------------------ loot
+# Owner request (2026-12-03): loot on the map as proper pixel art that reads
+# by rarity. Three shapes (a locked tech case = stash, a dropped duffel bag,
+# a pile = bag + case + loose parts for 3+ items), each in the three rarity
+# colours from data/loot.js. Deliberately NOT like the cover crates: dark
+# hard cases with glowing seams, so loot never reads as scenery.
+# The renderer draws these untinted, so rarity colours stay true in every district.
+RARITY = {'basic': ('cfd8e8', '8a94a8'), 'epic': ('9b5cff', '5a2ad0'), 'legendary': ('ffb02b', 'c06a10')}
+
+
+def loot_case(img, u0, v0, u1, v1, h, rar):
+    lit, dim = hexc(RARITY[rar][0]), hexc(RARITY[rar][1])
+    body = mix(hexc('232838'), dim, 0.3)  # hard case, tinted by rarity
+
+    def tex(f, s, t, c):
+        if f == 'T':
+            if s < 0.1 or s > 0.9 or t < 0.12 or t > 0.88:
+                return lit if rar != 'basic' else shade(c, 1.5)  # glowing lid rim
+            if abs(s - 0.5) < 0.1 and 0.3 < t < 0.7:
+                return shade(lit, 1.15)  # handle light
+            return c
+        if h - 2.5 < t < h - 1.0:
+            return lit if f == 'L' else dim  # light strip under the lid
+        if f == 'L' and 0.4 < s < 0.6 and 1.5 < t < h - 3.5:
+            return hexc('fff4c8') if rar == 'legendary' else hexc('e8f0ff')  # lock
+        if s < 0.1 or s > 0.9:
+            return hexc('ffd23a') if rar == 'legendary' else shade(c, 1.35)  # corner guards
+        return c
+    box(img, u0, v0, u1, v1, 0, h, shade(body, 1.35), body, shade(body, 0.7), tex)
+
+
+def loot_bag(img, cu, cv, rar, size=1.0):
+    lit, dim = hexc(RARITY[rar][0]), hexc(RARITY[rar][1])
+    cx, cy = img.proj(cu, cv, 0)
+    rx, ry = 8.5 * size, 5.8 * size
+    base = mix(hexc('4a4234'), dim, 0.4)  # canvas, tinted by rarity
+    oy = cy - ry * 0.85
+    pts = []
+    for y in range(img.h):
+        for x in range(W):
+            dx = (x + 0.5 - cx) / rx
+            dy = (y + 0.5 - oy) / ry
+            d = dx * dx + dy * dy
+            if d <= 1:
+                k = 1.35 - 0.5 * (dx + 1) / 2 - 0.3 * max(0, dy)
+                c = shade(base, k)
+                if abs(dx + 0.2) < 0.1:
+                    c = lit  # strap in rarity colour
+                elif abs(dy + 0.05) < 0.1 and -0.7 < dx < 0.55:
+                    c = shade(base, k * 0.6)  # zip seam
+                elif d > 0.75 and dx < -0.2 and dy < -0.2:
+                    c = shade(base, 1.6)  # rim light top-left
+                img.put(x, y, c)
+            elif d <= 1.28:
+                img.put(x, y, hexc('090a12'))  # outline
+    # handle loop and tag
+    hx, hy = int(cx + rx * 0.15), int(oy - ry - 1)
+    for k in range(-2, 3):
+        img.put(hx + k, hy - (1 if abs(k) < 2 else 0), shade(base, 0.8))
+    img.put(hx - 3, hy + 1, hexc('090a12'))
+    img.put(int(cx + rx * 0.6), int(oy - ry * 0.4), lit)
+    img.put(int(cx + rx * 0.6), int(oy - ry * 0.4) + 1, dim)
+
+
+def loot_parts(img, pts, rar):
+    lit = hexc(RARITY[rar][0])
+    for (u, v), c in zip(pts, [hexc('a6b4ca'), lit, hexc('29f0ff'), lit]):
+        x, y = img.proj(u, v, 0)
+        img.put(x, y - 2, shade(c, 1.2)); img.put(x + 1, y - 2, c)
+        img.put(x, y - 1, c); img.put(x + 1, y - 1, shade(c, 0.6))
+        img.put(x, y, hexc('090a12')); img.put(x + 1, y, hexc('090a12'))
+
+
+def loot_stash(rar):
+    def d(img):
+        loot_case(img, 0.12, 0.2, 0.88, 0.8, 9, rar)
+    return d
+
+
+def loot_bag_prop(rar):
+    def d(img):
+        loot_bag(img, 0.55, 0.55, rar)
+    return d
+
+
+def loot_pile(rar):
+    def d(img):
+        loot_case(img, 0.08, 0.1, 0.5, 0.5, 6, rar)
+        loot_parts(img, [(0.2, 0.8), (0.85, 0.2), (0.45, 0.85), (0.9, 0.55)], rar)
+        loot_bag(img, 0.62, 0.62, rar, 0.85)
+    return d
+
+
 def main():
     # Floors
     for i, k in enumerate(['plain', 'plain2', 'crack', 'manhole', 'drain', 'paint', 'puddle', 'trash']):
@@ -888,6 +981,10 @@ def main():
     prop('cabinet', 15, cabinet)
     prop('server', 18, server)
     prop('pallets', 11, pallets)
+    for rar in RARITY:
+        prop(f'loot_stash_{rar}', 10, loot_stash(rar))
+        prop(f'loot_bag_{rar}', 10, loot_bag_prop(rar))
+        prop(f'loot_pile_{rar}', 10, loot_pile(rar))
     for tdy in range(2):
         for tdx in range(3):
             prop(f'truck_{tdx}{tdy}', 18, truck(tdx, tdy))
