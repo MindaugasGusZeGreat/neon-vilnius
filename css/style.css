@@ -474,7 +474,10 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 .hub-scene-wrap { position: relative; width: min(100%, calc(56vh * 3 / 4)); aspect-ratio: 3 / 4; margin: 8px auto; }
 .hub-scene { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .hub-station { position: absolute; min-height: 44px; background: transparent; border: 1px dashed rgba(41, 240, 255, 0.35); color: #d4e4ff; display: flex; align-items: flex-end; justify-content: center; padding: 4px; }
-.hub-station span { background: rgba(5, 6, 12, 0.8); padding: 2px 6px; font-size: 11px; letter-spacing: 1px; }
+.hub-station span { background: rgba(5, 6, 12, 0.8); padding: 2px 5px; font-size: 11px; letter-spacing: 1px; line-height: 1.2;
+  display: flex; flex-direction: column; align-items: center; white-space: nowrap; }
+.hub-station span small { font-size: 9px; color: var(--dim); letter-spacing: 1px; }
+@media (max-width: 360px) { .hub-station span { font-size: 10px; padding: 1px 3px; letter-spacing: 0; } }
 .hub-station:active, .hub-station:hover { border-color: #29f0ff; }
 .city-map { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 52vh; margin: 8px 0; }
 .hub-wallet { margin: 6px 0; }
@@ -518,8 +521,10 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 }
 
 /* ---- bench (crafting, upgrades, medkits, repairs) */
-.bench-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 4px; margin: 8px 0; }
-.bench-tab { min-height: 46px; padding: 0 2px; font-size: 11px; letter-spacing: 0; }
+/* Tabs share a row and stretch; on narrow phones they wrap into even rows (3 + 2), never one orphan. */
+.bench-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.bench-tab { flex: 1 1 0; min-width: 58px; min-height: 46px; padding: 0 4px; font-size: 11px; letter-spacing: 0; }
+@media (max-width: 400px) { .bench-tab { flex-basis: 30%; } .talent-tabs .bench-tab { flex-basis: 0; } }
 .bench-tab.on { border-color: var(--cyan, #2be4ff); color: var(--cyan, #2be4ff); box-shadow: 0 0 8px rgba(43, 228, 255, .35); }
 .bench-cost { margin: 4px 0 2px; text-align: center; }
 /* Item art (24x24 pixel art from tools/make_skill_icons.py) beside its text. */
@@ -540,3 +545,25 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 img.mi { width: 16px; height: 16px; image-rendering: pixelated; vertical-align: -3px; margin-right: 3px; }
 .hub-wallet { grid-template-columns: repeat(3, 1fr); }
 .nv-stats b img.mi { width: 18px; height: 18px; vertical-align: -2px; }
+.bench-path.dir-impl { --c: #3dffc8; }
+.bench-path.installed { box-shadow: inset 0 0 0 1px var(--c), 0 0 10px rgba(61, 255, 200, 0.15); }
+.implant-slots { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.implant-slots .item-art { --c: #3dffc8; }
+.item-art.empty { display: inline-block; border-style: dashed; opacity: 0.5; }
+/* XP / level line under the hub picture (and on the bed/talent screens). */
+.xp-line { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 12px; }
+.xp-lvl { flex: none; padding: 2px 6px; border: 1px solid #ffe14d; color: #ffe14d; letter-spacing: 1px; box-shadow: 0 0 6px rgba(255, 225, 77, 0.35); }
+.xp-lvl b { color: #fff; }
+.xp-bar { flex: 1; height: 8px; min-width: 40px; background: #0c1020; border: 1px solid #2a3557; position: relative; overflow: hidden; }
+.xp-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #a8861a, #ffe14d); box-shadow: 0 0 6px #ffe14d; }
+.xp-num { flex: none; color: var(--dim); font-size: 11px; }
+.xp-pts { margin: 0 0 6px; }
+/* Talents: icon, rank pips, and locked tiers that read as shut. */
+.talent .pips { display: inline-flex; gap: 3px; vertical-align: 1px; }
+.talent .pips i { width: 8px; height: 8px; border: 1px solid var(--c); transform: rotate(45deg); }
+.talent .pips i.on { background: var(--c); box-shadow: 0 0 4px var(--c); }
+.talent.maxed { box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.06), 0 0 8px var(--c); }
+.talent-tier.locked { position: relative; opacity: 0.55; filter: grayscale(0.7); }
+.talent-tier.locked .loadout { border-style: dashed; }
+.talent-tier.locked .item-art { filter: brightness(0.6); }
+.tier-lock { font-size: 11px; letter-spacing: 0; color: var(--dim); margin-left: 6px; }

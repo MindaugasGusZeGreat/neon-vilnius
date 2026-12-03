@@ -844,6 +844,218 @@ def item_hacking():
     return ic
 
 
+# ------------------------------------------------- implants (imp_<id>): medical teal frame
+IMPL = [hexc(c) for c in ('0e4a40', '1a8a74', '3dffc8', 'a8ffe6', 'effffa')]
+
+
+def implant_base(ic, ramp):
+    """A capsule implant housing with a lit seam: every implant icon starts here."""
+    ic.disc(12, 12, 9.5, lambda x, y, d: lit(GUNMETAL, x, y, 3, 3, 21, 21) if d > 7.5 else (0, 0, 0, 0))
+    ic.ring(12, 12, 7.5, 8.3, ramp[1])
+
+
+def imp_subdermal():
+    ic = Icon(); implant_base(ic, IMPL)
+    for cx, cy in ((9, 9), (15, 9), (12, 14), (6, 14), (18, 14), (9, 19), (15, 19)):
+        ic.poly([(cx - 2.5, cy), (cx - 1.2, cy - 2.2), (cx + 1.2, cy - 2.2), (cx + 2.5, cy), (cx + 1.2, cy + 2.2), (cx - 1.2, cy + 2.2)],
+                lambda x, y, cx=cx, cy=cy: STEEL[3] if y < cy else STEEL[2])
+    ic.outline()
+    ic.ring(12, 12, 8.3, 9, IMPL[2])
+    return ic
+
+
+def imp_paineditor():
+    ic = Icon(); implant_base(ic, IMPL)
+    # a pulse line flattened by a damper bar
+    pts = [(4, 13), (8, 13), (10, 8), (12, 17), (13, 12), (20, 12)]
+    for a, b in zip(pts, pts[1:]):
+        ic.line(a[0], a[1], b[0], b[1], hexc('ff3355'))
+    ic.rect(14, 10, 2, 5, IMPL[3])
+    ic.outline()
+    ic.line(14, 12, 20, 12, IMPL[4])
+    return ic
+
+
+def imp_servos():
+    ic = Icon(); implant_base(ic, PINK)
+    for k in range(8):
+        a = math.radians(k * 45)
+        ic.rect(int(12 + math.cos(a) * 5.5) - 1, int(12 + math.sin(a) * 5.5) - 1, 2, 2, STEEL[3])
+    ic.disc(12, 12, 4.6, lambda x, y, d: lit(STEEL, x, y, 8, 8, 16, 16) if d > 1.6 else PINK[2])
+    ic.outline()
+    ic.put(12, 12, PINK[4])
+    return ic
+
+
+def imp_smartlink():
+    ic = Icon(); implant_base(ic, ORANGE)
+    chip(ic, 8, 9, 8, 6, ORANGE)
+    ic.outline()
+    scope_reticle(ic, 16, 16, 5, ORANGE)
+    return ic
+
+
+def imp_neuralbuffer():
+    ic = Icon(); implant_base(ic, PURPLE)
+    for k in range(3):
+        ic.rect(7 + k * 4, 7, 3, 10, lambda x, y: PURPLE[3] if x == 7 + k * 4 else PURPLE[1])
+        ic.put(8 + k * 4, 18, BRASS[3])
+    ic.outline()
+    ic.glow(12, 12, 10, PURPLE[2], 50)
+    return ic
+
+
+def imp_reflex():
+    ic = Icon(); implant_base(ic, IMPL)
+    bolt(ic, [(14, 4), (9, 12), (14, 12), (9, 20)], SHOCK)
+    ic.outline()
+    for y, x0 in ((9, 2), (14, 3)):
+        speed(ic, x0, x0 + 4, y, IMPL[3])
+    return ic
+
+
+# ------------------------------------------------- talents (tal_<id>): tree-coloured hex badge + glyph
+def badge(ramp):
+    ic = Icon()
+    pts = [(12, 1), (22, 6.5), (22, 17.5), (12, 23), (2, 17.5), (2, 6.5)]
+    ic.poly(pts, lambda x, y: hexc('141a2c') if (x + y) % 2 else hexc('10162a'))
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        ic.line(a[0], a[1], b[0], b[1], ramp[2])
+    ic.line(12, 2, 21, 7, ramp[3])
+    return ic
+
+
+def t_shield(ramp):
+    ic = badge(ramp)
+    ic.poly([(7, 7), (17, 7), (17, 13), (12, 18), (7, 13)], lambda x, y: lit(STEEL, x, y, 7, 7, 17, 18))
+    ic.line(12, 8, 12, 16, ramp[2])
+    return ic
+
+
+def t_fist(ramp):
+    ic = badge(ramp)
+    ic.rect(8, 8, 8, 8, lambda x, y: lit(STEEL, x, y, 8, 8, 16, 16))
+    for k in (10, 12, 14):
+        ic.line(10, k, 15, k, STEEL[1])
+    ic.rect(6, 10, 2, 5, ramp[2])
+    ic.put(17, 9, ramp[4]); ic.put(17, 13, ramp[4])
+    return ic
+
+
+def t_eye(ramp):
+    ic = badge(ramp)
+    ic.poly([(5, 12), (12, 8), (19, 12), (12, 16)], STEEL[3])
+    ic.disc(12, 12, 2.4, ramp[2]); ic.put(12, 12, hexc('05060c'))
+    ic.line(6, 18, 18, 6, ramp[4])  # the strike from the dark
+    return ic
+
+
+def t_heartplate(ramp):
+    ic = badge(ramp)
+    ic.rect(7, 7, 10, 10, lambda x, y: lit(STEEL, x, y, 7, 7, 17, 17))
+    ic.rect(11, 9, 2, 6, ramp[2]); ic.rect(9, 11, 6, 2, ramp[2])
+    return ic
+
+
+def t_bolt(ramp):
+    ic = badge(ramp)
+    bolt(ic, [(14, 4), (9, 12), (14, 12), (9, 20)], ramp)
+    return ic
+
+
+def t_reticle(ramp):
+    ic = badge(ramp)
+    scope_reticle(ic, 12, 12, 7, ramp)
+    return ic
+
+
+def t_chevrons(ramp):
+    ic = badge(ramp)
+    for x0 in (6, 11):
+        ic.line(x0, 7, x0 + 5, 12, ramp[3], 2); ic.line(x0 + 5, 12, x0, 17, ramp[3], 2)
+    return ic
+
+
+def t_steady(ramp):
+    ic = badge(ramp)
+    ic.ring(12, 12, 5, 5.8, ramp[2])
+    ic.line(12, 5, 12, 9, STEEL[4]); ic.line(12, 15, 12, 19, STEEL[4])
+    ic.line(5, 12, 9, 12, STEEL[4]); ic.line(15, 12, 19, 12, STEEL[4])
+    ic.put(12, 12, hexc('ff3355'))
+    ic.line(6, 20, 18, 20, ramp[3])  # held level
+    return ic
+
+
+def t_wall(ramp):
+    ic = badge(ramp)
+    for row, y in enumerate((8, 11, 14)):
+        for x in range(6 + (row % 2) * 2, 18, 4):
+            ic.rect(x, y, 3, 2, lit(GUNMETAL, x, y, 6, 8, 18, 16))
+    ic.line(6, 17, 18, 17, ramp[2])
+    return ic
+
+
+def t_mag(ramp):
+    ic = badge(ramp)
+    ic.poly([(9, 5), (15, 5), (16, 19), (10, 19)], lambda x, y: lit(GUNMETAL, x, y, 9, 5, 16, 19))
+    for y in (7, 9, 11):
+        ic.rect(11, y, 3, 1, BRASS[3])
+    ic.rect(14, 16, 4, 3, ramp[2])  # the extension
+    return ic
+
+
+def t_signal(ramp):
+    ic = badge(ramp)
+    ic.disc(8, 16, 1.6, ramp[4])
+    for r, a in ((4, 255), (7, 200), (10, 140)):
+        ic.ring(8, 16, r, r + 0.9, lambda x, y, aa, a=a: ramp[3][:3] + (a,), 270, 360)
+    return ic
+
+
+def t_buffer(ramp):
+    ic = badge(ramp)
+    for k, h in enumerate((5, 8, 11)):
+        ic.rect(7 + k * 4, 18 - h, 3, h, lambda x, y: ramp[3] if y == 18 - h else ramp[1])
+    return ic
+
+
+def t_cycle(ramp):
+    ic = badge(ramp)
+    ic.ring(12, 12, 5, 6.2, ramp[3], 20, 160)
+    ic.ring(12, 12, 5, 6.2, ramp[3], 200, 340)
+    ic.poly([(17, 12), (20, 9), (20, 14)], ramp[4]); ic.poly([(7, 12), (4, 15), (4, 10)], ramp[4])
+    return ic
+
+
+def t_firewall(ramp):
+    ic = badge(ramp)
+    for x in (7, 11, 15):
+        ic.rect(x, 14, 3, 2, GUNMETAL[3]); ic.rect(x - 2, 17, 3, 2, GUNMETAL[2])
+    burst(ic, 12, 10, 4, FIRE, 5)
+    return ic
+
+
+def t_reach(ramp):
+    ic = badge(ramp)
+    ic.line(7, 19, 7, 9, STEEL[3]); ic.disc(7, 8, 1.4, ramp[4])
+    ic.ring(7, 19, 10, 11, ramp[3], 280, 340)
+    ic.put(17, 10, ramp[4])
+    return ic
+
+
+IMPLANT_ART = {'subdermal': imp_subdermal, 'paineditor': imp_paineditor, 'servos': imp_servos,
+               'smartlink': imp_smartlink, 'neuralbuffer': imp_neuralbuffer, 'reflex': imp_reflex}
+
+TALENT_ART = {
+    'hardened': (t_shield, PINK), 'heavyhands': (t_fist, PINK), 'ambusher': (t_eye, PINK),
+    'adrenal': (t_heartplate, PINK), 'overclock': (t_bolt, PINK),
+    'marksman': (t_reticle, ORANGE), 'reflexes': (t_chevrons, ORANGE), 'steady': (t_steady, ORANGE),
+    'hardcover': (t_wall, ORANGE), 'extmag': (t_mag, ORANGE),
+    'boost': (t_signal, PURPLE), 'buffer': (t_buffer, PURPLE), 'cycle': (t_cycle, PURPLE),
+    'firewall': (t_firewall, PURPLE), 'longreach': (t_reach, PURPLE),
+}
+
+
 ITEMS = {'eddies': mat_eddies, 'scrap': mat_scrap, 'circuits': mat_circuits, 'chips': mat_chips,
          'blueprints': mat_blueprints, 'medkits': mat_medkits}
 
@@ -890,8 +1102,18 @@ def main():
         rel = f'items/item_{iid}.png'
         write_png(rel, fn().px)
         assets.append((f'item_{iid}', f'assets/{rel}'))
+    for iid, fn in IMPLANT_ART.items():
+        rel = f'items/imp_{iid}.png'
+        write_png(rel, fn().px)
+        assets.append((f'imp_{iid}', f'assets/{rel}'))
+    for tid, (fn, ramp) in TALENT_ART.items():
+        rel = f'items/tal_{tid}.png'
+        ic = fn(ramp)
+        ic.outline()
+        write_png(rel, ic.px)
+        assets.append((f'tal_{tid}', f'assets/{rel}'))
     out = ['// Skill icons written by tools/make_skill_icons.py (do not edit by hand: rerun the tool).',
-           '// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*) and item art (item_*).',
+           '// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*), item art (item_*), implants (imp_*) and talents (tal_*).',
            '// data/assets.js includes SKILL_ICON_ASSETS;',
            '// the UI looks icons up with skillIcon(gearId, def). Check them all: tests/icons.html.',
            'export const SKILL_ICON_ASSETS = {']
