@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Vilnius — hub concept</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  html, body { overflow: auto; touch-action: auto; user-select: text; height: auto; }
+  body { padding: 12px max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left)); background: #05060c; }
+  h1 { font-size: 18px; letter-spacing: 3px; color: #ff2bd6; text-shadow: 0 0 8px #ff2bd6; margin: 4px 0 6px; }
+  .lead { color: #6b7a9c; max-width: 72ch; margin: 4px 0 14px; line-height: 1.45; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .opt { padding: 0 0 10px; }
+  .opt > h2:first-child { font-size: 13px; }
+  .frame { position: relative; width: 100%; max-width: 360px; aspect-ratio: 9 / 16; margin: 0 auto; border: 1px solid #1f2a4a; overflow: hidden; }
+  .frame canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+  .spot { position: absolute; transform: translate(-50%, -50%); }
+  .spot .chip { height: 22px; font-size: 10px; box-shadow: 0 0 8px rgba(0, 0, 0, 0.8); }
+  .opt p { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #cfe3ff; }
+  .opt p.dim { color: #6b7a9c; }
+  .note { color: #6b7a9c; font-size: 11px; margin-top: 16px; }
+</style></head>
+<body>
+<h1>HUB CONCEPT · UŽUPIS SAFEHOUSE</h1>
+<p class="lead">Three looks for the hub: the garage-apartment in a back courtyard in Užupis, off the Howl's map (STORY.md).
+Each is a portrait backdrop. The chips show where the hub's stations would sit as tap targets
+(repair, inventory and gear, city map, rest), built from the shared UI kit. Concept only: nothing here is in the game yet.</p>
+<div class="opts">
+  <section class="opt nv-panel">
+    <h2>A · THE COURTYARD (outside, at night)</h2>
+    <div class="frame"><canvas id="a" width="135" height="240"></canvas>
+      <span class="spot" style="left:50%;top:70%"><span class="chip" style="--c:#ffb060">GARAGE · GEAR</span></span>
+      <span class="spot" style="left:27%;top:30%"><span class="chip" style="--c:#29f0ff">REST</span></span>
+      <span class="spot" style="left:76%;top:44%"><span class="chip" style="--c:#ff4fa3">LIZDEIKA · MAP</span></span>
+    </div>
+    <p>Rain in a closed courtyard. The roll-up garage door is half open and spills warm light onto wet cobbles; iron stairs
+    climb to the flat above; laundry and cables overhead. Feels like coming home. Strongest mood, least room for UI.</p>
+    <p class="dim">Best if the hub is a short stop between missions.</p>
+  </section>
+  <section class="opt nv-panel">
+    <h2>B · THE GARAGE (inside, workbench)</h2>
+    <div class="frame"><canvas id="b" width="135" height="240"></canvas>
+      <span class="spot" style="left:50%;top:60%"><span class="chip" style="--c:#29f0ff">BENCH · REPAIR</span></span>
+      <span class="spot" style="left:18%;top:52%"><span class="chip" style="--c:#ff9a2b">LOCKER</span></span>
+      <span class="spot" style="left:72%;top:28%"><span class="chip" style="--c:#ff4fa3">MAP WALL</span></span>
+      <span class="spot" style="left:78%;top:12%"><span class="chip" style="--c:#9b5cff">LOFT · REST</span></span>
+    </div>
+    <p>Inside under one hanging bulb: your spare skeleton on a stand in cyan work light, a pegboard of tools, a gear locker,
+    the city map pinned to the wall with string, a mattress loft by the rainy window. Every station is an object you tap.</p>
+    <p class="dim">Best for inventory, repair and talents: it shows the build loop.</p>
+  </section>
+  <section class="opt nv-panel">
+    <h2>C · THE CUTAWAY (isometric, like the map)</h2>
+    <div class="frame"><canvas id="c" width="135" height="240"></canvas>
+      <span class="spot" style="left:56%;top:50%"><span class="chip" style="--c:#29f0ff">BENCH</span></span>
+      <span class="spot" style="left:82%;top:58%"><span class="chip" style="--c:#ff9a2b">LOCKER</span></span>
+      <span class="spot" style="left:40%;top:30%"><span class="chip" style="--c:#ff4fa3">MAP TABLE</span></span>
+      <span class="spot" style="left:78%;top:30%"><span class="chip" style="--c:#9b5cff">BED</span></span>
+    </div>
+    <p>The building cut open like a doll's house, in the same isometric pixel style as the missions: garage below, flat
+    above, courtyard around it. Rooms can light up as you unlock upgrades, so the hub visibly grows over 40 hours.</p>
+    <p class="dim">Most work; best long-term (upgrades show as new rooms or props).</p>
+  </section>
+</div>
+<p class="note">Recommendation: <b>B</b> for milestone 3 (clearest stations for gear, repair and inventory), with A's courtyard as
+the short arrival shot when you come back from a mission. C is the stretch goal if the hub should grow visibly. Source: tests/hub_concept.html.</p>
+
+<script type="module">
+// Small pixel paintings, drawn at 135x240 and shown scaled up with crisp pixels.
+const W = 135, H = 240;
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function kit(id, seed) {
+  const x = document.getElementById(id).getContext('2d');
+  const r = rng(seed);
+  const R = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
+  const grad = (y0, y1, stops) => { const g = x.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+  const glow = (cx, cy, rad, c, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, c.replace('A', a)); g.addColorStop(1, c.replace('A', 0)); x.fillStyle = g; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); };
+  const rain = (n, c) => { for (let i = 0; i < n; i++) R(Math.floor(r() * W), Math.floor(r() * H), 1, 2 + Math.floor(r() * 2), c); };
+  return { x, r, R, grad, glow, rain };
+}
+
+// ---- A: courtyard exterior
+{
+  const { x, r, R, grad, glow, rain } = kit('a', 7);
+  R(0, 0, W, H, grad(0, H, [[0, '#07050c'], [0.35, '#140a1e'], [1, '#0a0608']]));
+  // rooftops and chimneys against the sky
+  for (let bx = 0; bx < W; bx += 9 + Math.floor(r() * 8)) R(bx, 22 + Math.floor(r() * 10), 10 + Math.floor(r() * 8), 30, '#0d0912');
+  R(96, 12, 3, 16, '#0d0912'); R(20, 16, 2, 12, '#0d0912');
+  // courtyard walls: old plaster, warm
+  R(0, 40, W, 140, '#24161c');
+  for (let i = 0; i < 400; i++) R(Math.floor(r() * W), 40 + Math.floor(r() * 140), 2, 1, r() < 0.5 ? '#2c1b22' : '#1e1218');
+  // windows (some lit)
+  for (const [wx, wy, lit] of [[8, 52, 1], [40, 50, 0], [70, 54, 1], [104, 48, 0], [112, 88, 1], [8, 92, 0]]) {
+    R(wx, wy, 14, 18, '#0b0709'); if (lit) { R(wx + 1, wy + 1, 12, 16, '#ffb060'); R(wx + 1, wy + 9, 12, 1, '#7a4a20'); R(wx + 7, wy + 1, 1, 16, '#7a4a20'); glow(wx + 7, wy + 9, 16, 'rgba(255,170,90,A)', 0.18); }
+  }
+  // the flat upstairs: door and pink neon sign
+  R(18, 90, 22, 32, '#120a0e'); R(20, 92, 18, 30, '#3a2630'); R(34, 106, 2, 2, '#ffb060');
+  R(44, 96, 10, 6, '#ff4fa3'); R(45, 97, 8, 4, '#2a0a1e'); R(46, 98, 6, 2, '#ff4fa3'); glow(49, 99, 14, 'rgba(255,79,163,A)', 0.35);
+  // iron stairs down to the courtyard
+  for (let s = 0; s < 11; s++) { R(40 - s * 3, 122 + s * 5, 10, 2, '#3b3646'); R(40 - s * 3, 124 + s * 5, 10, 1, '#141018'); }
+  R(48, 120, 1, 58, '#4a4456'); R(18, 122, 32, 1, '#4a4456');
+  // garage: roll-up door half open, warm light inside
+  R(40, 136, 62, 44, '#0b0709');
+  R(42, 138, 58, 18, '#3a3240'); for (let i = 0; i < 6; i++) R(42, 139 + i * 3, 58, 1, '#2a2430');
+  R(42, 156, 58, 22, '#ffb060'); glow(71, 168, 40, 'rgba(255,176,96,A)', 0.45);
+  R(48, 166, 26, 3, '#3a2416'); R(50, 169, 2, 9, '#2a1810'); R(70, 169, 2, 9, '#2a1810'); // workbench silhouette
+  R(80, 160, 12, 18, '#2a1a12'); R(82, 158, 8, 3, '#2a1a12');   // locker
+  R(58, 158, 6, 7, '#29f0ff'); glow(61, 161, 10, 'rgba(41,240,255,A)', 0.4); // skeleton work light
+  // laundry line and cables
+  x.strokeStyle = '#3a3346'; x.beginPath(); x.moveTo(0, 74); x.quadraticCurveTo(67, 86, W, 70); x.stroke();
+  for (const [lx, c] of [[30, '#6a4a6a'], [50, '#4a5a7a'], [84, '#7a3a3a'], [96, '#5a5a4a']]) R(lx, 79, 7, 10, c);
+  x.strokeStyle = '#1a141e'; x.beginPath(); x.moveTo(0, 36); x.quadraticCurveTo(70, 50, W, 30); x.stroke();
+  // wet cobbles with the door light reflected
+  R(0, 180, W, 60, '#120c10');
+  for (let row = 0; row < 12; row++) for (let cx = (row % 2) * 3; cx < W; cx += 6) R(cx, 182 + row * 5, 5, 4, r() < 0.5 ? '#1c1418' : '#181014');
+  R(42, 182, 58, 40, 'rgba(255,176,96,0.18)');
+  for (let i = 0; i < 9; i++) R(46 + i * 6, 184 + (i % 3) * 3, 1, 10 + (i % 4) * 4, 'rgba(255,176,96,0.35)');
+  R(98, 196, 24, 6, '#0a1a24'); R(99, 197, 22, 1, '#ff4fa3'); // puddle catching the neon
+  rain(120, 'rgba(255,190,160,0.22)');
+}
+
+// ---- B: garage interior
+{
+  const { x, r, R, grad, glow, rain } = kit('b', 11);
+  R(0, 0, W, H, '#0c0a0e');
+  R(0, 0, W, 170, grad(0, 170, [[0, '#17131a'], [1, '#221c22']]));            // concrete wall
+  for (let i = 0; i < 300; i++) R(Math.floor(r() * W), Math.floor(r() * 170), 1, 1, r() < 0.5 ? '#1a161c' : '#26202a');
+  // loft with mattress and a rainy window
+  R(78, 0, 57, 34, '#100c10'); R(78, 34, 57, 3, '#3a3040');
+  R(96, 4, 30, 22, '#0a1424'); for (let i = 0; i < 18; i++) R(97 + Math.floor(r() * 28), 5 + Math.floor(r() * 20), 1, 2, '#3a6a9a');
+  R(110, 4, 1, 22, '#1a1a2a'); R(96, 14, 30, 1, '#1a1a2a');
+  R(82, 26, 38, 8, '#4a3a5a'); R(82, 26, 38, 2, '#6a5a7a');                  // mattress
+  for (let s = 0; s < 6; s++) R(70 + s * 2, 36 + s * 7, 8, 1, '#5a5060');    // ladder
+  // map wall with red string
+  R(78, 50, 40, 30, '#c8b890'); R(79, 51, 38, 28, '#a8986e');
+  x.strokeStyle = '#ff3355'; x.beginPath(); x.moveTo(84, 56); x.lineTo(98, 66); x.lineTo(110, 54); x.moveTo(98, 66); x.lineTo(90, 74); x.lineTo(112, 72); x.stroke();
+  for (const [px, py] of [[84, 56], [98, 66], [110, 54], [90, 74], [112, 72]]) R(px - 1, py - 1, 2, 2, '#ff4fa3');
+  // pegboard of tools
+  R(8, 40, 56, 36, '#2a2026'); for (let py = 42; py < 76; py += 4) for (let px = 10; px < 64; px += 4) R(px, py, 1, 1, '#140e12');
+  for (const [tx, ty, tw, th, c] of [[12, 46, 2, 14, '#8a99b6'], [18, 44, 6, 3, '#c04a3a'], [28, 46, 2, 18, '#a6b4ca'], [34, 48, 8, 2, '#ffb02b'], [46, 44, 3, 16, '#6a7890'], [54, 46, 6, 6, '#3a6a9a']]) R(tx, ty, tw, th, c);
+  // hanging bulb
+  R(40, 0, 1, 18, '#2a2430'); R(38, 18, 5, 4, '#ffd9a0'); glow(40, 22, 60, 'rgba(255,200,130,A)', 0.28);
+  // workbench with the spare skeleton on a stand in cyan work light
+  R(30, 118, 74, 6, '#4a3424'); R(30, 118, 74, 1, '#6a4a30'); R(32, 124, 3, 30, '#2a1c14'); R(98, 124, 3, 30, '#2a1c14');
+  glow(66, 100, 34, 'rgba(41,240,255,A)', 0.35);
+  R(65, 80, 3, 38, '#a6b4ca');                                               // stand
+  for (let v = 0; v < 9; v++) { R(62, 82 + v * 4, 9, 2, '#c8d4ea'); R(64, 84 + v * 4, 5, 1, '#29f0ff'); } // vertebrae
+  R(58, 80, 17, 3, '#8a99b6'); R(56, 82, 3, 12, '#6a7890'); R(74, 82, 3, 12, '#6a7890'); // shoulders and arms
+  R(44, 112, 10, 6, '#0a1a24'); R(45, 113, 8, 4, '#29f0ff');                  // diagnostic monitor
+  R(84, 112, 6, 6, '#3a3040'); R(92, 114, 6, 4, '#ff9a2b');                    // parts
+  // gear locker
+  R(4, 92, 22, 62, '#2c3444'); R(5, 93, 20, 60, '#38425a'); R(15, 93, 1, 60, '#20262e'); R(12, 118, 2, 4, '#ff9a2b'); R(18, 118, 2, 4, '#ff9a2b');
+  for (let i = 0; i < 4; i++) R(6, 96 + i * 3, 8, 1, '#20262e');
+  // floor: oil-stained concrete, the roll-up door's edge of night at the right
+  R(0, 170, W, 70, '#141016'); for (let i = 0; i < 200; i++) R(Math.floor(r() * W), 170 + Math.floor(r() * 70), 2, 1, r() < 0.5 ? '#18131a' : '#100c12');
+  x.fillStyle = 'rgba(8,10,16,0.75)'; x.beginPath(); x.ellipse(70, 196, 22, 6, 0, 0, Math.PI * 2); x.fill(); // oil stain
+  R(122, 120, 13, 120, '#06080e'); for (let i = 0; i < 20; i++) R(123 + Math.floor(r() * 12), 120 + Math.floor(r() * 110), 1, 3, 'rgba(150,190,255,0.3)');
+  R(118, 120, 4, 120, '#3a3240');
+  R(30, 190, 74, 4, 'rgba(41,240,255,0.08)');
+}
+
+// ---- C: isometric cutaway
+{
+  const { x, r, R, glow, rain } = kit('c', 23);
+  R(0, 0, W, H, '#07050a');
+  const P = (u, v, z) => [67 + (u - v) * 3, 96 + (u + v) * 1.5 - z];
+  const quad = (pts, c) => { x.fillStyle = c; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.fill(); };
+  const box = (u0, v0, u1, v1, z0, z1, top, left, right) => {
+    quad([P(u0, v1, z0), P(u1, v1, z0), P(u1, v1, z1), P(u0, v1, z1)], left);
+    quad([P(u1, v0, z0), P(u1, v1, z0), P(u1, v1, z1), P(u1, v0, z1)], right);
+    quad([P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], top);
+  };
+  // courtyard ground with cobbles and a puddle
+  quad([P(-6, -6, 0), P(26, -6, 0), P(26, 26, 0), P(-6, 26, 0)], '#140e12');
+  for (let i = 0; i < 260; i++) { const [a, b] = P(-6 + r() * 32, -6 + r() * 32, 0); R(Math.floor(a), Math.floor(b), 2, 1, r() < 0.5 ? '#1c1418' : '#100a0e'); }
+  quad([P(16, 18, 0), P(22, 18, 0), P(22, 22, 0), P(16, 22, 0)], '#0a1a24');
+  // building: back walls (cut away at the front), two floors
+  box(0, 0, 20, 1, 0, 64, '#3a2630', '#2a1a22', '#24161c');      // back wall
+  box(0, 0, 1, 16, 0, 64, '#3a2630', '#2e1c24', '#24161c');      // left wall
+  box(0, 0, 20, 16, 30, 32, '#4a3438', '#2a1a20', '#20141a');    // floor between storeys
+  box(0, 0, 20, 16, 0, 1, '#1c1820', '#141016', '#100c12');      // garage floor
+  // garage props: bench + skeleton, locker, bike
+  box(3, 2, 10, 4, 0, 7, '#6a4a30', '#4a3424', '#3a2818');
+  box(6, 2.5, 7, 3.5, 7, 22, '#c8d4ea', '#a6b4ca', '#8a99b6');
+  { const [a, b] = P(6.5, 3, 16); glow(a, b, 18, 'rgba(41,240,255,A)', 0.45); }
+  box(14, 2, 18, 4, 0, 18, '#4a5670', '#38425a', '#2c3444');
+  { const [a, b] = P(16, 4, 10); R(Math.floor(a), Math.floor(b), 2, 2, '#ff9a2b'); }
+  box(8, 9, 16, 11, 0, 5, '#3a3040', '#2a2430', '#1e1a24');       // bike / work cart
+  // flat props: map table, bed, window light
+  box(3, 3, 9, 7, 32, 38, '#c8b890', '#7a6a50', '#5a4a38');
+  { const [a, b] = P(6, 5, 38); R(Math.floor(a) - 3, Math.floor(b) - 1, 6, 2, '#ff4fa3'); R(Math.floor(a), Math.floor(b) - 2, 1, 1, '#ff3355'); }
+  box(13, 2, 19, 7, 32, 36, '#6a5a7a', '#4a3a5a', '#3a2a4a');
+  box(1, 6, 1.2, 10, 42, 56, '#ffb060', '#ffb060', '#ffb060');    // lit window in the left wall
+  { const [a, b] = P(2, 8, 48); glow(a, b, 22, 'rgba(255,176,96,A)', 0.3); }
+  // hanging bulbs
+  for (const [u, v, z] of [[10, 8, 28], [10, 8, 62]]) { const [a, b] = P(u, v, z); R(Math.floor(a), Math.floor(b), 2, 2, '#ffd9a0'); glow(a, b, 24, 'rgba(255,200,130,A)', 0.22); }
+  // roof edge and neon sign on the outside
+  box(0, 0, 20, 1, 64, 66, '#4a3438', '#2a1a20', '#20141a');
+  { const [a, b] = P(20, 8, 44); R(Math.floor(a) + 2, Math.floor(b), 8, 4, '#ff4fa3'); glow(a + 6, b + 2, 14, 'rgba(255,79,163,A)', 0.4); }
+  // the night beyond
+  for (let i = 0; i < 40; i++) R(Math.floor(r() * W), 160 + Math.floor(r() * 80), 1, 1, r() < 0.3 ? '#ffb060' : '#2a2034');
+  rain(110, 'rgba(255,190,160,0.2)');
+}
+</script>
+</body></html>
