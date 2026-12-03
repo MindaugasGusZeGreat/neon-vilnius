@@ -105,3 +105,7 @@
 ## 2026-12-04: game structure
 - Title (animated START), NEW/LOAD with 3 slots (save v7, old save -> slot 1), DEV tab for free play, story-aware pause/end menus, ABANDON JOB. Tested 412x915 + 320x568: migration, load, new game -> tutorial -> hub, overwrite confirm, abandon, dev free play leaves slots untouched; sim 0.
 - Art batch H merged (animated Vilnius title with Howl pulse, glitch logo, START, menu + slot cards, glitch transitions). Checked 412x915 + 320x568 (load -> hub, new game slots, buttons >=44), sim 0. Tower run decisions sent to owner.
+
+## 2026-12-04: tower missions (M4 step 1)
+- Owner re-explained missions (Darkest Dungeon style); 10 answers taken. Built data/towers.js, src/core/towers.js, combat accepts a mission def + carry-over; map tower states by level, mission board with danger/reward, floor-cleared GO UP / RETREAT, run end (complete/retreat/flatlined), abandon rerolls the board.
+- Tested: sim 0; 412x915 full 3-floor climb, death, retreat, abandon, medium unlock; 320x568 no overflow, buttons >=44. Published.

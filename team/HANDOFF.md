@@ -4,7 +4,7 @@
 > old conversation. Keep it short: the current state and the next steps only. History lives in
 > PROGRESS.md and tasks/work_log.md.
 
-**Last updated:** 2026-12-03, by Neon Vilnius main chat (project manager).
+**Last updated:** 2026-12-04, by Neon Vilnius main chat (project manager).
 
 ## State
 
@@ -12,7 +12,8 @@
 - **Hub art is live** (merged 79e54cb, 2026-12-03): isometric cutaway hub (`src/ui/hubScene.js`) and neon schematic city map (`src/ui/cityMap.js`). Tested at 412×915: hub → map → district tap → back, locker, bench; sim problems 0. Check page: tests/hub_scene.html.
 - **Skeletons, crafting, upgrades and medkits are live** (see PROGRESS.md 'Milestone 3, step 2'). Rules in src/core/profile.js and src/core/loadout.js, data in data/skeletons.js, data/loot.js, data/config.js (craft, upgrade).
 - **XP, talents (bed) and implants (bench + locker)** are live; see PROGRESS.md step 3. Data: data/talents.js, data/implants.js, CONFIG.xp/talents/implants.
-- **The Visuals chat** is working on art batch F (see next steps).
+- **Tower missions are live** (PROGRESS.md 'Milestone 4, step 1'): city map tower states, mission board, multi-floor climbs, retreat, completion rewards, 10-mission boss counter. data/towers.js + src/core/towers.js.
+- **The Visuals chat** has the tower-screen art brief (mission board, floor cleared, tower themes).
 
 ## Owner decisions for the hub (2026-12-03)
 
@@ -40,14 +41,10 @@
 
 ## Next steps (in order)
 
-1. **Art batches F and G are live** (G: 3D city map, loft hub with a PC station wired to the city map, talent backgrounds, UI icons). Visuals is idle. Old note: implant and talent icons, an XP/level
-   look, locked talent tiers, and styling the talents/implants screens.
-   When it hands off: review, merge `visuals` with `--no-ff`, test at 320/412/440, publish.
-2. Get the owner's feedback on skeletons, crafting, upgrades, medkits, XP, talents and implants.
-3. Flag to the owner: with +50% per level, level 10 needs about 90 missions and level 20 is out of
-   reach. Suggest about +20% per level (CONFIG.xp.growth) if they want to reach 20.
-4. Then milestone 4 (first tower vertical slice): city map, 2-3 side missions, one guardian
-   tower with a mid-boss and a boss, short story text. Plan it with the owner first.
+1. **Bastion boss content:** Wolfguard enemies (riot shield trooper, rifleman, security drone), Drill Sergeant Rauda (mid-boss, halfway up the boss mission), Warden Kovas (2 phases, armour broken by stuns/hacks), the Kovas' Bulwark implant reward, Lizdeika story lines. Then set `bossReady: true` on the Bastion in data/towers.js.
+2. When Visuals hands off the tower-screen art: review, merge `visuals` with `--no-ff`, test at 320/412/440, publish.
+3. Owner feedback on M3 (crafting, talents, implants) and the tower runs is still outstanding.
+4. Later: save a tower run mid-climb; other towers' enemies and bosses.
 
 ## Working rules that save tokens
 

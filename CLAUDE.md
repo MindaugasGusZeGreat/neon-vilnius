@@ -96,6 +96,7 @@ Everyone starts with the same cheap **common skeleton** with a basic kit (punch,
 - **Game flow (owner, round 12):** the first mission is a tutorial map. Finishing it unlocks the hub/safehouse, and from there you see the full city map and pick where to go.
 
 - **Future Vilnius** is the city map, shown as a menu of districts.
+- **Tower missions (owner, 2026-12-04, like Darkest Dungeon):** towers open by player level; each has a board of 3 generated missions (small 2–4 floors, medium 5–8 after a small win, large 9–10 after a medium win) that rerolls after every mission. 10 finished missions in a tower open its boss mission (12–15 floors, mid-boss + boss). 25% heal per floor; retreat at the stairs keeps loot but gives no reward.
 - **Side missions** (streets, warehouses): short and repeatable; they give cash, materials and items.
 - **5 guardian towers**: multi-floor climbs with a mid-boss partway up and a boss at the top. Beating a tower unlocks the next.
 - **Central tower**: opens after all five guardian towers fall; the BIG BAD is at the top.
@@ -124,7 +125,7 @@ Everyone starts with the same cheap **common skeleton** with a basic kit (punch,
 - Do waves arrive on a timer or from triggers (alarms, doors)?
 - ~~How many implant slots does the skeleton have?~~ Answered: 2, +1 per skeleton upgrade level.
 - Is all unbanked loot lost on failure, or only part? Are there mid-mission extraction points?
-- Are tower floors fixed or randomly generated?
+- ~~Are tower floors fixed or randomly generated?~~ Answered: random every floor, harder as you climb.
 - What is the BIG BAD, and why do we fight it?
 - What's the final game title?
 

@@ -27,6 +27,8 @@ import * as profile from './core/profile.js';
 import { SKELETONS, PATHS } from '../data/skeletons.js';
 import { TALENT_TREES } from '../data/talents.js';
 import { IMPLANTS } from '../data/implants.js';
+import { TOWERS, SIZES, BOSS_AFTER, RUN } from '../data/towers.js';
+import * as towers from './core/towers.js';
 import { drawHub, HUB_STATIONS } from './ui/hubScene.js';
 import { drawCityMap, cityMapHit } from './ui/cityMap.js';
 import { talentBackground } from './ui/talentBg.js';
@@ -78,17 +80,21 @@ async function boot() {
   };
   // Test hook: lets automated checks drive the game. Harmless for players.
   drawSkyline(document.getElementById('desk-bg'), 400, 250); // desktop backdrop (hidden on phones by CSS)
-  window.__game = { get state() { return state; }, ui, get renderer() { return renderer; }, startFight, onTileTap, onSkillTap, onEndTurn, onMedkit };
+  window.__game = { get state() { return state; }, ui, get save() { return save; }, get renderer() { return renderer; }, startFight, onTileTap, onSkillTap, onEndTurn, onMedkit, showCityMap, showBoard, showEnd, useSlot: (i) => useSlot(save, i) };
   showTitle();
 }
 
-function startFight(gearId, forceKinds = null, missionId = null, { fromHub = false } = {}) {
+function startFight(gearId, forceKinds = null, missionId = null, { fromHub = false, missionDef = null, carry = null } = {}) {
   ui.fromHub = fromHub; // hub runs bank loot / damage gear; free play doesn't touch your profile
-  missionId = missionId || save.settings.lastMission || 'backstreets';
-  if (!MISSIONS[missionId]) missionId = 'backstreets';
-  if (MISSIONS[missionId].gear) gearId = MISSIONS[missionId].gear; // the tutorial hands you its own kit
-  else if (!fromHub) save.settings.lastGear = gearId;
-  if (missionId !== 'arena' && missionId !== 'tutorial') save.settings.lastMission = missionId;
+  if (!missionDef) ui.run = null; // a tower run only lives while you climb it
+  if (missionDef) missionId = 'tower';
+  else {
+    missionId = missionId || save.settings.lastMission || 'backstreets';
+    if (!MISSIONS[missionId]) missionId = 'backstreets';
+    if (MISSIONS[missionId].gear) gearId = MISSIONS[missionId].gear; // the tutorial hands you its own kit
+    else if (!fromHub) save.settings.lastGear = gearId;
+    if (missionId !== 'arena' && missionId !== 'tutorial') save.settings.lastMission = missionId;
+  }
   writeSave(save);
   // From the hub you go in with what you wear (skeleton + weapon + upgrades) and
   // the medkits you packed; free play and the tutorial use a fixed kit.
@@ -96,7 +102,8 @@ function startFight(gearId, forceKinds = null, missionId = null, { fromHub = fal
   const loadout = fromHub ? profile.loadout(p) : null;
   const gearCondition = fromHub ? profile.gearCondition(p) : 1;
   const medkits = fromHub ? profile.medkitsToPack(p) : null;
-  state = createCombat({ missionId, gearId, loadout, medkits, forceKinds, gearCondition, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
+  state = createCombat({ missionId, gearId, loadout, medkits, forceKinds, gearCondition, mission: missionDef, carry,
+    seed: missionDef && ui.run ? (ui.run.m.seed + ui.run.floor * 7919) >>> 0 : (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   clearSelection();
   hud.hideOverlay();
   renderer.setState(state);
@@ -892,24 +899,54 @@ function showImplants() {
     });
 }
 
+/** District states for the map: towers open by player level, fallen once their boss is beaten. */
+function districtState(d) {
+  if (d.state === 'hub') return 'hub';
+  const p = save.profile;
+  const lvl = profile.playerLevel(p);
+  const tid = towerOf(d.id);
+  if (tid) {
+    if (towers.towerState(p, tid).bossBeaten) return 'fallen';
+    return towers.towerOpen(lvl, tid) ? 'open' : 'locked';
+  }
+  if (d.theme === 'hill') return Object.keys(TOWERS).every((k) => towers.towerState(p, k).bossBeaten) ? 'open' : 'locked';
+  return d.state;
+}
+const towerOf = (districtId) => Object.keys(TOWERS).find((k) => TOWERS[k].district === districtId) || null;
+
 function cityData() {
-  return { districts: DISTRICTS.map((d) => ({ ...d, missions: d.missions.length })) };
+  return { districts: DISTRICTS.map((d) => ({ ...d, state: districtState(d), missions: d.missions.length })) };
 }
 
 function showCityMap(selected = 'uzupis') {
   const sel = DISTRICTS.find((d) => d.id === selected) || DISTRICTS[0];
-  const jobs = sel.missions.length
-    ? sel.missions.map((id) => `<button class="mission" data-action="job" data-arg="${id}"><b>${MISSIONS[id].name}</b><br><span class="t-dim">${MISSIONS[id].brief}</span></button>`).join('')
-    : `<p class="t-dim">${sel.state === 'locked' ? 'Locked. The way in opens in a later update.' : 'No jobs here right now.'}</p>`;
+  const p = save.profile;
+  const tid = towerOf(sel.id);
+  let body;
+  if (tid) {
+    const T = TOWERS[tid];
+    const t = towers.towerState(p, tid);
+    const open = towers.towerOpen(profile.playerLevel(p), tid);
+    body = `<p class="small">${T.brief}</p>
+      <p class="small">Difficulty ${'◆'.repeat(T.difficulty)}${'◇'.repeat(5 - T.difficulty)} · Boss: <b>${T.boss}</b></p>
+      ${t.bossBeaten ? '<p class="t-green">The tower has fallen. Its Howl line is dark. Missions stay open for loot.</p>'
+    : `<p class="small">Missions finished here: <b>${Math.min(t.done, BOSS_AFTER)}/${BOSS_AFTER}</b> toward the boss.</p>`}
+      ${open ? '<button class="wide primary" data-action="board">MISSION BOARD</button>' : `<p class="t-yellow">Locked: opens at level ${T.minLevel}.</p>`}`;
+  } else if (sel.missions.length) {
+    body = sel.missions.map((id) => `<button class="mission" data-action="job" data-arg="${id}"><b>${MISSIONS[id].name}</b><br><span class="t-dim">${MISSIONS[id].brief}</span></button>`).join('');
+  } else {
+    body = `<p class="t-dim">${districtState(sel) === 'locked' ? 'Sealed. The hill\'s shield drops when all five towers have fallen.' : 'No jobs here right now.'}</p>`;
+  }
   hud.showOverlay(
     `<h2>CITY MAP</h2>
      <canvas class="city-map" aria-label="Map of Vilnius: tap a district"></canvas>
-     <h3>${sel.name} <span class="t-dim small">· ${sel.role}</span></h3>
-     <p class="t-dim small">You go in wearing ${wearingLine()} with ${profile.medkitsToPack(save.profile)} medkit${profile.medkitsToPack(save.profile) === 1 ? '' : 's'}.</p>
-     ${jobs}
+     <h3>${tid ? TOWERS[tid].name : sel.name} <span class="t-dim small">· ${sel.name}</span></h3>
+     <p class="t-dim small">You go in wearing ${wearingLine()} with ${profile.medkitsToPack(p)} medkit${profile.medkitsToPack(p) === 1 ? '' : 's'}.</p>
+     ${body}
      <button class="wide" data-action="back">BACK TO SAFEHOUSE</button>`,
     {
       job: (id) => startFight(null, null, id, { fromHub: true }),
+      board: () => showBoard(tid),
       back: () => showHub(),
     });
   const cv = document.querySelector('#overlay-box .city-map');
@@ -922,6 +959,118 @@ function showCityMap(selected = 'uzupis') {
   });
   const frame = (t) => { if (!cv.isConnected) return; drawCityMap(cv, data, t); requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- tower runs
+// The mission board (owner, 2026-12-04, like Darkest Dungeon): a few generated
+// missions per tower; climb floor by floor; retreat at the stairs or finish.
+
+/** 1..8 pips for a mission card: the tower's base difficulty plus the mission size. */
+const danger = (m) => Math.min(8, TOWERS[m.tower].difficulty + { small: 0, medium: 1, large: 2, boss: 3 }[m.size]);
+
+function showBoard(tid) {
+  const p = save.profile;
+  const T = TOWERS[tid];
+  const t = towers.towerState(p, tid);
+  const cards = towers.missionBoard(p, tid).map((m) => {
+    const S = SIZES[m.size];
+    return `<div class="nv-panel mission-card size-${m.size}">
+      <p><b class="size-tag">${S.label}</b> <b>${m.name}</b><br>
+      <span class="small">${m.floors} floors · ${m.size === 'boss' ? `${T.boss} at the top` : `${S.enemies[0]}-${S.enemies[1]} enemies a floor`}</span><br>
+      <span class="small">Danger <span class="t-red">${'◆'.repeat(danger(m))}</span><span class="t-dim">${'◇'.repeat(8 - danger(m))}</span> · tougher each floor</span></p>
+      <p class="small">Reward: ${priceText(m.reward)}</p>
+      ${m.bossReady ? `<button class="wide primary" data-action="go" data-arg="${m.key}">GO</button>`
+    : '<button class="wide" disabled>COMING SOON</button>'}</div>`;
+  }).join('');
+  const next = !t.cleared.small ? 'Finish a small mission here to open medium ones.'
+    : !t.cleared.medium ? 'Finish a medium mission here to open large ones.' : '';
+  hud.showOverlay(
+    `<h2>${T.name.toUpperCase()}</h2>
+     <p class="t-dim small">Pick a mission. The board changes after every mission you play. Retreat at the stairs between floors to keep your loot (no reward); go down and the bag is lost.</p>
+     ${cards}
+     ${next ? `<p class="t-yellow small">${next}</p>` : ''}
+     <p class="small">Missions finished here: ${Math.min(t.done, BOSS_AFTER)}/${BOSS_AFTER} toward the boss.</p>
+     <button class="wide" data-action="back">BACK TO MAP</button>`,
+    {
+      go: (key) => {
+        const m = towers.missionBoard(p, tid).find((x) => x.key === key);
+        if (m) startRun(m);
+      },
+      back: () => showCityMap(TOWERS[tid].district),
+    });
+}
+
+function startRun(m) {
+  ui.run = { m, floor: 1 };
+  startFight(null, null, null, { fromHub: true, missionDef: towers.floorMission(m, 1) });
+}
+
+/** Between floors: go up (heal a bit) or retreat with the loot. */
+function showFloorCleared() {
+  const r = ui.run;
+  const hero = getHero(state);
+  const heal = Math.round(hero.maxHp * RUN.healBetweenFloors);
+  hud.showOverlay(
+    `<h2 class="nv-state" data-text="FLOOR ${r.floor} CLEARED">FLOOR ${r.floor} CLEARED</h2>
+     <p>${r.m.name} · floor ${r.floor} of ${r.m.floors}. HP ${hero.hp}/${hero.maxHp} · medkits ${state.medkits}.</p>
+     <h3>Carrying</h3>${hud.bagHtml(state.bag)}
+     <button class="wide primary" data-action="up">GO UP TO FLOOR ${r.floor + 1} (+${heal} HP)</button>
+     <button class="wide" data-action="retreat">RETREAT WITH THE LOOT</button>
+     <p class="t-dim small">Retreat: you keep what you carry and the XP, but no completion reward, and it doesn't count toward the boss.</p>`,
+    {
+      up: () => {
+        const carry = { hp: hero.hp + heal, bag: state.bag, medkits: state.medkits, medkitsPacked: state.medkitsPacked, stats: state.stats };
+        r.floor++;
+        startFight(null, null, null, { fromHub: true, missionDef: towers.floorMission(r.m, r.floor), carry });
+      },
+      retreat: () => endRun('retreat'),
+    }, 'won');
+}
+
+/** Ends a tower run: 'done' (top floor), 'retreat' or 'down' (knocked out). */
+function endRun(how) {
+  const p = save.profile;
+  const r = ui.run;
+  const xp = state.stats.xp || 0;
+  const lvlBefore = profile.playerLevel(p);
+  const used = state.medkitsPacked - state.medkits;
+  let head;
+  if (how === 'down') {
+    profile.knockedOut(p, state.medkitsPacked, xp);
+    towers.endMissionEarly(p);
+    head = `<h2 class="nv-state" data-text="FLATLINED">FLATLINED</h2>
+      <p>Floor ${r.floor} of ${r.m.floors}. A trauma crew drags you out of ${TOWERS[r.m.tower].name}.</p>
+      <p class="t-red">Everything you were carrying is gone (${state.bag.length} item${state.bag.length === 1 ? '' : 's'}), and the medkits you packed.</p>
+      <p>Your ${GEAR[state.gearId].name} came back <b>damaged</b>. Repair it at the bench.</p>`;
+  } else {
+    profile.bankLoot(p, state.bag, used, xp);
+    if (how === 'done') {
+      const rw = r.m.reward;
+      p.eddies += rw.eddies || 0;
+      p.blueprints += rw.blueprints || 0;
+      for (const k of ['scrap', 'circuits', 'chips']) p.materials[k] += rw[k] || 0;
+      towers.completeMission(p, r.m);
+      const t = towers.towerState(p, r.m.tower);
+      head = `<h2 class="nv-state" data-text="MISSION COMPLETE">MISSION COMPLETE</h2>
+        <p>${r.m.name}: all ${r.m.floors} floors of ${TOWERS[r.m.tower].name}.</p>
+        <h3>Completion reward</h3><p>${priceText(rw)}</p>
+        ${r.m.size === 'boss' ? `<p class="t-green">${TOWERS[r.m.tower].boss} is down. The tower falls silent.</p>`
+    : t.done === BOSS_AFTER ? `<p class="t-yellow">${TOWERS[r.m.tower].boss} has noticed you. The boss mission is on the board.</p>` : ''}
+        <h3>Loot banked</h3>${hud.bagHtml(state.bag)}`;
+    } else {
+      towers.endMissionEarly(p);
+      head = `<h2 class="nv-state" data-text="RETREATED">RETREATED</h2>
+        <p>You slip down the service stairs with what you carry. No completion reward this time.</p>
+        <h3>Loot banked</h3>${hud.bagHtml(state.bag)}`;
+    }
+  }
+  writeSave(save);
+  const gained = xp + (how === 'down' ? 0 : CONFIG.xp.extract);
+  const lvlUp = profile.playerLevel(p) > lvlBefore;
+  ui.run = null;
+  hud.showOverlay(head + `<p class="t-yellow">+${gained} XP${lvlUp ? ` · LEVEL UP: you're level ${profile.playerLevel(p)}.` : ''}</p>
+    <button class="wide primary" data-action="hub">BACK TO THE SAFEHOUSE</button>`,
+  { hub: () => showHub() }, how === 'down' ? 'lost' : 'won');
 }
 
 function showHelp(fromTitle, backTo = showTitle) {
@@ -983,6 +1132,7 @@ function showMenu() {
 /** Leaving a hub job early: bag and packed medkits are lost, gear isn't damaged, XP is kept. */
 function abandonJob() {
   const p = save.profile;
+  if (ui.run) { towers.endMissionEarly(p); ui.run = null; }
   p.medkits = Math.max(0, p.medkits - (state.medkitsPacked || 0));
   profile.addXp(p, state.stats.xp || 0);
   p.missions.failed++;
@@ -996,6 +1146,10 @@ function speedName() {
 }
 
 function showEnd() {
+  if (ui.run) {
+    if (state.phase !== 'won') return endRun('down');
+    return ui.run.floor < ui.run.m.floors ? showFloorCleared() : endRun('done');
+  }
   const won = state.phase === 'won';
   const mission = !!state.loot;
   if (!won) save.record.losses++;

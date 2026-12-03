@@ -26,10 +26,12 @@ import { planIntents, planIntent, runEnemyTurn } from './enemyAI.js';
  * Sets up a fight. missionId picks a mission from data/missions.js: either a
  * handcrafted map (the small arena) or a freshly generated mission map.
  */
-export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fists', loadout = null, medkits = null, seed = Date.now(), forceKinds = null, gearCondition = 1 } = {}) {
+export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fists', loadout = null, medkits = null, seed = Date.now(), forceKinds = null, gearCondition = 1,
+  mission: missionDef = null, carry = null } = {}) {
   const gear = loadout || loadoutForGear(gearId);
   gearId = gear.id;
-  const mission = MISSIONS[missionId] || MISSIONS.arena;
+  // Tower floors pass a generated mission definition (src/core/towers.js floorMission).
+  const mission = missionDef || MISSIONS[missionId] || MISSIONS.arena;
   let grid, playerStart, spawnPoint, slots, gen = null, exit = null, stashes = [];
   if (mission.recipe) {
     gen = generateMap(mission, seed);
@@ -48,6 +50,7 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
     // Loot exists on mission maps (and handcrafted ones that ask for it); the bag is lost if you die.
     loot: gen || mission.loot ? [] : null, bag: [], nextPileId: 1,
     tutorial: mission.tutorial || null,
+    tierOdds: mission.tierOdds || null,  // tower floors get harder as you climb
     gearCondition,                       // 1 = fine, less = damaged (hub repairs it)
     // Medkits you brought (later: bought at the hub and packed before a mission).
     medkits: medkits ?? mission.medkits ?? CONFIG.medkit.default, medkitsPacked: medkits ?? mission.medkits ?? CONFIG.medkit.default, medkitsUsedThisTurn: 0,
@@ -57,12 +60,19 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
     // One resource pool, set by the equipped gear (energy, ammo or RAM).
     resource: gear.resource, res: 0, resMax: gear.max,
     activeUnitId: null, spawnPoint,
-    stats: { damageDealt: 0, kills: 0, skillsUsed: 0, xp: 0 },
+    stats: carry && carry.stats ? { ...carry.stats } : { damageDealt: 0, kills: 0, skillsUsed: 0, xp: 0 },
     version: 0,
   };
   const hero = addPlayerUnit(state, playerStart.x, playerStart.y);
   hero.sprite = `player_${gearId}`; // the hero visibly carries the chosen gear
   hero.hp = hero.maxHp = gear.hp;
+  // Later tower floors: HP, the bag and medkits carry over from the floor below.
+  if (carry) {
+    hero.hp = Math.max(1, Math.min(hero.maxHp, carry.hp));
+    state.bag = carry.bag.slice();
+    state.medkits = carry.medkits;
+    state.medkitsPacked = carry.medkitsPacked;
+  }
   state.activeUnitId = hero.id;
   // Each slot rolls its enemy (basic 70% / epic 25% / legendary 5%) unless fixed.
   slots.forEach((ed, i) => {

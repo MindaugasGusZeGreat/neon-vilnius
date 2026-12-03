@@ -49,7 +49,7 @@ export function addPlayerUnit(state, x, y) {
  */
 export function rollEnemyKind(state, { maxTier = 'legendary' } = {}) {
   const order = ['basic', 'epic', 'legendary'];
-  const odds = CONFIG.enemies.tierOdds;
+  const odds = state.tierOdds || CONFIG.enemies.tierOdds;
   let r = state.rng();
   let tier = 'basic';
   if (r < odds.legendary) tier = 'legendary';
