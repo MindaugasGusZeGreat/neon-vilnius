@@ -155,7 +155,7 @@ export class BoardRenderer {
       let d = this.disp.get(u.id);
       if (!d) { d = { id: u.id }; this.disp.set(u.id, d); }
       Object.assign(d, {
-        x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp, block: u.block,
+        x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp, block: u.block, armor: u.armor || 0,
         aware: u.aware, facing: { ...u.facing }, alpha: 1,
       });
     }
@@ -855,6 +855,7 @@ export class BoardRenderer {
         if (d) {
           d.hp = Math.max(0, d.hp - ev.amount);
           d.block = Math.max(0, d.block - ev.absorbed);
+          if (ev.armor !== undefined) d.armor = ev.armor;
           if (this.onHp) this.onHp(ev.id);
           if (ev.amount > 0) {
             const label = ev.cause === 'burn' ? ' BURN' : ev.cause === 'poison' ? ' POISON' : ev.cause === 'ambush' ? '!' : '';
@@ -888,6 +889,13 @@ export class BoardRenderer {
           this.lineEffect(ev.sourceId, ev.id, 'heal', now);
         }
         await this.wait(A.attackMs);
+        return;
+      case 'armor':
+        if (d) d.armor = ev.armor;
+        return;
+      case 'bossPhase':
+        if (d) this.float(d, 'PHASE 2', '#ff3355', true);
+        await this.wait(A.pauseMs * 3);
         return;
       case 'block':
         if (d) { d.block += ev.amount; this.float(d, `+${ev.amount} BLOCK`, '#29f0ff'); }
@@ -923,7 +931,7 @@ export class BoardRenderer {
       case 'spawn': {
         const u = this.unit(ev.id);
         if (u) {
-          const nd = { id: u.id, x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp, block: u.block, aware: u.aware, facing: { ...u.facing }, alpha: 1 };
+          const nd = { id: u.id, x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp, block: u.block, armor: u.armor || 0, aware: u.aware, facing: { ...u.facing }, alpha: 1 };
           this.disp.set(u.id, nd);
           if (!this.shown(nd)) return; // arrived out of sight: the wave banner says so
           this.float(nd, 'REINFORCEMENT', '#ff3355');
@@ -1765,6 +1773,8 @@ export class BoardRenderer {
       ctx.fillStyle = u.team === 'player' ? '#29f0ff' : '#ff3355';
       ctx.fillRect(head.x - bw / 2, head.y, Math.max(1, Math.round(bw * ratio)), 3);
       if (d.block > 0) this.badge(head.x - bw / 2 - 26, head.y - 4, 'icon_shield', String(d.block), '#29f0ff');
+      // Armour plates (riot shields, bosses): gold, above the block badge; they don't refill each turn.
+      if (d.armor > 0) this.badge(head.x - bw / 2 - 26, head.y - 16, 'icon_shield', String(d.armor), '#ffb02b');
       let i = 0;
       for (const [st, ic] of Object.entries(STATUS_ICON)) {
         if (u.status[st] > 0 && u.alive) { this.icon(ic, head.x + bw / 2 + 2 + i * 10, head.y - 3, 9); i++; }

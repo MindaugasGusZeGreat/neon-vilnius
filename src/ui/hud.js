@@ -148,11 +148,11 @@ export function hideOverlay() {
  * call straight away, even mid-sentence (one tap, never a wait).
  * The text is plain text (set with textContent, never parsed as HTML).
  */
-export function showCall({ name, sub = '', portrait = null, text, button = 'GOT IT' }, onClose) {
+export function showCall({ name, sub = '', portrait = null, text, button = 'GOT IT', header = 'SECURE CALL', enc = 'ENCRYPTED · OFF THE HOWL', hostile = false }, onClose) {
   const face = portrait && ASSETS[portrait] ? `<img src="${ASSETS[portrait]}" alt="">` : '';
   showOverlay(
-    `<h2><span class="call-dot"></span>SECURE CALL<span class="call-enc">ENCRYPTED · OFF THE HOWL</span></h2>
-     <div class="nv-call"><div class="call-face">${face}</div>
+    `<h2><span class="call-dot"></span>${header}<span class="call-enc">${enc}</span></h2>
+     <div class="nv-call${hostile ? ' hostile' : ''}"><div class="call-face">${face}</div>
        <div class="call-body"><b class="call-name"></b><span class="call-sub"></span>
        <p class="call-text"><span class="tw-on"></span><span class="tw-off"></span></p></div></div>
      <button class="wide primary" data-action="ok">${button}</button>`,

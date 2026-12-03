@@ -23,6 +23,14 @@
 // maxPerFight: optional cap (rare machines, legendaries).
 // scale: optional bigger drawing (legendaries loom).
 // immune: statuses (and 'push') that don't work on it.
+// faction: who fields it ('street' = Užupis gangs, 'wolfguard' = the Bastion).
+//   An array means several factions use it. Missing = 'street'.
+// armor: { max } plates that soak damage before HP and do NOT come back each
+//   turn (unlike block). Hacks hit armour twice as hard, and a stun cracks
+//   'crack' points of it instead of stunning while any armour is left.
+// tier 'boss': never rolled; placed by tower boss floors (src/core/towers.js).
+// phase2: { at, armor, pattern, call, move, line } - at that share of HP the
+//   boss re-plates, changes pattern and calls the listed kinds (src/core/bosses.js).
 export const ENEMIES = {
   // ---------------------------------------------------------------- basic
   punk: {
@@ -59,7 +67,7 @@ export const ENEMIES = {
   turret: {
     // Machine (rare). Bolted down: never moves, hits hard at range.
     tier: 'epic', name: 'Sentry Turret', sprite: 'turret', hp: 30, move: 0, patrolMove: 0, flying: false, machine: true,
-    maxPerFight: 1,
+    maxPerFight: 1, faction: ['street', 'wolfguard'],
     attack: { damage: 10, range: 9, los: true, kind: 'shot' },
     pattern: ['attack'],
   },
@@ -67,7 +75,7 @@ export const ENEMIES = {
   // ---------------------------------------------------------------- legendary
   juggernaut: {
     tier: 'legendary', name: 'Juggernaut', sprite: 'juggernaut', hp: 90, move: 2, patrolMove: 1, flying: false,
-    scale: 1.4, maxPerFight: 1,
+    scale: 1.4, maxPerFight: 1, faction: ['street', 'wolfguard'],
     immune: ['stun', 'freeze', 'push'], // too heavy to lock down or knock back
     // Never punches directly (owner feedback: it one-shot you). 'attack' only
     // tells it how close it wants to walk.
@@ -76,10 +84,60 @@ export const ENEMIES = {
     cone: { damage: 16, length: 4 },   // widening cone toward you, 4 long
     pattern: ['heavy'],
   },
+
+  // ---------------------------------------------------------------- Wolfguard (the Bastion)
+  // Corporate security: disciplined, armoured, fond of cover. The Bastion teaches
+  // cover, breaking armour and reading intents (STORY.md). Sprites are stand-ins
+  // until the art director draws Wolfguard.
+  wg_rifleman: {
+    tier: 'basic', faction: 'wolfguard', name: 'Wolfguard Rifleman', sprite: 'gunner', hp: 13, move: 4, patrolMove: 2, flying: false,
+    attack: { damage: 4, range: 6, los: true, kind: 'shot' },
+    pattern: ['attack', 'cover', 'attack'],
+    cover: { block: 5 },
+  },
+  wg_drone: {
+    tier: 'basic', faction: 'wolfguard', name: 'Security Drone', sprite: 'turret', hp: 9, move: 5, patrolMove: 3, flying: true, machine: true,
+    maxPerFight: 2, scale: 0.8,
+    attack: { damage: 3, range: 4, los: true, kind: 'shot' },
+    pattern: ['attack'],
+  },
+  wg_shield: {
+    tier: 'epic', faction: 'wolfguard', name: 'Riot Shield Trooper', sprite: 'bruiser', hp: 30, move: 3, patrolMove: 2, flying: false,
+    armor: { max: 12, crack: 12 }, immune: ['push'],
+    attack: { damage: 9, range: 1, los: true, kind: 'melee' },
+    pattern: ['cover', 'attack', 'attack'],
+    cover: { block: 6 },
+  },
+
+  // ---------------------------------------------------------------- bosses
+  rauda: {
+    // Mid-boss: Kovas' drill sergeant. The same lesson, smaller: armour, a squad.
+    tier: 'boss', faction: 'wolfguard', name: 'Drill Sergeant Rauda', sprite: 'enforcer', hp: 70, move: 3, patrolMove: 0, flying: false,
+    scale: 1.2, armor: { max: 20, crack: 10 }, immune: ['push'],
+    attack: { damage: 7, range: 5, los: true, kind: 'shot' },
+    pattern: ['call', 'attack', 'buff', 'attack', 'cover'],
+    buff: { damage: 2 }, cover: { block: 8 },
+  },
+  kovas: {
+    // Boss: Warden Kovas. Phase 1 behind heavy plating with a riot gun; at half
+    // HP he locks the floor down, re-plates, calls shields and starts slamming.
+    tier: 'boss', faction: 'wolfguard', name: 'Warden Kovas', sprite: 'juggernaut', hp: 140, move: 2, patrolMove: 0, flying: false,
+    scale: 1.35, armor: { max: 36, crack: 12 }, immune: ['push'],
+    attack: { damage: 10, range: 3, los: true, kind: 'shot' },
+    pattern: ['attack', 'cover', 'attack'],
+    cover: { block: 10 },
+    slam: { damage: 18, radius: 1 },
+    cone: { damage: 14, length: 4 },
+    phase2: { at: 0.5, armor: 24, move: 3, pattern: ['heavy'], call: ['wg_shield', 'wg_rifleman'], line: 'kovasPhase2' },
+  },
 };
+
+/** Which factions field an enemy kind. */
+export const factionsOf = (def) => (Array.isArray(def.faction) ? def.faction : [def.faction || 'street']);
 
 export const TIER_INFO = {
   basic: { label: 'BASIC', color: '#8fa3c7' },
   epic: { label: 'EPIC', color: '#9b5cff' },
   legendary: { label: 'LEGENDARY', color: '#ffb02b' },
+  boss: { label: 'BOSS', color: '#ff3355' },
 };

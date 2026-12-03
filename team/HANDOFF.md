@@ -13,7 +13,8 @@
 - **Skeletons, crafting, upgrades and medkits are live** (see PROGRESS.md 'Milestone 3, step 2'). Rules in src/core/profile.js and src/core/loadout.js, data in data/skeletons.js, data/loot.js, data/config.js (craft, upgrade).
 - **XP, talents (bed) and implants (bench + locker)** are live; see PROGRESS.md step 3. Data: data/talents.js, data/implants.js, CONFIG.xp/talents/implants.
 - **Tower missions are live** (PROGRESS.md 'Milestone 4, step 1'): city map tower states, mission board, multi-floor climbs, retreat, completion rewards, 10-mission boss counter. data/towers.js + src/core/towers.js.
-- **Tower-screen art (batch I) is live.** Visuals is idle.
+- **Tower-screen art (batch I) is live.**
+- **The Bastion boss is live** (PROGRESS.md 'Milestone 4, step 2'): Wolfguard faction, armour rule, Rauda mid-boss, Kovas 2-phase boss, story lines (data/story.js), Kovas' Bulwark trophy. Visuals has art batch J.
 
 ## Owner decisions for the hub (2026-12-03)
 
@@ -41,9 +42,10 @@
 
 ## Next steps (in order)
 
-1. **Bastion boss content:** Wolfguard enemies (riot shield trooper, rifleman, security drone), Drill Sergeant Rauda (mid-boss, halfway up the boss mission), Warden Kovas (2 phases, armour broken by stuns/hacks), the Kovas' Bulwark implant reward, Lizdeika story lines. Then set `bossReady: true` on the Bastion in data/towers.js.
-3. Owner feedback on M3 (crafting, talents, implants) and the tower runs is still outstanding.
-4. Later: save a tower run mid-climb; other towers' enemies and bosses.
+1. Visuals: art batch J (Wolfguard sprites, Rauda and Kovas, portraits, armour icon, hostile call panel, Bulwark implant icon). When it hands off: review, merge `visuals` with `--no-ff`, test at 320/412/440, publish.
+2. Owner play-test feedback on the tower runs and the Bastion boss (balance by feel).
+3. Owner feedback on M3 (crafting, talents, implants) is still outstanding.
+4. Later: save a tower run mid-climb; the other four towers' factions, mid-bosses and bosses (ask the owner to approve each mid-boss, STORY.md).
 
 ## Working rules that save tokens
 

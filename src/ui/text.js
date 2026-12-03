@@ -102,8 +102,9 @@ export function tierTag(u) {
 export function enemyInfo(u) {
   const st = Object.entries(u.status).filter(([, v]) => v > 0).map(([k, v]) => `${STATUS_NAME[k]} ${v}`);
   const imm = u.def.immune ? ` · immune to ${u.def.immune.map((s) => (s === 'push' ? 'knockback' : s)).join(', ')}` : '';
-  return `${tierTag(u)} <b>${u.name}</b> ${u.hp}/${u.maxHp} HP · move ${u.def.move}` +
+  return `${tierTag(u)} <b>${u.name}</b> ${u.hp}/${u.maxHp} HP · move ${u.def.move + (u.moveBonus || 0)}` +
     (u.block ? ` · ${u.block} block` : '') +
+    (u.armor ? ` · <span class="t-yellow">${u.armor} armour</span> (stuns and hacks crack it)` : '') +
     (u.dmgBonus ? ` · +${u.dmgBonus} dmg` : '') +
     ` · ${u.aware ? '<span class="t-red">ALERT</span>' : '<span class="t-yellow">UNAWARE (+50% dmg to it)</span>'}` +
     (st.length ? ` · ${st.join(', ')}` : '') + imm +

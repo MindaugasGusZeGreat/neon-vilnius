@@ -243,7 +243,7 @@ function trimImplants(p) { p.installed = p.installed.slice(0, implantSlots(p)); 
 export function implantCost() { return { ...CONFIG.implants.build }; }
 
 export function buildImplant(p, id) {
-  if (!IMPLANTS[id] || p.implants.includes(id) || !canAfford(p, implantCost())) return false;
+  if (!IMPLANTS[id] || IMPLANTS[id].from || p.implants.includes(id) || !canAfford(p, implantCost())) return false;
   pay(p, implantCost());
   p.implants.push(id);
   if (p.installed.length < implantSlots(p)) p.installed.push(id);

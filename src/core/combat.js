@@ -51,6 +51,8 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
     loot: gen || mission.loot ? [] : null, bag: [], nextPileId: 1,
     tutorial: mission.tutorial || null,
     tierOdds: mission.tierOdds || null,  // tower floors get harder as you climb
+    faction: mission.faction || 'street', // who the rolled enemies are (data/enemies.js)
+    bossId: null,                         // boss floors: the fight ends when this unit falls
     gearCondition,                       // 1 = fine, less = damaged (hub repairs it)
     // Medkits you brought (later: bought at the hub and packed before a mission).
     medkits: medkits ?? mission.medkits ?? CONFIG.medkit.default, medkitsPacked: medkits ?? mission.medkits ?? CONFIG.medkit.default, medkitsUsedThisTurn: 0,
@@ -79,6 +81,16 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
     const kind = (forceKinds && forceKinds[i]) || ed.kind || rollEnemyKind(state);
     spawnEnemy(state, kind, ed.x, ed.y, { scan: ed.scan, pattern: ed.pattern, patrol: ed.patrol });
   });
+  // Boss floors: the boss holds the lift (the exit) and the fight ends when it falls.
+  if (mission.boss && state.exit) {
+    const ex = state.exit;
+    const taken = unitAt(state, ex.x, ex.y);
+    if (taken) state.units.splice(state.units.indexOf(taken), 1); // a rolled guard on the lift makes room
+    const toHero = Math.abs(playerStart.x - ex.x) >= Math.abs(playerStart.y - ex.y)
+      ? (playerStart.x < ex.x ? 'W' : 'E') : (playerStart.y < ex.y ? 'N' : 'S');
+    const b = spawnEnemy(state, mission.boss, ex.x, ex.y, { scan: [toHero] });
+    state.bossId = b.id;
+  }
   if (gen) {
     for (const s of gen.stashes) addPile(state, s.x, s.y, rollItems(state, 'stash'), true);
     initFog(state);
@@ -340,7 +352,7 @@ function afterAction(state, events) {
     state.combatTurn = 1;
     events.push({ t: 'combat' });
   }
-  if (state.exit && hero.x === state.exit.x && hero.y === state.exit.y) {
+  if (state.exit && !state.bossId && hero.x === state.exit.x && hero.y === state.exit.y) {
     state.phase = 'won';
     events.push({ t: 'end', result: 'extracted' });
   }
@@ -378,7 +390,7 @@ function skillFx(def) {
 
 function hitOnce(state, hero, target, def, amount, events) {
   const r = calcAttackDamage(state, hero, target, aimed(state, amount), { ignoresCover: def.type === 'hack' });
-  dealDamage(state, target, r.amount, events, { cause: r.unaware ? 'ambush' : null });
+  dealDamage(state, target, r.amount, events, { cause: r.unaware ? 'ambush' : null, hack: def.type === 'hack' });
 }
 
 function immune(target, what, events) {
@@ -389,6 +401,14 @@ function immune(target, what, events) {
 
 function addStatus(target, status, amount, events) {
   if (!target.alive || amount <= 0 || immune(target, status, events)) return;
+  // Armoured targets: a stun cracks the plating instead (that's how you break a Warden).
+  if (status === 'stun' && target.armor > 0) {
+    const crack = (target.def.armor && target.def.armor.crack) || 10;
+    target.armor = Math.max(0, target.armor - crack * amount);
+    events.push({ t: 'text', id: target.id, text: target.armor ? `ARMOUR -${crack * amount}` : 'ARMOUR BROKEN', color: '#ffb02b' });
+    events.push({ t: 'armor', id: target.id, armor: target.armor });
+    return;
+  }
   target.status[status] += amount;
   events.push({ t: 'status', id: target.id, status, amount });
   if (status === 'stun' && target.team === 'enemy') target.intent = { type: 'stunned' };

@@ -46,6 +46,7 @@ export const DROPS = {
   basic: { chance: 0.6, items: [1, 1], odds: { basic: 0.70, epic: 0.25, legendary: 0.05 } },
   epic: { chance: 1, items: [1, 2], odds: { basic: 0.40, epic: 0.50, legendary: 0.10 }, medkit: 0.05 },
   legendary: { chance: 1, items: [3, 3], odds: { basic: 0, epic: 0.60, legendary: 0.40 }, medkit: 0.05 },
+  boss: { chance: 1, items: [4, 5], odds: { basic: 0, epic: 0.45, legendary: 0.55 }, medkit: 0.5 },
   stash: { chance: 1, items: [2, 3], odds: { basic: 0.70, epic: 0.25, legendary: 0.05 }, medkit: 0.05 },
 };
 

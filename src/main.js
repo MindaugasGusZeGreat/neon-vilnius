@@ -22,6 +22,7 @@ import { loadSave, writeSave, startSlot, useSlot, leaveSlot, deleteSlot, SLOT_CO
 import { MISSIONS } from '../data/missions.js';
 import { drawSkyline } from './ui/skyline.js';
 import { TUTORIALS, TUTORIAL_DONE_TEXT } from '../data/tutorial.js';
+import { SPEAKERS, BOSS_INTRO, BOSS_LINES, TOWER_FALLS } from '../data/story.js';
 import { DISTRICTS } from '../data/districts.js';
 import * as profile from './core/profile.js';
 import { SKELETONS, PATHS } from '../data/skeletons.js';
@@ -120,6 +121,21 @@ function startFight(gearId, forceKinds = null, missionId = null, { fromHub = fal
   hud.setInfo(`<b>${state.mapName}.</b> ${goal} <b>Tap a square</b> to plan a move, or <b>pick a skill</b>.${warn}`);
   tutorialReset();
   tutorialTick([]);
+  const boss = state.bossId && state.units.find((u) => u.id === state.bossId);
+  if (boss) {
+    hud.setInfo(`<b>${state.mapName}.</b> <span class="t-red">${boss.name}</span> holds the lift. Take them down to go on. Gold numbers are armour: stuns and hacks crack it.`);
+    storyLines(BOSS_INTRO[boss.kind]);
+  }
+}
+
+/** Plays story lines one after another as calls (data/story.js). */
+async function storyLines(lines) {
+  for (const l of lines || []) {
+    const s = SPEAKERS[l.who] || { name: l.who.toUpperCase() };
+    await new Promise((resolve) => hud.showCall(
+      { ...s, text: l.text, ...(s.hostile ? { header: 'INTERCEPT', enc: 'WOLFGUARD BAND', button: 'CONTINUE' } : {}) },
+      () => { hud.hideOverlay(); resolve(); }));
+  }
 }
 
 // ---------------------------------------------------------------- tutorial
@@ -263,7 +279,9 @@ function heroShown() {
 function defaultInfo() {
   const hero = getHero(state);
   const r = RESOURCE[state.resource];
-  const goal = state.objective === 'extract' ? ' Head for the <span style="color:#4dff88">EXIT</span>.' : '';
+  const boss = state.bossId && state.units.find((u) => u.id === state.bossId);
+  const goal = boss ? ` <span class="t-red">${boss.name}</span> holds the lift: take them down.`
+    : state.objective === 'extract' ? ' Head for the <span style="color:#4dff88">EXIT</span>.' : '';
   if (!inCombat(state)) {
     return `<b>Exploring</b>: no turns, walk as far as you've seen. ${state.res}/${state.resMax} ${r.label.toLowerCase()}.${goal} Tap a square to move, tap the map again to stop.`;
   }
@@ -470,6 +488,7 @@ async function run(events, enemyTurnOf = 0) {
     ? '<span class="t-yellow">You were spotted.</span> Alerted enemies will attack on their turn: check the red lines. ' + defaultInfo()
     : defaultInfo());
   await tutorialTick(events);
+  for (const e of events) if (e.t === 'bossPhase' && e.line) { ui.stopWalk = true; await storyLines(BOSS_LINES[e.line]); }
 }
 
 // ---------------------------------------------------------------- screens
@@ -785,7 +804,7 @@ function showBench(tab = 'build') {
         ${cost ? btn('up', id, `UPGRADE TO L${profile.itemLevel(p, id) + 1}`, cost, 'upgrade') : `<p class="t-dim done-line">${art('ui_done', 'mi')}Max level.</p>`}</div>`;
     }).join('');
   } else if (tab === 'implants') {
-    body = Object.entries(IMPLANTS).map(([id, imp]) => `<div class="nv-panel bench-path dir-${IMPLANT_DIR[imp.when] || 'impl'}"><p>${itemRow(null, `<b>${imp.name}</b><br><span class="t-dim small">${imp.desc}</span>`, `imp_${id}`)}</p>
+    body = Object.entries(IMPLANTS).filter(([, imp]) => !imp.from).map(([id, imp]) => `<div class="nv-panel bench-path dir-${IMPLANT_DIR[imp.when] || 'impl'}"><p>${itemRow(null, `<b>${imp.name}</b><br><span class="t-dim small">${imp.desc}</span>`, `imp_${id}`)}</p>
       ${p.implants.includes(id) ? `<p class="t-dim small done-line">${art('ui_done', 'mi')}Built${p.installed.includes(id) ? ', installed' : ''}. Install or swap it in the locker.</p>`
     : btn('implant', id, 'BUILD IMPLANT', profile.implantCost(), 'implant')}</div>`).join('');
   } else if (tab === 'medkit') {
@@ -1067,7 +1086,7 @@ function endRun(how) {
   const xp = state.stats.xp || 0;
   const lvlBefore = profile.playerLevel(p);
   const used = state.medkitsPacked - state.medkits;
-  let head;
+  let head, falls = null;
   if (how === 'down') {
     profile.knockedOut(p, state.medkitsPacked, xp);
     towers.endMissionEarly(p);
@@ -1084,10 +1103,14 @@ function endRun(how) {
       for (const k of ['scrap', 'circuits', 'chips']) p.materials[k] += rw[k] || 0;
       towers.completeMission(p, r.m);
       const t = towers.towerState(p, r.m.tower);
+      // First time a tower falls: its boss implant (data/implants.js 'from').
+      const trophy = r.m.size === 'boss' ? Object.keys(IMPLANTS).find((k) => IMPLANTS[k].from === r.m.tower && !p.implants.includes(k)) : null;
+      if (trophy) p.implants.push(trophy);
+      if (r.m.size === 'boss') falls = TOWER_FALLS[TOWERS[r.m.tower].story];
       head = `<h2 class="nv-state" data-text="MISSION COMPLETE">MISSION COMPLETE</h2>${runWhere(r)}${floorStrip(r.m.floors, r.m.floors, { cls: 'big' })}
         <p>${r.m.name}: all ${r.m.floors} floors of ${TOWERS[r.m.tower].name}.</p>
         <h3>Completion reward</h3><p class="reward-line">${priceText(rw)}</p>
-        ${r.m.size === 'boss' ? `<p class="t-green">${TOWERS[r.m.tower].boss} is down. The tower falls silent.</p>`
+        ${r.m.size === 'boss' ? `<p class="t-green">${TOWERS[r.m.tower].boss} is down. The tower falls silent.</p>${trophy ? `<p class="t-yellow">Trophy: <b>${IMPLANTS[trophy].name}</b> implant (${IMPLANTS[trophy].desc}) Install it in the locker.</p>` : ''}`
     : t.done === BOSS_AFTER ? `<p class="t-yellow">${TOWERS[r.m.tower].boss} has noticed you. The boss mission is on the board.</p>` : ''}
         <h3>Loot banked</h3>${hud.bagHtml(state.bag)}`;
     } else {
@@ -1101,6 +1124,13 @@ function endRun(how) {
   const gained = xp + (how === 'down' ? 0 : CONFIG.xp.extract);
   const lvlUp = profile.playerLevel(p) > lvlBefore;
   ui.run = null;
+  // A tower falling gets its story beat first (data/story.js), then the end screen.
+  if (falls) return storyLines(falls).then(() => showRunEnd(head, gained, lvlUp, how));
+  showRunEnd(head, gained, lvlUp, how);
+}
+
+function showRunEnd(head, gained, lvlUp, how) {
+  const p = save.profile;
   hud.showOverlay(head + `<p class="t-yellow">+${gained} XP${lvlUp ? ` · LEVEL UP: you're level ${profile.playerLevel(p)}.` : ''}</p>
     <button class="wide primary" data-action="hub">${art('ui_back', 'bi')}BACK TO THE SAFEHOUSE</button>`,
   { hub: () => showHub() }, how === 'down' ? 'lost' : how === 'retreat' ? 'cleared' : 'won');
@@ -1186,6 +1216,7 @@ function speedName() {
 
 function showEnd() {
   if (ui.run) {
+    if (state.phase !== 'won' && state.phase !== 'lost') return; // a stale timer from the floor below
     if (state.phase !== 'won') return endRun('down');
     return ui.run.floor < ui.run.m.floors ? showFloorCleared() : endRun('done');
   }

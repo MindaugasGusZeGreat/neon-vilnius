@@ -64,7 +64,7 @@ export const CONFIG = {
   },
     // XP and levels (owner, 2026-12-03). XP is kept even when knocked out.
   xp: {
-    kill: { basic: 5, epic: 15, legendary: 40 }, // reinforcements give none (like loot)
+    kill: { basic: 5, epic: 15, legendary: 40, boss: 120 }, // reinforcements give none (like loot)
     extract: 20,            // bonus for getting out alive
     first: 100,             // XP from level 1 to 2
     growth: 1.2,            // each next level needs 20% more (owner, 2026-12-03; may change later)

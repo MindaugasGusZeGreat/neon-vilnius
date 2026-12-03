@@ -15,7 +15,7 @@ export const BOARD_SIZE = 3;
 
 export const TOWERS = {
   bastion: { district: 'pilaite', name: 'The Bastion', minLevel: 1, difficulty: 1, recipe: 'warehouse', theme: 'bastion',
-    boss: 'Warden Kovas', bossReady: false,
+    boss: 'Warden Kovas', bossReady: true, faction: 'wolfguard', midBoss: 'rauda', bossKind: 'kovas', story: 'bastion',
     brief: 'A gated luxury arcology around a fake castle. Wolfguard security on every floor.' },
   stacks: { district: 'seskine', name: 'The Stacks', minLevel: 3, difficulty: 2, recipe: 'streets', theme: 'stacks',
     boss: 'Šeškas, the Ferret', bossReady: false,

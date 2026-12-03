@@ -67,6 +67,9 @@ export function floorOdds(towerId, floor) {
   return { basic: 1 - epic - legendary, epic, legendary };
 }
 
+/** The mid-boss floor of a boss mission (halfway up). */
+export const midFloor = (m) => Math.ceil(m.floors / 2);
+
 /** A generated mission definition for one floor, in the shape createCombat expects. */
 export function floorMission(m, floor) {
   const T = TOWERS[m.tower];
@@ -76,6 +79,9 @@ export function floorMission(m, floor) {
     district: T.district, recipe: T.recipe, theme: T.theme,
     walkable: S.walkable, enemies: S.enemies, stashes: S.stashes,
     objective: 'extract', waves: null, fog: true,
+    faction: T.faction || 'street',
+    // Boss missions: the mid-boss holds the lift halfway up, the boss the top floor.
+    boss: m.size !== 'boss' ? null : floor === m.floors ? T.bossKind : floor === midFloor(m) ? T.midBoss : null,
     tierOdds: floorOdds(m.tower, floor),
     brief: T.brief,
   };

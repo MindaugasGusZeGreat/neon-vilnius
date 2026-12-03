@@ -110,3 +110,8 @@
 - Owner re-explained missions (Darkest Dungeon style); 10 answers taken. Built data/towers.js, src/core/towers.js, combat accepts a mission def + carry-over; map tower states by level, mission board with danger/reward, floor-cleared GO UP / RETREAT, run end (complete/retreat/flatlined), abandon rerolls the board.
 - Tested: sim 0; 412x915 full 3-floor climb, death, retreat, abandon, medium unlock; 320x568 no overflow, buttons >=44. Published.
 - Art batch I merged (tower crests/themes, map lock/open/fallen states, mission board cards by size, floor-cleared lift screen, run-end strips; retreat now cyan). Checked 320x568: map, board, floor cleared, retreat, flatline: no overflow, buttons >=44, no broken images; sim 0. Published.
+
+## 2026-12-04: Bastion boss (M4 step 2)
+- Wolfguard faction (rifleman, drone, riot shield), armour rule (hacks x2, stuns crack it), boss floors (Rauda mid, Kovas top, boss on the lift, floor ends on its death, loot to bag), Kovas phase 2 (lockdown, re-plate, guards, slams), data/story.js calls, Kovas' Bulwark trophy implant.
+- Fixed: stale end timer could flatline a tower run after a floor change; boss drop was left on the floor.
+- Tested: sim 0; rules checks on boss floors/armour/phase 2; browser 412 + 320 boss card, calls, victory, trophy, fallen map. Published. Visuals briefed (batch J).

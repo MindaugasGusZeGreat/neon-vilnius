@@ -18,7 +18,7 @@ import { scanIntent } from './intents.js';
 
 /** Frozen enemies can't move this turn. */
 export function moveRangeOf(e) {
-  return e.status.freeze > 0 ? 0 : e.def.move;
+  return e.status.freeze > 0 ? 0 : e.def.move + (e.moveBonus || 0);
 }
 
 function reachOf(state, e, extraFree = []) {

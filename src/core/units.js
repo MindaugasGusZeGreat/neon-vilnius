@@ -1,7 +1,8 @@
 // Units (the player and enemies): creation, lookups, damage and statuses.
 // Teams are generic ('player' / 'enemy') so a squad can be added later.
 import { CONFIG } from '../../data/config.js';
-import { ENEMIES } from '../../data/enemies.js';
+import { ENEMIES, factionsOf } from '../../data/enemies.js';
+import { checkPhase } from './bosses.js';
 import { FACING, gridDist, isCoveredFrom, key, tileAt } from './grid.js';
 import { dropLoot } from './loot.js';
 
@@ -59,6 +60,7 @@ export function rollEnemyKind(state, { maxTier = 'legendary' } = {}) {
     const pool = Object.keys(ENEMIES).filter((k) => {
       const d = ENEMIES[k];
       if (d.tier !== order[ti]) return false;
+      if (!factionsOf(d).includes(state.faction || 'street')) return false;
       const have = state.units.filter((u) => u.kind === k).length;
       return !d.maxPerFight || have < d.maxPerFight;
     });
@@ -77,6 +79,7 @@ export function spawnEnemy(state, kind, x, y, opts = {}) {
     facing: { ...FACING[scan[0]] }, scan, scanIndex: 0, aware: !!opts.aware,
     pattern: opts.pattern || def.pattern, patternIndex: 0, attack: { ...def.attack },
     dmgBonus: 0, calledBackup: false, intent: { type: 'react' },
+    armor: def.armor ? def.armor.max : 0, moveBonus: 0,
     // Patrol route as waypoints; patrolIndex is the waypoint it is heading to.
     patrol: opts.patrol ? opts.patrol.map(([px, py]) => ({ x: px, y: py })) : null, patrolIndex: 0,
   };
@@ -107,16 +110,26 @@ export function calcAttackDamage(state, attacker, target, base, { fromPos = null
 }
 
 /** Applies damage (block absorbs it first unless pierceBlock), handles death. */
-export function dealDamage(state, target, amount, events, { pierceBlock = false, cause = null } = {}) {
+export function dealDamage(state, target, amount, events, { pierceBlock = false, cause = null, hack = false } = {}) {
   if (!target.alive) return 0;
   let absorbed = 0;
   if (!pierceBlock && target.block > 0) {
     absorbed = Math.min(target.block, amount);
     target.block -= absorbed;
   }
-  const hpLoss = Math.min(target.hp, amount - absorbed);
+  // Armour plates soak what gets past block. Hacks fry plating twice as fast.
+  let plated = 0;
+  if (!pierceBlock && target.armor > 0 && amount - absorbed > 0) {
+    const left = amount - absorbed;
+    const bite = hack ? left * 2 : left;
+    const took = Math.min(target.armor, bite);
+    target.armor -= took;
+    plated = hack ? Math.ceil(took / 2) : took;
+    if (target.armor <= 0) events.push({ t: 'text', id: target.id, text: 'ARMOUR BROKEN', color: '#ffb02b' });
+  }
+  const hpLoss = Math.min(target.hp, amount - absorbed - plated);
   target.hp -= hpLoss;
-  events.push({ t: 'damage', id: target.id, amount: amount - absorbed, absorbed, cause });
+  events.push({ t: 'damage', id: target.id, amount: amount - absorbed - plated, absorbed, cause, armor: target.armor || 0, plated });
   if (target.team === 'enemy') state.stats.damageDealt += hpLoss;
   if (target.hp <= 0) {
     target.alive = false;
@@ -125,9 +138,14 @@ export function dealDamage(state, target, amount, events, { pierceBlock = false,
       state.stats.kills++;
       if (!target.reinforcement && state.stats.xp !== undefined) state.stats.xp += CONFIG.xp.kill[target.tier] || 0;
       dropLoot(state, target, events);
+      // The fight ends the moment a boss falls, so its drop goes straight into the bag.
+      if (target.id === state.bossId && state.loot) {
+        const i = state.loot.findIndex((p) => p.x === target.x && p.y === target.y);
+        if (i >= 0) state.bag.push(...state.loot.splice(i, 1)[0].items);
+      }
     }
     checkCombatEnd(state, events);
-  }
+  } else if (target.team === 'enemy') checkPhase(state, target, events);
   return hpLoss;
 }
 
@@ -149,6 +167,10 @@ export function checkCombatEnd(state, events) {
   if (!state.units.some((u) => u.team === 'player' && u.alive)) {
     state.phase = 'lost';
     events.push({ t: 'end', result: 'lost' });
+  } else if (state.bossId && !state.units.some((u) => u.id === state.bossId && u.alive)) {
+    // Boss floors end when the boss goes down; the rest of the squad scatters.
+    state.phase = 'won';
+    events.push({ t: 'end', result: 'boss' });
   } else if (state.objective !== 'extract' && livingEnemies(state).length === 0) {
     // On extraction missions killing everyone isn't the goal: the exit is.
     state.phase = 'won';
