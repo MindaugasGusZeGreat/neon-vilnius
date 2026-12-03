@@ -87,6 +87,8 @@ Notes:
 | #8 light title | 474cbf4 | `src/ui/skyline.js`, logo lockup, DEV TOOLS fold. |
 | Batch C: #12 backdrop, #5 floors, #7 warehouse | (this commit) | Dark city blocks and a fading ground past the map edge; calm floors (smooth mottling, wet sheen, bigger cobbles); vertical neon reflections and puddle sheen (also fixed a bug that stopped sign reflections drawing at all); overhead light grid indoors in warehouses; pallets under a dark tarp. |
 
+| Themes round 2 (owner: "make each district POP") | (this commit) | Hue wash on every floor/wall pixel, full neon recolour, brighter signs, light pools and rain. Guards: Stacks acid yellow-green, Pine Lab aqua, Spire pale brass; white inner edge on exit, danger and threat-target markers. |
+
 Still open: #9 cards, #10 overlays, #11 desktop backdrop, #13 HUD chips, #14 hero sprite pass.
 
 Testing note: a hidden browser pane pauses animation frames and resize events. In tests, drive

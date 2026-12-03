@@ -218,7 +218,7 @@ export class BoardRenderer {
     for (const s of signs) {
       const p = this.centre(s.tx, s.ty);
       const gr = x.createRadialGradient(p.x, p.y, 1, p.x, p.y, TW * 1.8);
-      gr.addColorStop(0, rgba(s.color, 0.22));
+      gr.addColorStop(0, rgba(s.color, this.theme.glow || 0.22));
       gr.addColorStop(1, rgba(s.color, 0));
       x.fillStyle = gr;
       x.fillRect(p.x - TW * 2, p.y - TW, TW * 4, TW * 2);
@@ -230,7 +230,7 @@ export class BoardRenderer {
         const len = 6 + ((h0 >> (i * 3)) % 9);
         const sy = Math.round(p.y) - 4 + ((h0 >> (i + 4)) & 3);
         for (let k = 0; k < len; k += 2) {
-          x.fillStyle = rgba(s.color, 0.28 * (1 - k / len));
+          x.fillStyle = rgba(s.color, (this.theme.glow || 0.22) * 1.3 * (1 - k / len));
           x.fillRect(sx, sy + k, 1, 1 + ((k >> 1) & 1));
         }
       }
@@ -442,22 +442,31 @@ export class BoardRenderer {
     // glow -> theme light, pink -> first sign colour, cyan/blue -> second.
     const rgb = (h) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
     const warm = rgb(th.light), neonA = rgb(th.signs[0]), neonB = rgb(th.signs[1 % th.signs.length]);
+    // Hue wash (owner, 2026-12-03: "accent colours must be expressed more"):
+    // every non-neon pixel is pulled toward the area's wash colour at its own
+    // brightness, so the whole district is clearly green, red, blue... while
+    // staying dark enough for the neon to glow against it.
+    const wash = rgb(th.wash || th.light), wA = th.washA || 0;
+    const wl = Math.max(1, wash[0] * 0.3 + wash[1] * 0.59 + wash[2] * 0.11);
     for (let i = 0; i < d.data.length; i += 4) {
       const r = d.data[i], g = d.data[i + 1], b = d.data[i + 2];
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-      if (mx > 150 && mx - mn > 80) {
+      if (mx > 130 && mx - mn > 60) {
         const to = r >= g && r >= b ? (b > g ? neonA : warm) : neonB;
-        const k = mx / 255;
-        // Keep a little of the original so neighbouring pixels still vary.
-        d.data[i] = r * 0.3 + to[0] * k * 0.7;
-        d.data[i + 1] = g * 0.3 + to[1] * k * 0.7;
-        d.data[i + 2] = b * 0.3 + to[2] * k * 0.7;
+        // Full recolour, kept bright: neon is the loudest thing in the area.
+        const k = Math.min(1, 0.35 + mx / 255);
+        d.data[i] = to[0] * k;
+        d.data[i + 1] = to[1] * k;
+        d.data[i + 2] = to[2] * k;
         continue;
       }
       const l = r * 0.3 + g * 0.59 + b * 0.11;
-      d.data[i] = (r + (l - r) * ds) * tr;
-      d.data[i + 1] = (g + (l - g) * ds) * tg;
-      d.data[i + 2] = (b + (l - b) * ds) * tb;
+      let R = (r + (l - r) * ds) * tr, G = (g + (l - g) * ds) * tg, B = (b + (l - b) * ds) * tb;
+      if (wA) {
+        const L = R * 0.3 + G * 0.59 + B * 0.11, f = L / wl;
+        R += (wash[0] * f - R) * wA; G += (wash[1] * f - G) * wA; B += (wash[2] * f - B) * wA;
+      }
+      d.data[i] = R; d.data[i + 1] = G; d.data[i + 2] = B;
     }
     x.putImageData(d, 0, 0);
     this.themeCache[name] = c;
@@ -1454,6 +1463,10 @@ export class BoardRenderer {
       ctx.lineWidth = 1;
       this.diamond(ctx, ex.x, ex.y, 1);
       ctx.stroke();
+      // Thin white inner edge: meaning markers carry one, district neon never does.
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      this.diamond(ctx, ex.x, ex.y, 3.5);
+      ctx.stroke();
     }
     const tilesOf = (keys, color) => { for (const k of keys) this.fillTile(k % g.w, Math.floor(k / g.w), color); };
 
@@ -1525,6 +1538,10 @@ export class BoardRenderer {
         ctx.lineWidth = 1.5;
         this.diamond(ctx, ov.threatTarget.x, ov.threatTarget.y, 1);
         ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = 1;
+        this.diamond(ctx, ov.threatTarget.x, ov.threatTarget.y, 3.5);
+        ctx.stroke();
       }
       // Selection rings on the floor.
       // (Slam areas are drawn below, outside this block, so they stay visible.)
@@ -1556,6 +1573,9 @@ export class BoardRenderer {
         ctx.strokeStyle = rgba('#ffb02b', 0.8);
         ctx.lineWidth = 1;
         this.diamond(ctx, tl.x, tl.y, 1.5);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        this.diamond(ctx, tl.x, tl.y, 3.5);
         ctx.stroke();
       }
     }
