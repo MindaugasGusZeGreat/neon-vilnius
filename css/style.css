@@ -467,7 +467,7 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 @media (min-width: 640px) and (prefers-reduced-motion: reduce) { #desk-rain { animation: none; } }
 
 /* ---- Hub screens (project manager: functional layout only; art director restyles freely) ---- */
-.hub-scene-wrap { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 56vh; margin: 8px 0; }
+.hub-scene-wrap { position: relative; width: min(100%, calc(56vh * 3 / 4)); aspect-ratio: 3 / 4; margin: 8px auto; }
 .hub-scene { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .hub-station { position: absolute; min-height: 44px; background: transparent; border: 1px dashed rgba(41, 240, 255, 0.35); color: #d4e4ff; display: flex; align-items: flex-end; justify-content: center; padding: 4px; }
 .hub-station span { background: rgba(5, 6, 12, 0.8); padding: 2px 6px; font-size: 11px; letter-spacing: 1px; }

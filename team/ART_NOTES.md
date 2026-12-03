@@ -113,39 +113,19 @@ All in the "Reusable components" section at the end of `css/style.css`. Set `--c
 Testing note: a hidden browser pane pauses animation frames and resize events. In tests, drive
 `renderer.frame()` from a timer and call `renderer.resize()` after changing the viewport.
 
-## Hub art in progress (M3, WIP commit f079681)
+## Hub art (M3, done 2026-12-03)
 
-PM spec: two self-contained drawing modules with no game logic. The PM wires them in and already uses placeholders with the same function names.
-Owner picks: hub = concept C (isometric cutaway); city map = concept A (neon schematic) with concept B's rooftops underneath.
+Owner picks: hub = concept C (isometric cutaway); city map = concept A (neon schematic) over B's rooftops.
 
-**src/ui/hubScene.js**: written, NOT yet viewed in a browser.
-- `drawHub(canvas, { hot, t })` paints a 150×200 art-pixel scene (cached per `hot`), scales it up crisp and centres it ("contain", letterbox in the sky/ground colours). Optional `t` adds moving rain and a flickering bulb.
-- `HUB_STATIONS`: locker, bench, map, bed, with x/y/w/h as fractions of the 150×200 scene box. They equal canvas fractions only if the canvas is 3:4 (CSS `aspect-ratio: 3/4`). Otherwise use `hubStationRect(canvas, id)` / `hubHit(canvas, px, py)`, which allow for the letterbox. Rects are computed from each object's iso box, at least 22 art px, overlaps split. Each station also has `color`. Tell the PM about the 3:4 point.
-- Scene contents:
-  - garage: roller door on the left wall, locker with an amber light, pegboard, repair bench with the skeleton on its stand under a cyan lamp, stair at the back;
-  - flat: map table with a hologram plus Lizdeika's screen, bed under a lit window, bulbs;
-  - outside: roof antenna and dish, pink neon sign, outside stair, laundry line, puddle, Užupis bell towers, far red Howl light.
-- To do:
-  - view it at 320/412/440 and desktop;
-  - check the station rects sit on their objects (the bench/map positions are guesses) and are ≥44 CSS px at 320 wide;
-  - tune colours;
-  - check `hot` highlights.
+**src/ui/hubScene.js** — `drawHub(canvas, { hot, t })`, `HUB_STATIONS` (+ `hubStationRect`, `hubHit`, `hubSceneBox`).
+- 150×200 art px, crisp, "contain" in the canvas. Station x/y/w/h are fractions of the scene box = the canvas when the wrap is 3:4.
+- Layout: double-height garage (roller door left wall, locker, bench + skeleton under a cyan lamp, stair on the right) with the flat on a back mezzanine (map table + hologram, Lizdeika's screen on the left wall, bed under the lit back window, railing). A full upper slab hid the garage, so the flat is a mezzanine.
+- `t` adds rain and a flickering garage bulb; main.js currently draws once with no `t` (static is fine).
+- CSS: `.hub-scene-wrap` is now `width: min(100%, 56vh*3/4)` + `aspect-ratio: 3/4` (the old `max-height` broke the 3:4 shape, so buttons would drift off their objects).
 
-**src/ui/cityMap.js**: written, NOT yet viewed in a browser.
-- `drawCityMap(canvas, data, t)`, two layers:
-  1. city: rooftop blocks at 1 art px = 3 CSS px, tinted by the nearest district's theme signs and dimmed for locked/fallen; avenues to the hill; Neris + Vilnelė; landmarks. Cached by size and district state.
-  2. schematic per frame: veil, grid, river line, Howl pulses (fallen = dark dashed line), the hill shield with "locked · N towers left" or OPEN, district rings by state (hub = cyan house, open = tower + amber job dots, locked = dashed ring + padlock, fallen = green tick).
-- Also exports `cityMapHit(canvas, data, px, py)` (nearest district within a ≥56 px box incl. label) and `CITY_MAP_DEFAULTS` (concept positions).
-- The hill = the district with id or theme `'hill'`.
-- Leftover: an empty no-op double loop at the top of `paintCity` (delete it).
-- To do:
-  - view it at all sizes;
-  - check that the text scale `u = min(W, H*0.6)/300` is readable on 320×568;
-  - make sure labels don't collide (Šeškinė/Šnipiškės are close);
-  - check the city layer shows through enough under the veil.
+**src/ui/cityMap.js** — `drawCityMap(canvas, data, t)`, `cityMapHit(canvas, data, px, py)`, `CITY_MAP_DEFAULTS`.
+- Text/ring scale `u = min(w, h)/320`; labels never below 11/9 CSS px. Hill sub-label is "N towers left" / "OPEN".
+- Hill = district with id or theme `'hill'`.
 
-**Then:**
-- add a check page `tests/hub_scene.html` that shows both modules with a station-rect overlay and state toggles;
-- verify 412×915, 440×956, 320×568 and sim.html "problems: 0";
-- `git merge main`, commit by path, hand off each module to the PM.
-- data/districts.js is the PM's; give positions via `CITY_MAP_DEFAULTS` only.
+**Check page:** tests/hub_scene.html (same markup as the game, hot toggles, district state cycling, tap readouts).
+Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), in-game hub → map → district tap, sim.html problems: 0.

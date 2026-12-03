@@ -1,7 +1,7 @@
 // The safehouse: an Užupis garage-flat in a back courtyard, drawn as an
-// isometric cutaway (owner pick, M3: concept C). Garage below (locker, repair
-// bench with your skeleton on its stand), flat above (Lizdeika's map table,
-// bed under the window), rainy courtyard and old-town roofs around it.
+// isometric cutaway (owner pick, M3: concept C). A double-height garage (locker, repair
+// bench with your skeleton on its stand) with the flat on a mezzanine at the
+// back (Lizdeika's map table, bed under the window), rainy courtyard and old-town roofs around it.
 //
 // Pure drawing: no game logic. The screen code (src/main.js) puts tappable
 // buttons over HUB_STATIONS and calls drawHub() again when something changes
@@ -23,10 +23,10 @@ const P = (u, v, z) => [CX + (u - v) * K, CY + (u + v) * K / 2 - z];
 // Each station: its object's box in grid units (u right-down, v left-down,
 // z up in art pixels) for the highlight, colour, and the label for the button.
 const STATION_DEFS = [
-  { id: 'locker', label: 'LOCKER · GEAR', c: '#ff9a2b', box: [1.2, 2, 4.2, 6.5, 0, 22] },
-  { id: 'bench', label: 'BENCH · REPAIR', c: '#29f0ff', box: [11, 7.5, 18.5, 11, 0, 24] },
-  { id: 'map', label: 'MAP · JOBS', c: '#ff4fa3', box: [6, 2, 12.5, 6.5, 33, 50] },
-  { id: 'bed', label: 'BED · REST', c: '#9b5cff', box: [1.2, 9, 5.5, 15, 33, 44] },
+  { id: 'locker', label: 'LOCKER · GEAR', c: '#ff9a2b', box: [1.2, 6.5, 4.2, 10.5, 0, 22] },
+  { id: 'bench', label: 'BENCH · REPAIR', c: '#29f0ff', box: [8, 9, 15, 12.5, 0, 24] },
+  { id: 'map', label: 'MAP · JOBS', c: '#ff4fa3', box: [3, 1.6, 9, 5, 33, 50] },
+  { id: 'bed', label: 'BED · REST', c: '#9b5cff', box: [12, 1.2, 18.5, 5, 33, 44] },
 ];
 
 /** Screen bounding box (art pixels) of a grid box. */
@@ -162,70 +162,74 @@ function paint(hot) {
   { const [a, b] = P(9, 8, 1); R(a - 4, b, 8, 2, '#0e0b10'); }
 
   // --- garage: roller door in the left wall (the way out), hazard stripes
-  quad([P(1, 8, 0), P(1, 14, 0), P(1, 14, 22), P(1, 8, 22)], '#3a4152');
-  for (let z = 2; z < 22; z += 2) lineUV(P(1, 8, z), P(1, 14, z), '#2a2f3c');
-  for (let v = 8; v < 14; v += 1) R(...P(1, v + 0.5, 22), 2, 2, (v % 2) ? '#ffb02b' : '#141016');
+  quad([P(1, 11, 0), P(1, 15.5, 0), P(1, 15.5, 22), P(1, 11, 22)], '#3a4152');
+  for (let z = 2; z < 22; z += 2) lineUV(P(1, 11, z), P(1, 15.5, z), '#2a2f3c');
+  for (let v = 11; v < 15.5; v += 1) R(...P(1, v + 0.5, 22), 2, 2, (v % 2) ? '#ffb02b' : '#141016');
 
-  // locker (gear): tall steel cabinet with an amber status light, stencilled number
-  box(1.2, 2, 4.2, 6.5, 0, 22, '#56627e', '#3e4862', '#2e364a');
-  lineUV(P(4.2, 4.2, 2), P(4.2, 4.2, 21), '#232a3a');
-  { const [a, b] = P(4.2, 3, 16); R(a + 1, b, 1, 2, '#ff9a2b'); glow(a + 1, b + 1, 5, '255,154,43', 0.6); }
-  { const [a, b] = P(4.2, 5.5, 12); R(a - 1, b, 2, 1, '#8a96b4'); }
+  // --- the flat: a mezzanine over the back of the garage (cut open at the front)
+  box(0, 0, 20, 6, 30, 33, '#4a3438', '#2e1d24', '#22161b');
+  for (let v = 2; v < 6; v += 1.5) lineUV(P(1, v, 33), P(20, v, 33), '#3e2a2e');
+  for (let u = 2; u < 20; u += 3) R(...P(u, 6, 31), 1, 1, '#ffb060');         // fairy lights under the edge
 
-  // pegboard with tools on the back wall above the bench
-  quad([P(10, 1, 10), P(19, 1, 10), P(19, 1, 26), P(10, 1, 26)], '#4a3a30');
-  for (let i = 0; i < 9; i++) { const [a, b] = P(10.5 + i, 1, 14 + (i % 3) * 4); R(a, b, 1, 4 + (i % 2) * 2, i % 3 ? '#a6b4ca' : '#ff9a2b'); }
+  // Lizdeika's screen on the left wall, beside the map table
+  quad([P(1, 1.5, 42), P(1, 5.5, 42), P(1, 5.5, 53), P(1, 1.5, 53)], '#0a2a2a');
+  for (let i = 0; i < 4; i++) lineUV(P(1, 2, 45 + i * 2), P(1, 2.6 + (i * 5) % 3, 45 + i * 2), '#3dffc8');
+  { const [a, b] = P(1, 3.5, 48); glow(a, b, 10, '61,255,200', 0.3); }
 
-  // repair bench (front right) with the skeleton on its stand, under a cyan lamp
-  box(11, 7.5, 18.5, 11, 0, 8, '#6a4a30', '#4a3424', '#3a2818');
-  for (let u = 12; u < 18; u += 2) { const [a, b] = P(u, 8.5, 8); R(a, b - 1, 2, 1, u % 4 ? '#8a99b6' : '#ffb02b'); }
-  box(14, 8.5, 15, 9.5, 8, 10, '#3a4152', '#2a2f3c', '#222632');   // stand base
-  box(14.3, 8.8, 14.7, 9.2, 10, 15, '#8a99b6', '#6a7ca4', '#4a5878');
+  // map table (jobs) with Lizdeika's city hologram hovering over it
+  box(3, 1.6, 9, 5, 33, 39, '#c8b890', '#7a6a50', '#5a4a38');
+  {
+    const [a, b] = P(6, 3.3, 39);
+    glow(a, b - 5, 16, '255,79,163', 0.3);
+    for (let k = 0; k < 9; k++) R(a - 8 + k * 2, b - 3 - ((k * 37) % 7), 1, 3 + ((k * 37) % 7), k === 4 ? '#ff3355' : (k % 2 ? '#ff4fa3' : '#29f0ff'));
+    R(a - 9, b - 1, 18, 1, 'rgba(255,79,163,0.6)');
+  }
+
+  // bed along the back wall under a lit window, purple blanket
+  quad([P(13, 1, 44), P(18, 1, 44), P(18, 1, 56), P(13, 1, 56)], '#ffb060');
+  lineUV(P(15.5, 1, 44), P(15.5, 1, 56), '#5a3a20'); lineUV(P(13, 1, 50), P(18, 1, 50), '#5a3a20');
+  { const [a, b] = P(15.5, 1, 50); glow(a, b + 6, 22, '255,176,96', 0.3); }
+  box(12, 1.2, 18.5, 5, 33, 37, '#6a5a7a', '#4a3a5a', '#3a2a4a');
+  box(17.3, 1.2, 18.5, 5, 37, 40, '#8a7aa0', '#6a5a80', '#5a4a6a');   // pillow end
+  box(12.2, 1.4, 17.3, 4.8, 37, 38, '#9b5cff', '#6a3ad0', '#5a2ab0');
+
+  // flat bulb
+  { const [a, b] = P(10, 3, 58); lineUV([a + 0.5, b - 5], [a + 0.5, b], '#2a2030'); R(a, b, 2, 2, '#ffd9a0'); glow(a + 1, b + 1, 22, '255,200,130', 0.2); }
+
+  // railing along the mezzanine's open edge
+  lineUV(P(1, 6, 40), P(16.5, 6, 40), '#6a5a60');
+  for (let u = 2; u < 17; u += 2.5) lineUV(P(u, 6, 33), P(u, 6, 40), '#4a3a40');
+
+  // --- garage, in front: locker (gear) with an amber status light
+  box(1.2, 6.5, 4.2, 10.5, 0, 22, '#56627e', '#3e4862', '#2e364a');
+  lineUV(P(4.2, 8.5, 2), P(4.2, 8.5, 21), '#232a3a');
+  { const [a, b] = P(4.2, 7.3, 16); R(a + 1, b, 1, 2, '#ff9a2b'); glow(a + 1, b + 1, 6, '255,154,43', 0.6); }
+  { const [a, b] = P(4.2, 9.8, 12); R(a - 1, b, 2, 1, '#8a96b4'); }
+  // tools hung on the locker's side
+  for (let i = 0; i < 4; i++) { const [a, b] = P(1.6 + i * 0.7, 10.5, 18 - (i % 2) * 3); R(a, b, 1, 4, i % 2 ? '#a6b4ca' : '#ff9a2b'); }
+
+  // stair up to the mezzanine, along the right side
+  for (let k = 0; k < 8; k++) box(17, 13 - k * 0.9, 19.5, 13.9 - k * 0.9, k * 4, k * 4 + 2, '#5a4a40', '#3e3028', '#32261e');
+
+  // repair bench with the skeleton on its stand, under a cyan lamp
+  box(8, 9, 15, 12.5, 0, 8, '#6a4a30', '#4a3424', '#3a2818');
+  for (let u = 9; u < 15; u += 1.5) { const [a, b] = P(u, 10, 8); R(a, b - 1, 2, 1, u % 3 ? '#8a99b6' : '#ffb02b'); }
+  box(11, 10, 12, 11, 8, 10, '#3a4152', '#2a2f3c', '#222632');   // stand base
+  box(11.3, 10.3, 11.7, 10.7, 10, 15, '#8a99b6', '#6a7ca4', '#4a5878');
   {
     // the skeleton: head, ribcage, arms, in steel with cyan joints
-    const [a, b] = P(14.5, 9, 15);
+    const [a, b] = P(11.5, 10.5, 15);
     R(a - 2, b - 14, 4, 4, '#c8d4ea'); R(a - 1, b - 13, 1, 1, '#29f0ff'); R(a + 1, b - 13, 1, 1, '#29f0ff');
     R(a - 3, b - 9, 6, 6, '#a6b4ca'); for (let k = 0; k < 3; k++) R(a - 3, b - 8 + k * 2, 6, 1, '#6a7ca4');
     R(a - 5, b - 9, 2, 6, '#8a99b6'); R(a + 3, b - 9, 2, 6, '#8a99b6');
     R(a - 5, b - 9, 1, 1, '#29f0ff'); R(a + 4, b - 9, 1, 1, '#29f0ff');
     R(a - 1, b - 3, 2, 3, '#8a99b6');
-    glow(a, b - 8, 18, '41,240,255', 0.35);
+    glow(a, b - 8, 18, '41,240,255', 0.4);
   }
-  { const [a, b] = P(14.5, 9, 30); R(a - 2, b, 4, 1, '#29f0ff'); lineUV([a, b - 3], [a, b], '#3a4152'); }
+  { const [a, b] = P(11.5, 10.5, 30); R(a - 2, b, 4, 1, '#29f0ff'); lineUV([a, b - 6], [a, b], '#3a4152'); }
 
-  // stair along the back wall up to the flat
-  for (let k = 0; k < 8; k++) box(5.5 + k * 0.6, 1, 6.1 + k * 0.6, 3, k * 4, k * 4 + 2, '#5a4a40', '#3e3028', '#32261e');
-
-  // slab between storeys (stairwell hole at the back)
-  box(0, 0, 20, 16, 30, 33, '#4a3438', '#2e1d24', '#22161b');
-  quad([P(9, 1, 33), P(11, 1, 33), P(11, 3, 33), P(9, 3, 33)], '#140e12');
-
-  // --- flat: floorboards
-  for (let v = 2; v < 16; v += 2) lineUV(P(1, v, 33), P(20, v, 33), '#3e2a2e');
-
-  // map table (jobs) with Lizdeika's city hologram hovering over it
-  box(6, 2, 12.5, 6.5, 33, 39, '#c8b890', '#7a6a50', '#5a4a38');
-  {
-    const [a, b] = P(9.25, 4.25, 39);
-    glow(a, b - 5, 16, '255,79,163', 0.25);
-    for (let k = 0; k < 9; k++) R(a - 8 + k * 2, b - 3 - ((k * 37) % 7), 1, 3 + ((k * 37) % 7), k === 4 ? '#ff3355' : (k % 2 ? '#ff4fa3' : '#29f0ff'));
-    R(a - 9, b - 1, 18, 1, 'rgba(255,79,163,0.6)');
-  }
-  // Lizdeika's screen on the back wall, behind the table
-  quad([P(7, 1, 42), P(12, 1, 42), P(12, 1, 52), P(7, 1, 52)], '#0a2a2a');
-  for (let i = 0; i < 4; i++) lineUV(P(7.5, 1, 44 + i * 2), P(7.5 + 1 + (i * 5) % 4, 1, 44 + i * 2), '#3dffc8');
-  { const [a, b] = P(9.5, 1, 47); glow(a, b, 10, '61,255,200', 0.25); }
-
-  // bed under the window in the left wall, purple blanket, small rug
-  box(1.2, 9, 5.5, 15, 33, 37, '#6a5a7a', '#4a3a5a', '#3a2a4a');
-  box(1.2, 9, 2.4, 15, 37, 40, '#8a7aa0', '#6a5a80', '#5a4a6a');   // headboard / pillow side
-  box(2.4, 9.4, 5.3, 14.6, 37, 38, '#9b5cff', '#6a3ad0', '#5a2ab0');
-  quad([P(1, 10, 44), P(1, 14, 44), P(1, 14, 56), P(1, 10, 56)], '#ffb060');
-  lineUV(P(1, 12, 44), P(1, 12, 56), '#5a3a20'); lineUV(P(1, 10, 50), P(1, 14, 50), '#5a3a20');
-  { const [a, b] = P(1, 12, 50); glow(a + 6, b + 4, 20, '255,176,96', 0.28); }
-
-  // hanging bulbs in both rooms
-  for (const [u, v, z] of [[9, 9, 28], [12, 10, 60]]) { const [a, b] = P(u, v, z); lineUV([a + 0.5, b - 4], [a + 0.5, b], '#2a2030'); R(a, b, 2, 2, '#ffd9a0'); glow(a + 1, b + 1, 24, '255,200,130', 0.2); }
+  // garage bulb
+  { const [a, b] = P(6, 12, 28); lineUV([a + 0.5, b - 6], [a + 0.5, b], '#2a2030'); R(a, b, 2, 2, '#ffd9a0'); glow(a + 1, b + 1, 24, '255,200,130', 0.2); }
 
   // roof edge, antenna, dish; neon sign and an outside stair on the right
   box(0, 0, 20, 1, 64, 67, '#4a3438', '#2a1a20', '#20141a');
@@ -284,7 +288,7 @@ export function drawHub(canvas, opts = {}) {
     x.fillRect(ox + Math.floor(rx) * s, oy + Math.floor(ry) * s, s, s * 3);
   }
   if (Math.sin(t / 97) + Math.sin(t / 61) > 1.6) {
-    const [a, bb] = P(9, 9, 28);
+    const [a, bb] = P(6, 12, 28);
     x.fillStyle = 'rgba(5,4,10,0.25)';
     x.fillRect(ox + (a - 20) * s, oy + (bb - 12) * s, 40 * s, 40 * s);
   }

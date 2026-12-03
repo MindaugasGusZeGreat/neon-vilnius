@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Vilnius — hub scene check</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  html, body { overflow: auto; touch-action: auto; user-select: text; height: auto; }
+  body { padding: 12px; background: #05060c; color: #cfe3ff; }
+  h1 { font-size: 16px; letter-spacing: 3px; color: #ff2bd6; margin: 4px 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .row button { min-height: 36px; padding: 4px 8px; font-size: 11px; }
+  .row button.on { border-color: #29f0ff; color: #29f0ff; }
+  .info { font-size: 11px; color: #6b7a9c; min-height: 1.4em; }
+</style></head>
+<body>
+<h1>HUB SCENE + CITY MAP · CHECK</h1>
+<p class="info">Same markup and CSS as the game's hub and map screens. Tap a station / district to test hits.</p>
+<div class="row" id="hot"></div>
+<div class="hub-scene-wrap"><canvas class="hub-scene"></canvas><span id="st"></span></div>
+<p class="info" id="hubinfo"></p>
+<div class="row" id="states"></div>
+<canvas class="city-map"></canvas>
+<p class="info" id="mapinfo"></p>
+<script type="module">
+import { drawHub, HUB_STATIONS } from '../src/ui/hubScene.js';
+import { drawCityMap, cityMapHit } from '../src/ui/cityMap.js';
+import { DISTRICTS } from '../data/districts.js';
+
+const hubCv = document.querySelector('.hub-scene');
+let hot = null;
+document.getElementById('st').outerHTML = HUB_STATIONS.map((s) =>
+  `<button class="hub-station" data-id="${s.id}" style="left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;height:${s.h * 100}%"><span>${s.label}</span></button>`).join('');
+const hotRow = document.getElementById('hot');
+for (const id of [null, ...HUB_STATIONS.map((s) => s.id)]) {
+  const b = document.createElement('button'); b.textContent = `hot: ${id || 'none'}`;
+  b.onclick = () => { hot = id; }; hotRow.appendChild(b);
+}
+document.querySelectorAll('.hub-station').forEach((b) => b.addEventListener('click', () => {
+  hot = b.dataset.id; document.getElementById('hubinfo').textContent = `tapped ${b.dataset.id}`;
+}));
+function sizes() {
+  const r = hubCv.getBoundingClientRect();
+  const mins = [...document.querySelectorAll('.hub-station')].map((b) => {
+    const q = b.getBoundingClientRect(); return `${b.dataset.id} ${Math.round(q.width)}×${Math.round(q.height)}`;
+  });
+  document.getElementById('hubinfo').textContent = `canvas ${Math.round(r.width)}×${Math.round(r.height)} · ${mins.join(' · ')}`;
+}
+
+const data = { districts: DISTRICTS.map((d) => ({ ...d, missions: d.missions.length })) };
+const stRow = document.getElementById('states');
+const cycle = ['locked', 'open', 'fallen'];
+for (const d of data.districts) {
+  if (d.state === 'hub') continue;
+  const b = document.createElement('button');
+  const lab = () => { b.textContent = `${d.name}: ${d.state}`; };
+  lab();
+  b.onclick = () => { d.state = cycle[(cycle.indexOf(d.state) + 1) % cycle.length]; if (d.state === 'open') d.missions = 2; lab(); };
+  stRow.appendChild(b);
+}
+const mapCv = document.querySelector('.city-map');
+mapCv.addEventListener('click', (e) => {
+  const r = mapCv.getBoundingClientRect();
+  document.getElementById('mapinfo').textContent = `hit: ${cityMapHit(mapCv, data, e.clientX - r.left, e.clientY - r.top)}`;
+});
+function frame(t) { drawHub(hubCv, { hot, t }); drawCityMap(mapCv, data, t); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+setTimeout(sizes, 300); addEventListener('resize', () => setTimeout(sizes, 100));
+window.__ok = true;
+</script>
+</body></html>

@@ -107,14 +107,18 @@ function paintCity(cw, ch, data) {
 
 // --------------------------------------------------------- layer 2: schematic
 
+let DPR = 1; // set by drawCityMap, so labels never drop below a readable size
+
 function label(x, u, px, py, a, b, col) {
   x.textAlign = 'center';
-  x.font = `bold ${Math.round(10 * u)}px ${FONT}`;
-  x.fillStyle = '#000'; x.fillText(a, px + u, py + u);
+  const f1 = Math.round(Math.max(10 * u, 11 * DPR)), f2 = Math.round(Math.max(8 * u, 9 * DPR));
+  const sh = Math.max(1, Math.round(u));
+  x.font = `bold ${f1}px ${FONT}`;
+  x.fillStyle = '#000'; x.fillText(a, px + sh, py + sh);
   x.fillStyle = col; x.fillText(a, px, py);
-  x.font = `${Math.round(8 * u)}px ${FONT}`;
-  x.fillStyle = '#000'; x.fillText(b, px + u, py + 10 * u + u);
-  x.fillStyle = '#8a98b8'; x.fillText(b, px, py + 10 * u);
+  x.font = `${f2}px ${FONT}`;
+  x.fillStyle = '#000'; x.fillText(b, px + sh, py + f1 + sh);
+  x.fillStyle = '#8a98b8'; x.fillText(b, px, py + f1);
 }
 
 /** Draws the city map. Call every frame with t (ms) for moving pulses, or once without. */
@@ -122,7 +126,8 @@ export function drawCityMap(canvas, data, t = 0) {
   const { dpr, cw, ch, W, H } = size(canvas);
   if (!cw || !ch || !data || !data.districts) return;
   const x = canvas.getContext('2d');
-  const u = Math.min(W, H * 0.6) / 300;
+  const u = Math.min(W, H) / 320;
+  DPR = dpr;
   const key = `${cw}x${ch}:${data.districts.map((d) => `${d.id}${d.state}${d.x}${d.y}`).join('|')}`;
   if (cityCache.key !== key) cityCache = { key, img: paintCity(cw, ch, data) };
   x.imageSmoothingEnabled = false;
@@ -168,7 +173,7 @@ export function drawCityMap(canvas, data, t = 0) {
     x.fillStyle = '#7a2e22'; x.fillRect(hx - 4 * u, hy - 10 * u, 8 * u, 14 * u); x.fillRect(hx - 5 * u, hy - 11 * u, 10 * u, 2 * u);
     x.fillStyle = '#ff3355'; x.fillRect(hx - u, hy - 6 * u, 2 * u, 2 * u);
     label(x, u, hx, hy + 31 * u, (hill.name || 'GEDIMINAS HILL').toUpperCase(),
-      open ? 'OPEN' : `locked · ${left} tower${left === 1 ? '' : 's'} left`, '#ff3355');
+      open ? 'OPEN' : `${left} tower${left === 1 ? '' : 's'} left`, '#ff3355');
   }
   // Districts.
   for (const d of data.districts) {
@@ -212,7 +217,7 @@ export function drawCityMap(canvas, data, t = 0) {
       }
     }
   }
-  x.fillStyle = 'rgba(107,122,156,0.8)'; x.font = `${Math.round(9 * u)}px ${FONT}`; x.textAlign = 'left';
+  x.fillStyle = 'rgba(107,122,156,0.8)'; x.font = `${Math.round(Math.max(9 * u, 9 * dpr))}px ${FONT}`; x.textAlign = 'left';
   x.fillText('NERIS', 0.06 * W, 0.345 * H);
 }
 
@@ -224,7 +229,7 @@ export function drawCityMap(canvas, data, t = 0) {
 export function cityMapHit(canvas, data, px, py) {
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
   if (!cw || !data) return null;
-  const u = Math.min(cw, ch * 0.6) / 300;
+  const u = Math.min(cw, ch) / 320;
   const half = Math.max(28, 24 * u);
   let best = null, bd = Infinity;
   for (const d of data.districts) {
