@@ -1,8 +1,15 @@
 // Skill icons written by tools/make_skill_icons.py (do not edit by hand: rerun the tool).
-// One 24x24 icon per gear skill, plus loot material icons (mat_*).
+// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*) and item art (item_*).
 // data/assets.js includes SKILL_ICON_ASSETS;
 // the UI looks icons up with skillIcon(gearId, def). Check them all: tests/icons.html.
 export const SKILL_ICON_ASSETS = {
+  sk_common_punch: 'assets/skills/common_punch.png',
+  sk_common_pistol: 'assets/skills/common_pistol.png',
+  sk_common_simple_hack: 'assets/skills/common_simple_hack.png',
+  sk_common_armor: 'assets/skills/common_armor.png',
+  sk_chrome_plating: 'assets/skills/chrome_plating.png',
+  sk_ballistic_reflex_step: 'assets/skills/ballistic_reflex_step.png',
+  sk_netrunner_ghost_signal: 'assets/skills/netrunner_ghost_signal.png',
   sk_fists_jab: 'assets/skills/fists_jab.png',
   sk_fists_haymaker: 'assets/skills/fists_haymaker.png',
   sk_fists_ground_slam: 'assets/skills/fists_ground_slam.png',
@@ -31,10 +38,29 @@ export const SKILL_ICON_ASSETS = {
   mat_scrap: 'assets/items/scrap.png',
   mat_circuits: 'assets/items/circuits.png',
   mat_chips: 'assets/items/chips.png',
+  mat_blueprints: 'assets/items/blueprints.png',
+  mat_medkits: 'assets/items/medkits.png',
+  item_common: 'assets/items/item_common.png',
+  item_chrome: 'assets/items/item_chrome.png',
+  item_ballistic: 'assets/items/item_ballistic.png',
+  item_netrunner: 'assets/items/item_netrunner.png',
+  item_fists: 'assets/items/item_fists.png',
+  item_blades: 'assets/items/item_blades.png',
+  item_shotgun: 'assets/items/item_shotgun.png',
+  item_machinegun: 'assets/items/item_machinegun.png',
+  item_sniper: 'assets/items/item_sniper.png',
+  item_hacking: 'assets/items/item_hacking.png',
 };
 
 /** "gearId/Skill Name" -> asset name. */
 export const SKILL_ICONS = {
+  'common/Punch': 'sk_common_punch',
+  'common/Pistol': 'sk_common_pistol',
+  'common/Simple Hack': 'sk_common_simple_hack',
+  'common/Armor': 'sk_common_armor',
+  'chrome/Plating': 'sk_chrome_plating',
+  'ballistic/Reflex Step': 'sk_ballistic_reflex_step',
+  'netrunner/Ghost Signal': 'sk_netrunner_ghost_signal',
   'fists/Jab': 'sk_fists_jab',
   'fists/Haymaker': 'sk_fists_haymaker',
   'fists/Ground Slam': 'sk_fists_ground_slam',

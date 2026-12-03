@@ -177,6 +177,8 @@ ul.help li { margin: 7px 0; line-height: 1.45; padding-left: 10px; border-left: 
 .loadout.dir-arms { --c: #ff2bd6; }
 .loadout.dir-gun { --c: #ff9a2b; }
 .loadout.dir-head { --c: #9b5cff; }
+.loadout.dir-kit { --c: #2be4ff; }
+.loadout.dir-skel { --c: #7fffd4; }
 
 /* ---- title screen (audit fix #8, kept light: the M3 hub replaces most of it).
    A generated pixel skyline with the logo set over it; dev buttons folded away. */
@@ -517,6 +519,24 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 
 /* ---- bench (crafting, upgrades, medkits, repairs) */
 .bench-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 4px; margin: 8px 0; }
-.bench-tab { min-height: 44px; padding: 0 2px; font-size: 11px; letter-spacing: 0; }
+.bench-tab { min-height: 46px; padding: 0 2px; font-size: 11px; letter-spacing: 0; }
 .bench-tab.on { border-color: var(--cyan, #2be4ff); color: var(--cyan, #2be4ff); box-shadow: 0 0 8px rgba(43, 228, 255, .35); }
 .bench-cost { margin: 4px 0 2px; text-align: center; }
+/* Item art (24x24 pixel art from tools/make_skill_icons.py) beside its text. */
+.item-row { display: flex; align-items: center; gap: 10px; }
+.item-art { flex: none; width: 48px; height: 48px; image-rendering: pixelated; border: 1px solid var(--c, #2a3557);
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.4)); }
+.item-art.sm { width: 28px; height: 28px; margin-right: 4px; }
+.bench-path { --c: #2be4ff; border-left: 3px solid var(--c); }
+.bench-path.dir-arms { --c: #ff2bd6; }
+.bench-path.dir-gun { --c: #ff9a2b; }
+.bench-path.dir-head { --c: #9b5cff; }
+.bench-path.dir-kit { --c: #2be4ff; }
+#overlay-box .bench-path h3 { color: var(--c); text-shadow: 0 0 6px var(--c); }
+.bench-cost span { white-space: nowrap; }
+.bench-built { display: flex; align-items: center; flex-wrap: wrap; }
+.bench-built span { margin-left: 4px; }
+/* Small material icons in prices and the wallet. */
+img.mi { width: 16px; height: 16px; image-rendering: pixelated; vertical-align: -3px; margin-right: 3px; }
+.hub-wallet { grid-template-columns: repeat(3, 1fr); }
+.nv-stats b img.mi { width: 18px; height: 18px; vertical-align: -2px; }

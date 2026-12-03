@@ -21,7 +21,11 @@ from make_placeholders import write_png  # noqa: E402
 VIEWS = {'front': 42, 'back': 140}        # camera angle per view (see rig.Camera)
 GUN_BACK = {'shotgun': 5.0, 'machinegun': 5.5, 'sniper': 7.0}
 ANIMS = [('idle', 8), ('walk', 8), ('attack', 8), ('hit', 4), ('death', 8)]
-GEARS = ['fists', 'blades', 'shotgun', 'machinegun', 'sniper', 'hacking']
+GEARS = ['common', 'fists', 'blades', 'shotgun', 'machinegun', 'sniper', 'hacking']
+# Which skeleton each look is built on (data/skeletons.js): the body tells the
+# skeleton, the arms/gun tell the weapon.
+SKEL = {'common': 'common', 'fists': 'chrome', 'blades': 'chrome', 'shotgun': 'ballistic',
+        'machinegun': 'ballistic', 'sniper': 'ballistic', 'hacking': 'netrunner'}
 
 # ------------------------------------------------------------------ materials
 def M(ramp, rim=None):
@@ -43,6 +47,9 @@ HAIR = M(['08080c', '121119', '1d1b26', '2c2938', '403c52'])
 STEEL = M(['1a1f2c', '485470', '8a99b6', 'c8d4ea', 'ffffff'])
 GUNM = M(['0b0d14', '1f2533', '343e54', '52607e', '7f90b2'])
 WOOD = M(['140c08', '24160e', '3a2416', '553522', '6e4a30'])
+# Common skeleton: a cheap, unregistered street frame in a short work hoodie.
+HOODIE = M(['0e1114', '242a30', '3c444c', '5a646e', '8a96a0'], '5fa8b4')
+BONE = M(['14151a', '30323a', '545866', '80869a', 'b4bccc'])
 HACKCOAT = M(['120a22', '221438', '342154', '4a3276', '66489c'], '8a5cff')
 DRUM = M(['1a1406', '3a2e0e', '6b5a1a', 'a58e2a', 'e6c84a'])
 SHADOW = M(['020205', '05060a', '090b11', '0e1119', '151925'])
@@ -55,7 +62,7 @@ PURPLE = 'b48cff'
 # UI colour: melee pink, guns orange, hacking purple. The visor stays cyan (= you).
 ACCENT = {'fists': ('ff2bd6', 'a0186e'), 'blades': ('ff2bd6', 'a0186e'),
           'shotgun': ('ff9a2b', 'a8561a'), 'machinegun': ('ff9a2b', 'a8561a'), 'sniper': ('ff9a2b', 'a8561a'),
-          'hacking': ('b48cff', '7a4dff')}
+          'hacking': ('b48cff', '7a4dff'), 'common': ('5fc8d4', '2a5a62')}
 
 # ------------------------------------------------------------------ helpers
 def mix(a, b, t):
@@ -122,6 +129,9 @@ def stance(gear):
                  footR=(2.6, -3.8, 2.4), footL=(-2.2, 4.0, 2.4))
     elif gear == 'hacking':
         p.update(handR=(2.5, -6.4, 25.0), handL=(0.5, 6.8, 25.0), glow=0.15)
+    elif gear == 'common':
+        # pistol held low by the thigh
+        p.update(handR=(3.0, -6.6, 24.0), handL=(0.0, 6.8, 25.0))
     return p
 
 
@@ -290,6 +300,17 @@ def anim_pose(gear, name, t):
         p['pel'] = add(p['pel'], (-0.4 * kick, 0.0, 0.0))
         p['flash'] = flash
         return p
+    if gear == 'common':
+        # Snap the pistol up to eye level, one shot with a hard kick, lower.
+        up = kf(t, [0.0, 0.7, 1.0, 1.0, 1.0, 0.9, 0.5, 0.15])
+        kick = kf(t, [0.0, 0.0, 0.0, 1.0, 0.4, 0.1, 0.0, 0.0])
+        p['handR'] = add(lerp(base['handR'], (25.0, -2.0, 42.0), up), (-3.0 * kick, 0.0, 2.0 * kick))
+        p['handL'] = lerp(base['handL'], (6.0, 2.0, 33.0), up * 0.7)
+        p['yaw'] = base['yaw'] - 0.25 * up
+        p['nod'] = 0.06 * up
+        p['flash'] = 1.0 if 0.375 <= t < 0.5 else 0.0
+        p['pistol'] = up
+        return p
     if gear == 'hacking':
         lift = seg(t, 0.0, 0.28) * (1 - seg(t, 0.8, 1.0))
         p['handR'] = lerp(base['handR'], (11.0, -2.0, 41.0), lift)
@@ -325,7 +346,9 @@ def draw(gear, pose, cam):
     hfwd = norm(sub(rot_pitch(add(headC, fwd), headC, P['nod']), headC))
     hipR = rot_yaw(add(pel, (0, -3.3, 0)), pel, P['yaw'] * 0.3)
     hipL = rot_yaw(add(pel, (0, 3.3, 0)), pel, P['yaw'] * 0.3)
-    coat = HACKCOAT if gear == 'hacking' else COAT
+    coat = HACKCOAT if gear == 'hacking' else HOODIE if gear == 'common' else COAT
+    skel = SKEL[gear]
+    cheap = skel == 'common'
 
     # ---- legs (knees bend forward)
     for side, hip, foot in (('R', hipR, P['footR']), ('L', hipL, P['footL'])):
@@ -335,7 +358,10 @@ def draw(gear, pose, cam):
         parts.append(capsule(cam, foot, toe, 2.5, 2.1, BOOT, g))
         parts.append(capsule(cam, knee, foot, 2.7, 2.3, PANTS, g))
         parts.append(capsule(cam, hip, knee, 3.4, 2.8, PANTS, g))
-        parts.append(blob(cam, add(knee, (1.2, 0, 0.3)), 2.1, 2.3, PLATE, g, bias=0.2))
+        parts.append(blob(cam, add(knee, (1.2, 0, 0.3)), 2.1, 2.3, CHROME if skel == 'chrome' else BONE if cheap else PLATE, g, bias=0.2))
+        if cheap:
+            # the bare frame shows through torn trousers at the shin
+            parts.append(line3(cam, lerp(knee, foot, 0.25), lerp(knee, foot, 0.7), '80869a', bias=0.6))
         parts.append(dots(cam, [add(foot, (2.5, 0.0, 1.0))], CYAN_D, bias=0.3))
 
     # ---- coat tails behind the legs (sway with walk/hit)
@@ -344,7 +370,8 @@ def draw(gear, pose, cam):
     tl = [add(add(waist, mul(left, 5.0)), mul(fwd, -2.5)), add(add(waist, mul(left, -5.0)), mul(fwd, -2.5)),
           zb(add(pel, (-3.6 + sway * 0.6 - abs(sway), -6.0, -16.5))),
           zb(add(pel, (-3.6 + sway * 0.6 - abs(sway), 6.0, -16.5)))]
-    parts.append(poly(cam, tl, coat, 'tail', bias=-0.5))
+    if not cheap:
+        parts.append(poly(cam, tl, coat, 'tail', bias=-0.5))
 
     # ---- torso
     parts.append(capsule(cam, hipR, hipL, 3.7, 3.7, PANTS, 'torso'))
@@ -368,8 +395,12 @@ def draw(gear, pose, cam):
         parts.append(dots(cam, spine, ACCENT[gear][0], bias=5))
 
     # ---- long coat, open at the front; the flaps follow the legs
+    # (the common skeleton wears a short hoodie instead: a hem at the hips)
     lining = ACCENT[gear][1]
-    for sgn, side in ((1, 'L'), (-1, 'R')):
+    if cheap:
+        parts.append(capsule(cam, add(waist, add(mul(left, -5.2), (0, 0, -0.5))), add(waist, add(mul(left, 5.2), (0, 0, -0.5))),
+                             2.0, 2.0, coat, 'torso', bias=0.3))
+    for sgn, side in (() if cheap else ((1, 'L'), (-1, 'R'))):
         swing = 0.35 * (P['foot' + side][0] - stance(gear)['foot' + side][0])
         top_in = T((5.2, 1.0 * sgn, 13.0))
         top_out = T((3.0, 6.6 * sgn, 14.5))
@@ -395,6 +426,10 @@ def draw(gear, pose, cam):
         eye = add(add(headC, mul(hfwd, 3.6)), (0, 0, 0.6))
         parts.append(line3(cam, add(eye, mul(left, -2.2)), add(eye, mul(left, 1.6)), CYAN, bias=3))
         parts.append(dots(cam, [add(eye, mul(left, -1.3))], 'e8ffff', bias=3.5))
+        if skel == 'ballistic':
+            # smart-optics monocle over the right eye
+            parts.append(blob(cam, add(eye, add(mul(left, -2.4), mul(hfwd, 0.6))), 1.3, 1.3,
+                              M(['5a2a06', 'a8561a', ORANGE, 'ffc070', 'fff2c0']), 'head', bias=4))
         resp = add(add(headC, mul(hfwd, 3.6)), (0, 0, -2.3))
         parts.append(blob(cam, resp, 1.7, 1.2, MASK, 'head', bias=2.5))
         parts.append(dots(cam, [add(resp, mul(left, -0.6))], CYAN_D, bias=3))
@@ -440,11 +475,26 @@ def draw(gear, pose, cam):
         handL = add(add(gun['grip'], mul(gun['dir'], reach)), (0, 0, -1.1))
         poleR = (-0.5, -0.6, -1.0)
         poleL = (0.0, 0.5, -1.0)
-    elR = arm('R', shR, handR, poleR, coat, GAUNT if fists else PLATE, fore_r, hand_r, GAUNT if fists else MASK)
-    elL = arm('L', shL, handL, poleL, coat, GAUNT if fists else coat, fore_r, hand_r, GAUNT if fists else MASK)
+    foreR = GAUNT if fists else BONE if cheap else PLATE
+    foreL = GAUNT if fists else BONE if cheap else coat
+    elR = arm('R', shR, handR, poleR, coat, foreR, fore_r, hand_r, GAUNT if fists else BONE if cheap else MASK)
+    elL = arm('L', shL, handL, poleL, coat, foreL, fore_r, hand_r, GAUNT if fists else BONE if cheap else MASK)
     # armoured shoulders
     for sh, sgn, g in ((shR, -1, 'armR'), (shL, 1, 'armL')):
-        parts.append(blob(cam, add(sh, add(mul(left, 0.9 * sgn), (0, 0, 1.0))), 3.7, 2.8, PLATE, g, bias=0.4))
+        if cheap:
+            continue  # no armour on the cheap frame
+        if skel == 'chrome':
+            # heavy chrome pauldrons with a pink seam
+            parts.append(blob(cam, add(sh, add(mul(left, 1.1 * sgn), (0, 0, 1.4))), 4.5, 3.4, CHROME, g, bias=0.4))
+            parts.append(dots(cam, [add(sh, add(mul(left, 1.1 * sgn), (0.6, 0, 3.4)))], MAGENTA, bias=0.8))
+        else:
+            parts.append(blob(cam, add(sh, add(mul(left, 0.9 * sgn), (0, 0, 1.0))), 3.7, 2.8, PLATE, g, bias=0.4))
+    if skel == 'ballistic' and not cam.front:
+        # stabiliser rig on the back: two struts from shoulders to the hips
+        for sgn in (-1, 1):
+            parts.append(line3(cam, add(add(chest, mul(fwd, -5.4)), add(mul(left, 3.0 * sgn), mul(up, 4.0))),
+                               add(add(waist, mul(fwd, -4.6)), mul(left, 2.4 * sgn)), '7f90b2', bias=5))
+        parts.append(dots(cam, [add(chest, add(mul(fwd, -5.8), mul(up, 4.6)))], ORANGE, bias=5.5))
     pulse = 0.5 + 0.5 * math.sin(P.get('t', 0.0) * 2 * math.pi * 2)
     geo = P.setdefault('_geo', {})
     if fists:
@@ -547,6 +597,21 @@ def draw(gear, pose, cam):
 
     if gun:
         parts.extend(draw_gun(cam, gear, P['gun'] if not P.get('dropped') else gun, P['flash']))
+
+    if gear == 'common':
+        # cheap pistol in the right hand, pointing along the forearm
+        pdir = norm(sub(handR, elR))
+        pu = norm(sub((0, 0, 1), mul(pdir, pdir[2])))
+        g0 = add(handR, mul(pu, 0.6))
+        parts.append(poly(cam, [add(g0, mul(pu, 1.6)), add(add(g0, mul(pdir, 7.0)), mul(pu, 1.6)),
+                                add(add(g0, mul(pdir, 7.0)), mul(pu, -0.2)), add(add(g0, mul(pdir, 1.2)), mul(pu, -0.2)),
+                                add(g0, mul(pu, -3.0))], STEEL, 'gun', bias=7.5, edge='c8d4ea'))
+        parts.append(dots(cam, [add(add(g0, mul(pdir, 5.6)), mul(pu, 1.8))], '5fc8d4', bias=8))
+        if P['flash']:
+            tip = add(add(g0, mul(pdir, 7.6)), mul(pu, 0.8))
+            parts.append(blob(cam, add(tip, mul(pdir, 1.6)), 2.4, 2.0, M(['ffb02b', 'ffe14d', 'fff6c8', 'ffffff', 'ffffff']), None, line=False, bias=12.5))
+            parts.append(line3(cam, tip, add(tip, mul(pdir, 10)), 'fff6c8', bias=13))
+        # the hood is the hoodie's: a cheap visor strip, no respirator glow
 
     if gear == 'hacking':
         parts.append(dots(cam, [lerp(elR, handR, 0.5), lerp(elR, handR, 0.7)], PURPLE, bias=1.2))

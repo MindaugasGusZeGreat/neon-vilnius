@@ -6,7 +6,7 @@ import { SKILL_ICON_ASSETS } from './skill_icons.js';
 export const ASSETS = {
   // Units
   // The hero has one look per play style, so you can see what you carry.
-  player_common: 'assets/units/player_fists.png', // placeholder until the art director draws the common skeleton
+  player_common: 'assets/units/player_common.png', // cheap street frame in a hoodie, one-handed pistol
   player_fists: 'assets/units/player_fists.png',
   player_blades: 'assets/units/player_blades.png',
   player_shotgun: 'assets/units/player_shotgun.png',

@@ -524,11 +524,22 @@ function showTitle() {
 // Rules for money and gear live in src/core/profile.js; the picture comes from
 // src/ui/hubScene.js and the city map from src/ui/cityMap.js (art director).
 
+/** A pixel-art image from the asset manifest (empty if it doesn't exist). */
+function art(key, cls) {
+  return ASSETS[key] ? `<img class="${cls}" src="${ASSETS[key]}" alt="">` : '';
+}
+
 function walletHtml() {
   const p = save.profile;
-  return `<div class="nv-stats hub-wallet"><span><b>${p.eddies}</b>eddies</span><span><b>${p.materials.scrap}</b>scrap</span>` +
-    `<span><b>${p.materials.circuits}</b>circuits</span><span><b>${p.materials.chips}</b>rare chips</span>` +
-    `<span><b>${p.blueprints}</b>blueprints</span><span><b>${p.medkits}</b>medkits</span></div>`;
+  const cell = (kind, n, label) => `<span><b>${art(`mat_${kind}`, 'mi')}${n}</b>${label}</span>`;
+  return `<div class="nv-stats hub-wallet">${cell('eddies', p.eddies, 'eddies')}${cell('scrap', p.materials.scrap, 'scrap')}` +
+    `${cell('circuits', p.materials.circuits, 'circuits')}${cell('chips', p.materials.chips, 'rare chips')}` +
+    `${cell('blueprints', p.blueprints, 'blueprints')}${cell('medkits', p.medkits, 'medkits')}</div>`;
+}
+
+/** An item's picture beside its text (locker buttons, bench panels). */
+function itemRow(id, html) {
+  return `<span class="item-row">${art(`item_${id}`, 'item-art')}<span>${html}</span></span>`;
 }
 
 const PRICE_LABEL = { eddies: 'eddies', blueprints: 'BP', scrap: 'scrap', circuits: 'circuits', chips: 'chips' };
@@ -537,7 +548,7 @@ function priceText(cost) {
   const p = save.profile;
   const have = { eddies: p.eddies, blueprints: p.blueprints, ...p.materials };
   return Object.entries(cost).filter(([, v]) => v).map(([k, v]) =>
-    `<span class="${have[k] >= v ? '' : 't-red'}">${v} ${PRICE_LABEL[k]}</span>`).join(' · ');
+    `<span class="${have[k] >= v ? '' : 't-red'}">${art(`mat_${k}`, 'mi')}${v} ${PRICE_LABEL[k]}</span>`).join(' · ');
 }
 
 /** An item's name, level and damage state. */
@@ -583,14 +594,14 @@ function showLocker() {
   const skels = p.owned.filter(profile.isSkeleton).map((id) => {
     const on = id === p.skeleton;
     return `<button class="loadout dir-${SKEL_DIR[id]}${on ? ' on' : ''}" data-action="wear" data-arg="${id}">` +
-      `${gearLine(id)}${on ? ' <span class="t-dim">(wearing)</span>' : ''}<br><span class="t-dim">${SKELETONS[id].desc}</span></button>`;
+      itemRow(id, `${gearLine(id)}${on ? ' <span class="t-dim">(wearing)</span>' : ''}<br><span class="t-dim">${SKELETONS[id].desc}</span>`) + '</button>';
   }).join('');
   const weapons = p.owned.filter((id) => !profile.isSkeleton(id) && GEAR[id]).map((id) => {
     const on = id === p.weapon;
     const sk = Object.keys(SKELETONS).find((k) => SKELETONS[k].weaponSlot === GEAR[id].slot);
     const usable = p.owned.includes(sk);
     return `<button class="loadout dir-${GEAR[id].slot}${on ? ' on' : ''}" data-action="wear" data-arg="${id}" ${usable ? '' : 'disabled'}>` +
-      `${gearLine(id)}${on ? ' <span class="t-dim">(wearing)</span>' : ''}<br><span class="t-dim">${usable ? GEAR[id].desc : `Needs the ${SKELETONS[sk].name}.`}</span></button>`;
+      itemRow(id, `${gearLine(id)}${on ? ' <span class="t-dim">(wearing)</span>' : ''}<br><span class="t-dim">${usable ? GEAR[id].desc : `Needs the ${SKELETONS[sk].name}.`}</span>`) + '</button>';
   }).join('');
   hud.showOverlay(
     `<h2>LOCKER</h2>
@@ -620,9 +631,10 @@ function showBench(tab = 'build') {
       const next = profile.nextOnPath(p, pid);
       const owned = path.items.filter((id) => p.owned.includes(id)).map(profile.itemName).join(', ');
       const desc = next && (SKELETONS[next] ? SKELETONS[next].desc : GEAR[next].desc);
-      return `<div class="nv-panel"><h3>${path.label}</h3>
-        ${owned ? `<p class="t-dim small">Built: ${owned}</p>` : ''}
-        ${next ? `<p>Next: <b>${profile.itemName(next)}</b><br><span class="t-dim small">${desc}</span></p>
+      const built = path.items.filter((id) => p.owned.includes(id)).map((id) => art(`item_${id}`, 'item-art sm')).join('');
+      return `<div class="nv-panel bench-path dir-${SKEL_DIR[pid]}"><h3>${path.label}</h3>
+        ${owned ? `<p class="t-dim small bench-built">${built}<span>Built: ${owned}</span></p>` : ''}
+        ${next ? `<p>${itemRow(next, `Next: <b>${profile.itemName(next)}</b><br><span class="t-dim small">${desc}</span>`)}</p>
           ${btn('craft', next, `BUILD ${profile.itemName(next).toUpperCase()}`, profile.craftCost(next))}`
     : '<p class="t-dim">Path complete (more later).</p>'}</div>`;
     }).join('');
@@ -632,7 +644,8 @@ function showBench(tab = 'build') {
       const what = id === 'common' ? `+${Math.round(CONFIG.upgrade.hpPerLevel * 100)}% HP and damage per level, +energy at L${CONFIG.upgrade.resourceLevels.join(' and L')}`
         : profile.isSkeleton(id) ? `+${Math.round(CONFIG.upgrade.hpPerLevel * 100)}% HP per level`
         : `+${Math.round(CONFIG.upgrade.damagePerLevel * 100)}% damage per level, +resource at L${CONFIG.upgrade.resourceLevels.join(' and L')}`;
-      return `<div class="nv-panel"><p>${gearLine(id)} <span class="t-dim small">L${profile.itemLevel(p, id)}/${CONFIG.upgrade.maxLevel}</span><br><span class="t-dim small">${what}</span></p>
+      const dir = profile.isSkeleton(id) ? SKEL_DIR[id] : GEAR[id].slot;
+      return `<div class="nv-panel bench-path dir-${dir}"><p>${itemRow(id, `${gearLine(id)} <span class="t-dim small">L${profile.itemLevel(p, id)}/${CONFIG.upgrade.maxLevel}</span><br><span class="t-dim small">${what}</span>`)}</p>
         ${cost ? btn('up', id, `UPGRADE TO L${profile.itemLevel(p, id) + 1}`, cost) : '<p class="t-dim">Max level.</p>'}</div>`;
     }).join('');
   } else if (tab === 'implants') {
@@ -640,12 +653,12 @@ function showBench(tab = 'build') {
       ${p.implants.includes(id) ? `<p class="t-dim small">Built${p.installed.includes(id) ? ', installed' : ''}. Install or swap it in the locker.</p>`
     : btn('implant', id, 'BUILD IMPLANT', profile.implantCost())}</div>`).join('');
   } else if (tab === 'medkit') {
-    body = `<div class="nv-panel"><p>Medkits in stock: <b>${p.medkits}</b>. You pack up to ${CONFIG.hub.packMedkits} per job; ones you don't use come back, but they're lost if you're knocked out.</p>
+    body = `<div class="nv-panel"><p class="item-row">${art('mat_medkits', 'item-art')}<span>Medkits in stock: <b>${p.medkits}</b>. You pack up to ${CONFIG.hub.packMedkits} per job; ones you don't use come back, but they're lost if you're knocked out.</span></p>
       ${btn('med', 'x', 'MAKE A MEDKIT', profile.medkitCost())}</div>`;
   } else {
     const cost = profile.repairCost();
     body = p.damaged.length
-      ? p.damaged.map((id) => `<div class="nv-panel"><p>${gearLine(id)}</p>${btn('fix', id, 'REPAIR', cost)}</div>`).join('')
+      ? p.damaged.map((id) => `<div class="nv-panel"><p>${itemRow(id, gearLine(id))}</p>${btn('fix', id, 'REPAIR', cost)}</div>`).join('')
       : '<p>Everything you own is in working order.</p>';
   }
   const tabs = [['build', 'BUILD'], ['upgrade', 'UPGRADE'], ['implants', 'IMPLANTS'], ['medkit', 'MEDKITS'], ['repair', `REPAIR${p.damaged.length ? ` (${p.damaged.length})` : ''}`]]

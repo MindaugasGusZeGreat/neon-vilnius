@@ -129,3 +129,14 @@ Owner picks: hub = concept C (isometric cutaway); city map = concept A (neon sch
 
 **Check page:** tests/hub_scene.html (same markup as the game, hot toggles, district state cycling, tap readouts).
 Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), in-game hub → map → district tap, sim.html problems: 0.
+
+## Batch F (M3 step 2, 2026-12-03): skeletons, crafting, icons
+
+- **Hero sheets** (tools/make_hero.py): new `player_common`, a cheap unregistered frame in a short hoodie with bare-bone forearms and shins and a one-handed pistol shot. Skeleton cues: chrome (fists/blades) = chrome pauldrons + chrome knees; ballistic (guns) = orange smart-optic monocle + back stabiliser struts; netrunner (hacking) unchanged (purple coat, antenna). `SKEL` map in the tool.
+- **Icons** (tools/make_skill_icons.py, 24x24):
+  - common kit: Punch, Pistol, Simple Hack, Armor, in the kit cyan (#2be4ff);
+  - skeleton skills, keyed by skeleton id: chrome/Plating, ballistic/Reflex Step, netrunner/Ghost Signal, in aquamarine (#7fffd4);
+  - `mat_blueprints`, `mat_medkits`;
+  - `item_<id>` for the 4 skeletons and 6 weapons.
+- **UI** (main.js markup only + CSS): wallet 3×2 with material icons; prices carry material icons (red = can't afford, no wrapping inside a price); bench path/upgrade panels are tinted by direction (`.bench-path.dir-*`) and show item art; locker buttons have item art (`.item-row`/`.item-art`); bench tabs min-height 46.
+- Check page: tests/icons.html now also shows skeleton skills, materials and items.
