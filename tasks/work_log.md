@@ -115,3 +115,4 @@
 - Wolfguard faction (rifleman, drone, riot shield), armour rule (hacks x2, stuns crack it), boss floors (Rauda mid, Kovas top, boss on the lift, floor ends on its death, loot to bag), Kovas phase 2 (lockdown, re-plate, guards, slams), data/story.js calls, Kovas' Bulwark trophy implant.
 - Fixed: stale end timer could flatline a tower run after a floor change; boss drop was left on the floor.
 - Tested: sim 0; rules checks on boss floors/armour/phase 2; browser 412 + 320 boss card, calls, victory, trophy, fallen map. Published. Visuals briefed (batch J).
+- Art batch J merged (Wolfguard rifleman/drone/shield, Rauda, Kovas + phase-2 sheet with red alarm glow, portraits, hostile INTERCEPT call, icon_armor, imp_bulwark). Checked 412x915: Kovas floor call with portrait, phase 2 swap, all new sheets loaded; Visuals checked 320/412/440; sim 0. Published.
