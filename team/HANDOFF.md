@@ -10,7 +10,7 @@
 
 - **Live, up to the latest `main`:** the tutorial, the hub base (profile, banking, damage and repair, hub/locker/bench/city map screens), the Lizdeika secure-call panel and the tutorial map art. Hub loop tested end to end.
 - **`src/ui/hubScene.js` and `src/ui/cityMap.js` are still PLACEHOLDERS.** The art director replaces them (same exports, spec below).
-- **The Visuals chat** was NOT cleared (its usage limit hit; it had a queued message). The owner was asked to /clear it and paste the restart line.
+- **The Visuals chat** was cleared by the owner on 2026-12-03 and restarted on the hub art. Its WIP is on `visuals` (f079681 code, b11dceb notes in ART_NOTES.md "Hub art in progress"). Wait for its hand-off, then merge and wire it in.
 
 ## Owner decisions for the hub (2026-12-03)
 
@@ -26,7 +26,7 @@
 
 ## Next steps (in order)
 
-1. The hub art spec was sent to the art director before the clear, but it is not confirmed done. After the clear it is re-sent in the Visuals chat's restart message. Wire its modules in when it hands them off:
+1. When Visuals hands off the hub art, review it, merge `visuals` with `--no-ff`, test the hub at 412×915 and publish. The modules must keep these exports:
    - `src/ui/hubScene.js`: `drawHub(canvas, opts)` and `HUB_STATIONS` (id, x, y, w, h,
      label in canvas fractions, ids map/bed/locker/bench).
    - `src/ui/cityMap.js`: `drawCityMap(canvas, data, t)` and
@@ -43,6 +43,7 @@
   - updates this file, PROGRESS.md and CONTEXT.md;
   - has the Visuals chat save its notes in team/ART_NOTES.md;
   - clears both chats (/clear).
+  - **Clearing the Visuals chat:** the PM cannot clear it while Remote Control is connected, and auto mode refuses its self-clear. So the PM has it commit its work and write notes, then asks the **owner to type /clear in it**, then sends the restart line.
 - **After a clear:** the PM sends the Visuals chat its restart line ("You are the Art Director.
   Read team/CONTEXT.md, team/ART_DIRECTOR.md, team/ART_NOTES.md and team/HANDOFF.md"). The main
   chat starts again from CLAUDE.md, CONTEXT.md and this file.

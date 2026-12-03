@@ -77,3 +77,8 @@
 - Walking fixes: loot stays visible until pickup (renderer loot snapshot), explored-only reach (heroReach), stop on new enemy sighting (playerMove), step-by-step walking with tap-to-stop (main.js doMove).
 - Art batch D merged/published. Free exploration: no turns or move limit outside combat, enemies step when you stop, combat turn count starts at 1.
 - Art batch E + loot art merged/published. M3 step 1: tutorial mission (handcrafted map with exit/stash/fog support, data/tutorial.js Lizdeika steps, save v3 progress flag, title "Start here").
+
+## 2026-12-03 (late): hub base published, Visuals restarted
+- Published the hub base, the Lizdeika call panel and the tutorial map art to main. The hub loop was tested at 412×915 (bank, knock-out and damage, repair), and the live site was checked.
+- The Visuals chat hit the usage limit mid hub art. It committed WIP (f079681) and notes (b11dceb), the owner cleared it, and the PM restarted it on the hub art.
+- Lesson: the PM can't clear the Visuals chat (Remote Control is connected, and auto mode refuses its self-clear). The owner types /clear.
