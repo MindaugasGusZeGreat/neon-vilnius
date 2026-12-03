@@ -119,7 +119,12 @@ export const TILE_ASSETS = {
   t_cabinet: 'assets/iso/cabinet.png',
   t_server: 'assets/iso/server.png',
   t_pallets: 'assets/iso/pallets.png',
-  t_truck: 'assets/iso/truck.png',
+  t_truck_00: 'assets/iso/truck_00.png',
+  t_truck_10: 'assets/iso/truck_10.png',
+  t_truck_20: 'assets/iso/truck_20.png',
+  t_truck_01: 'assets/iso/truck_01.png',
+  t_truck_11: 'assets/iso/truck_11.png',
+  t_truck_21: 'assets/iso/truck_21.png',
   t_pillar: 'assets/iso/pillar.png',
   t_cover_generic: 'assets/iso/cover_generic.png',
 };

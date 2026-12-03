@@ -118,6 +118,8 @@ export class BoardRenderer {
     this.ox = g.h * (TW / 2);
     this.worldW = (g.w + g.h) * (TW / 2);
     this.worldH = (g.w + g.h) * (TH / 2) + TOP_PAD + 8;
+    this.bounds = this.mapBounds();
+    this.tileCentres = null;
     this.disp.clear();
     this.coneCache.clear();
     this.floaters = [];
@@ -281,6 +283,33 @@ export class BoardRenderer {
   }
 
   // ------------------------------------------------------------ camera
+  //
+  // Audit fix #2: the camera used to clamp to the whole isometric diamond, which
+  // on these long, bent maps is mostly empty void. It now clamps to the box
+  // round the squares that actually exist (plus building height), lets at most
+  // CAM_SLACK of the view hang past that edge, and fits that box for "Fit".
+
+  /** World-pixel box round every non-void square (walls include their height). */
+  mapBounds() {
+    const g = this.state.grid;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let ty = 0; ty < g.h; ty++) {
+      for (let tx = 0; tx < g.w; tx++) {
+        const t = g.tiles[ty * g.w + tx];
+        if (t === 'void') continue;
+        const left = this.proj(tx, ty + 1).x, right = this.proj(tx + 1, ty).x;
+        const top = this.proj(tx, ty).y - (t === 'wall' ? MAX_LIFT : 0);
+        const bottom = this.proj(tx + 1, ty + 1).y;
+        if (left < x0) x0 = left;
+        if (right > x1) x1 = right;
+        if (top < y0) y0 = top;
+        if (bottom > y1) y1 = bottom;
+      }
+    }
+    if (x0 === Infinity) return { x0: 0, y0: 0, x1: this.worldW, y1: this.worldH };
+    const pad = 6;
+    return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+  }
 
   resize() {
     const r = this.canvas.getBoundingClientRect();
@@ -290,20 +319,58 @@ export class BoardRenderer {
     this.canvas.width = Math.round(this.cssW * this.dpr);
     this.canvas.height = Math.round(this.cssH * this.dpr);
     if (this.state) {
-      this.fitScale = Math.min(this.cssW / this.worldW, this.cssH / this.worldH);
+      const b = this.bounds;
+      this.fitScale = Math.min(this.cssW / (b.x1 - b.x0), this.cssH / (b.y1 - b.y0));
       if (this.cam.s < this.fitScale) this.cam.s = this.fitScale;
       this.clampCam();
     }
   }
 
+  /** Close-up zoom: about 6.5 squares across on a phone, never so close that a tall screen shows too little. */
+  homeScale() {
+    const across = this.cssW / (TW * 6.5);
+    const tall = this.cssH / (TH * 16); // short boards (small phones) stay a bit wider
+    return Math.max(this.fitScale, Math.min(across, Math.max(tall, across * 0.85)));
+  }
+
+  /**
+   * Camera position that keeps world point c (the hero's feet) comfortably
+   * inside the view while showing as much map and as little void as possible.
+   * The maps are long and bent, so the box round them still has empty corners;
+   * this slides the view (hero anywhere in the middle area) toward the streets.
+   */
+  bestView(c, vw, vh) {
+    const { rx, ry } = this.camRange(vw, vh);
+    const g = this.state.grid;
+    if (!this.tileCentres) {
+      this.tileCentres = [];
+      for (let k = 0; k < g.tiles.length; k++) {
+        if (g.tiles[k] === 'void') continue;
+        this.tileCentres.push(this.centre(k % g.w, Math.floor(k / g.w)));
+      }
+    }
+    let best = null;
+    for (const fx of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+      for (const fy of [0.55, 0.45, 0.65, 0.4, 0.72]) {
+        const x = clamp(c.x - vw * fx, rx[0], rx[1]), y = clamp(c.y - vh * fy, ry[0], ry[1]);
+        let n = 0;
+        for (const p of this.tileCentres) if (p.x > x && p.x < x + vw && p.y > y && p.y < y + vh) n++;
+        // Small preference for the hero near the middle, so ties stay centred.
+        const score = n - (Math.abs(fx - 0.5) + Math.abs(fy - 0.55)) * 4;
+        if (!best || score > best.score) best = { x, y, score };
+      }
+    }
+    return best;
+  }
+
   /** Default view: zoomed in enough for comfortable taps, centred on the player. */
   home() {
-    this.cam.s = Math.max(this.fitScale, this.cssW / (TW * 6.5));
+    this.cam.s = this.homeScale();
     const h = this.disp.get(this.state.activeUnitId);
     if (h) {
-      const c = this.centre(h.x, h.y);
-      this.cam.x = c.x - this.cssW / this.cam.s / 2;
-      this.cam.y = c.y - this.cssH / this.cam.s / 2;
+      const v = this.bestView(this.centre(h.x, h.y), this.cssW / this.cam.s, this.cssH / this.cam.s);
+      this.cam.x = v.x;
+      this.cam.y = v.y;
     }
     this.camTarget = null;
     this.clampCam();
@@ -321,12 +388,23 @@ export class BoardRenderer {
     return this.cam.s > this.fitScale * 1.02;
   }
 
+  /** Where the camera may sit for a given view size (world pixels). */
+  camRange(vw, vh) {
+    const b = this.bounds;
+    const SLACK = 0.1; // at most this much of the view may show void past the map edge
+    const sx = vw * SLACK, sy = vh * SLACK;
+    const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+    const rx = vw >= bw ? [b.x0 + (bw - vw) / 2, b.x0 + (bw - vw) / 2] : [b.x0 - sx, b.x1 - vw + sx];
+    const ry = vh >= bh ? [b.y0 + (bh - vh) / 2, b.y0 + (bh - vh) / 2] : [b.y0 - sy, b.y1 - vh + sy];
+    return { rx, ry };
+  }
+
   clampCam() {
-    if (!this.state) return;
+    if (!this.state || !this.bounds) return;
     const vw = this.cssW / this.cam.s, vh = this.cssH / this.cam.s;
-    const W = this.worldW, H = this.worldH;
-    this.cam.x = vw >= W ? (W - vw) / 2 : clamp(this.cam.x, 0, W - vw);
-    this.cam.y = vh >= H ? (H - vh) / 2 : clamp(this.cam.y, 0, H - vh);
+    const { rx, ry } = this.camRange(vw, vh);
+    this.cam.x = clamp(this.cam.x, rx[0], rx[1]);
+    this.cam.y = clamp(this.cam.y, ry[0], ry[1]);
   }
 
   zoomAt(factor, sx, sy) {
@@ -352,10 +430,13 @@ export class BoardRenderer {
     if (!this.isZoomed()) return;
     const c = this.centre(d.x, d.y);
     const vw = this.cssW / this.cam.s, vh = this.cssH / this.cam.s;
-    // Only move if the unit is near the edge, so the view doesn't swim constantly.
+    // Only move if the unit leaves the middle of the view, so it doesn't swim
+    // constantly. The box sits low because the figure and its plates rise above
+    // its feet, and the top-right corner holds the zoom buttons.
     const sx = c.x - this.cam.x, sy = c.y - this.cam.y;
-    if (sx > vw * 0.2 && sx < vw * 0.8 && sy > vh * 0.25 && sy < vh * 0.8) return;
-    this.camTarget = { x: c.x - vw / 2, y: c.y - vh / 2 };
+    if (sx > vw * 0.22 && sx < vw * 0.72 && sy > vh * 0.36 && sy < vh * 0.74) return;
+    const v = this.bestView(c, vw, vh);
+    this.camTarget = { x: v.x, y: v.y };
   }
 
   /** Which square was tapped. Tapping a figure counts even if it overlaps the square behind. */
@@ -399,10 +480,34 @@ export class BoardRenderer {
     });
   }
 
+  /**
+   * Floating text over a unit. Audit fix #4: texts that start close together
+   * (same or neighbouring square, still on screen) used to print on top of each
+   * other. Each new one now takes the next free "slot": it starts one line
+   * higher and a moment later, so "CALLING BACKUP" and "REINFORCEMENT" both read.
+   */
   float(d, text, color, big = false) {
     if (!d) return;
     const c = this.centre(d.x, d.y);
-    this.floaters.push({ text, color, wx: c.x, wy: c.y - UNIT - 4, t0: performance.now(), dur: 1100 / this.speed, big });
+    const now = performance.now();
+    const dur = 1100 / this.speed;
+    let wx = c.x, wy = c.y - UNIT - 4;
+    const used = new Set();
+    let anchor = null;
+    for (const f of this.floaters) {
+      if (now - f.t0 > f.dur * 0.7) continue; // nearly faded: its spot is free again
+      if (Math.abs(f.wx - wx) < TW * 1.2 && Math.abs(f.wy - wy) < TH * 1.5) {
+        used.add(f.slot);
+        if (!anchor) anchor = f;
+      }
+    }
+    // Stack on the first label's spot, so a neighbour square (drawn a little
+    // lower on screen) still lands on the next line up, not on top of it.
+    if (anchor) { wx = anchor.wx; wy = anchor.wy; }
+    let slot = 0;
+    while (used.has(slot)) slot++;
+    slot = Math.min(slot, 3);
+    this.floaters.push({ text, color, wx, wy, slot, t0: now + (slot * 140) / this.speed, dur, big });
   }
 
   async play(events) {
@@ -1389,16 +1494,22 @@ export class BoardRenderer {
     // Floating numbers.
     this.floaters = this.floaters.filter((f) => now - f.t0 < f.dur);
     for (const f of this.floaters) {
+      if (now < f.t0) continue; // staggered: waiting for its turn
       const k = (now - f.t0) / f.dur;
       const p = this.toScreen(f.wx, f.wy);
+      const size = f.big ? 18 : 14;
+      const y = p.y - 22 * k - (f.slot || 0) * (size + 4);
       ctx.globalAlpha = 1 - k * k;
-      ctx.font = `bold ${f.big ? 18 : 14}px ${FONT}`;
+      ctx.font = `bold ${size}px ${FONT}`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#000';
-      ctx.strokeText(f.text, p.x, p.y - 22 * k);
+      // Keep wide labels inside the board.
+      const half = ctx.measureText(f.text).width / 2 + 4;
+      const x = clamp(p.x, half, Math.max(half, this.cssW - half));
+      ctx.strokeText(f.text, x, y);
       ctx.fillStyle = f.color;
-      ctx.fillText(f.text, p.x, p.y - 22 * k);
+      ctx.fillText(f.text, x, y);
       ctx.globalAlpha = 1;
     }
 

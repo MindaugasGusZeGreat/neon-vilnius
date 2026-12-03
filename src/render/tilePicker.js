@@ -116,7 +116,9 @@ export function pickCover(g, x, y) {
     case 'crates': return `t_crates${g.theme === 'warehouse' ? 2 + (d.v % 2) : d.v % 2}`;
     case 'barrels': return `t_barrels${d.v % 4}`;
     case 'vending': return `t_vending${d.v % 3}`;
-    case 'bin': case 'planter': case 'rack': case 'cabinet': case 'server': case 'pallets': case 'truck': case 'pillar':
+    // The truck is one 3x2 vehicle (3 along x, 2 along y) cut into six squares.
+    case 'truck': return `t_truck_${d.i % 3}${Math.floor(d.i / 3)}`;
+    case 'bin': case 'planter': case 'rack': case 'cabinet': case 'server': case 'pallets': case 'pillar':
       return `t_${d.n}`;
     default: return 't_cover_generic';
   }
