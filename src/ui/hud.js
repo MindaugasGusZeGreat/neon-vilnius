@@ -91,7 +91,7 @@ export function renderSkills(state, ui, onSkillTap) {
     b.innerHTML =
       `<span class="nv-banner">${def.type.toUpperCase()}</span>` +
       `<span class="nv-gem">${def.cost}</span>` +
-      `<span class="nv-art"><img src="${ASSETS[skillIcon(state.gearId, def)]}" alt=""></span>` +
+      `<span class="nv-art"><img src="${ASSETS[skillIcon(def.fromSkeleton ? state.gear.skeleton : state.gearId, def)]}" alt=""></span>` +
       `<span class="name">${def.name}</span>` +
       `<span class="desc">${skillShort(def)}</span>` +
       `<span class="meta">${range} ${noise}</span>`;
