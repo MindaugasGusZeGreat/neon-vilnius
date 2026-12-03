@@ -149,10 +149,8 @@ async function tutorialTick(events) {
 
 function lizdeika(text) {
   return new Promise((resolve) => {
-    hud.showOverlay(
-      `<h2>LIZDEIKA</h2><p class="t-dim small">secure line · off the Howl</p><p>${text}</p>
-       <button class="wide primary" data-action="ok">GOT IT</button>`,
-      { ok: () => { hud.hideOverlay(); resolve(); } });
+    hud.showCall({ name: 'LIZDEIKA', sub: 'fixer · Užupis', portrait: 'portrait_lizdeika', text },
+      () => { hud.hideOverlay(); resolve(); });
   });
 }
 

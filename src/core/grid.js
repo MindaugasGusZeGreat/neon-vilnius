@@ -1,6 +1,7 @@
 // The square grid: tiles, distances, line of sight, cover and pathfinding.
 // Pure logic, no drawing, so it can be reused by any renderer or engine.
 import { CONFIG } from '../../data/config.js';
+import { ZONES } from './mapgen.js';
 
 export const FACING = {
   N: { x: 0, y: -1 }, NE: { x: 1, y: -1 }, E: { x: 1, y: 0 }, SE: { x: 1, y: 1 },
@@ -31,7 +32,31 @@ export function buildGrid(mapDef) {
       if (ch === 'L') stashes.push({ x, y });
     }
   }
-  return { grid: { w, h, tiles }, playerStart, spawnPoint, exit, stashes };
+  const grid = { w, h, tiles };
+  if (mapDef.art) addArtNotes(grid, mapDef.art);
+  return { grid, playerStart, spawnPoint, exit, stashes };
+}
+
+/**
+ * Optional art notes on a handcrafted map (see the tutorial in data/maps.js),
+ * in the same shape the map generator leaves them, so the renderer can draw a
+ * cobbled yard and real crates instead of fallbacks. Purely visual: nothing
+ * in the rules reads grid.zone or grid.decor.
+ */
+function addArtNotes(grid, art) {
+  const { w, h } = grid;
+  if (art.zones) {
+    grid.zone = new Array(w * h).fill(0); // 0 = street
+    for (const [name, x0, y0, zw, zh] of art.zones) {
+      const z = Math.max(0, ZONES.indexOf(name));
+      for (let y = y0; y < Math.min(h, y0 + zh); y++) for (let x = x0; x < Math.min(w, x0 + zw); x++) grid.zone[y * w + x] = z;
+    }
+  }
+  grid.decor = {};
+  for (const [at, n] of Object.entries(art.decor || {})) {
+    const [x, y] = at.split(',').map(Number);
+    grid.decor[y * w + x] = { n, i: 0, len: 1, h: true, v: (x * 7 + y * 3) % 4 };
+  }
 }
 
 export const key = (g, x, y) => y * g.w + x;
