@@ -30,6 +30,7 @@ import { IMPLANTS } from '../data/implants.js';
 import { drawHub, HUB_STATIONS } from './ui/hubScene.js';
 import { drawCityMap, cityMapHit } from './ui/cityMap.js';
 import { talentBackground } from './ui/talentBg.js';
+import { startTitleBg } from './ui/titleBg.js';
 
 const $ = (id) => document.getElementById(id);
 const save = loadSave();
@@ -478,71 +479,62 @@ function showTitle() {
   hud.showOverlay(
     `<div class="title-screen">
        <canvas class="title-bg" aria-hidden="true"></canvas>
+       <div class="title-scan" aria-hidden="true"></div>
        <div class="title-front">
-         <h1 class="logo"><span class="l1">NEON</span><span class="l2">VILNIUS</span></h1>
+         <p class="title-kicker">OFF THE HOWL · UNREGISTERED</p>
+         <h1 class="logo title-logo"><span class="l1" data-text="NEON">NEON</span><span class="l2" data-text="VILNIUS">VILNIUS</span></h1>
          <p class="sub">VILNIUS · 2089</p>
-         <button class="wide primary title-start" data-action="start">START</button>
+         <button class="wide primary title-start" data-action="start"><span class="ts-caret" aria-hidden="true">▶</span>START</button>
        </div>
      </div>
      <button class="dev-link" data-action="dev">DEV</button>`,
-    { start: showStartMenu, dev: showDev }, 'title');
-  animateTitle(document.querySelector('#overlay-box .title-bg'));
+    { start: () => glitchTo(showStartMenu), dev: showDev }, 'title');
+  startTitleBg(document.querySelector('#overlay-box .title-bg'));
 }
 
-/** Rain over the skyline, with flickering neon. Placeholder until the art director's version. */
-function animateTitle(cv) {
-  if (!cv) return;
-  const sky = document.createElement('canvas');
-  drawSkyline(sky, 160, 96);
-  const drops = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.8 }));
-  let last = 0;
-  const frame = (t) => {
-    if (!cv.isConnected) return;
-    const w = cv.clientWidth, h = cv.clientHeight;
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    const g = cv.getContext('2d');
-    g.imageSmoothingEnabled = false;
-    const sc = Math.max(w / sky.width, h / sky.height);
-    g.drawImage(sky, (w - sky.width * sc) / 2, h - sky.height * sc, sky.width * sc, sky.height * sc);
-    // neon flicker
-    const fl = 0.08 + 0.06 * Math.sin(t / 130) * Math.sin(t / 470);
-    g.fillStyle = `rgba(255,43,214,${Math.max(0, fl)})`;
-    g.fillRect(0, h * 0.55, w, h * 0.45);
-    const dt = last ? Math.min(50, t - last) : 16;
-    last = t;
-    g.strokeStyle = 'rgba(160,220,255,0.35)';
-    g.lineWidth = 1;
-    g.beginPath();
-    for (const d of drops) {
-      d.y += d.v * dt / 900;
-      d.x -= d.v * dt / 9000;
-      if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.1; }
-      const x = d.x * w, y = d.y * h;
-      g.moveTo(x, y); g.lineTo(x - 2, y + 9);
-    }
-    g.stroke();
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A short glitch-out of the current overlay, then the next screen (art batch H). */
+function glitchTo(next) {
+  const box = document.getElementById('overlay-box');
+  if (reducedMotion() || !box) return next();
+  box.classList.add('glitch-out');
+  setTimeout(() => { box.classList.remove('glitch-out'); next(); }, 260);
+}
+
+/** Menu screens sit on the same living city as the title, behind a dark veil. */
+function menuScreen(inner, actions) {
+  hud.showOverlay(
+    `<div class="menu-screen"><canvas class="title-bg" aria-hidden="true"></canvas><div class="title-scan" aria-hidden="true"></div>
+       <div class="menu-front">${inner}</div></div>`, actions, 'menu');
+  startTitleBg(document.querySelector('#overlay-box .title-bg'));
 }
 
 function showStartMenu() {
   const any = save.slots.some(Boolean);
-  hud.showOverlay(
-    `<h2>NEON VILNIUS</h2>
-     <button class="wide primary" data-action="new">NEW GAME</button>
-     <button class="wide" data-action="load" ${any ? '' : 'disabled'}>LOAD GAME</button>
-     <button class="wide" data-action="help">HOW TO PLAY</button>
-     <button class="wide" data-action="back">BACK</button>`,
-    { new: () => showSlots('new'), load: () => showSlots('load'), help: () => showHelp(true, showStartMenu), back: showTitle });
+  menuScreen(
+    `<h1 class="logo menu-logo"><span class="l1">NEON</span><span class="l2">VILNIUS</span></h1>
+     <div class="menu-list">
+       <button class="wide primary menu-btn" data-action="new">${art('ui_new', 'mb')}<span>NEW GAME<small>Start in an empty slot</small></span></button>
+       <button class="wide menu-btn" data-action="load" ${any ? '' : 'disabled'}>${art('ui_load', 'mb')}<span>LOAD GAME<small>${any ? 'Continue a saved run' : 'No saves yet'}</small></span></button>
+       <button class="wide menu-btn" data-action="help">${art('ui_help', 'mb')}<span>HOW TO PLAY<small>Controls and rules</small></span></button>
+       <button class="wide menu-btn back" data-action="back">${art('ui_back', 'mb')}<span>BACK</span></button>
+     </div>`,
+    { new: () => showSlots('new'), load: () => showSlots('load'), help: () => showHelp(true, showStartMenu), back: () => glitchTo(showTitle) });
 }
 
 function slotSummary(sl) {
   const p = sl.profile;
-  const lvl = profile.playerLevel(p);
   const when = new Date(sl.updated || Date.now()).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
-  const where = sl.progress.tutorialDone ? `LV ${lvl} · ${p.missions.done} job${p.missions.done === 1 ? '' : 's'} done · ${profile.itemName(p.skeleton)}` : 'Tutorial not finished';
-  return `${where}<br><span class="t-dim small">Last played ${when}</span>`;
+  const where = sl.progress.tutorialDone ? `${profile.itemName(p.skeleton)} · ${p.missions.done} job${p.missions.done === 1 ? '' : 's'} done` : 'Tutorial not finished';
+  return `<span class="slot-where">${where}</span><span class="t-dim small">Last played ${when}</span>`;
+}
+
+/** A save slot's face: the worn skeleton's picture with a level chip (art batch H). */
+function slotFace(sl) {
+  if (!sl) return `<span class="slot-face empty">${art('ui_new', 'item-art')}</span>`;
+  const p = sl.profile;
+  return `<span class="slot-face dir-${SKEL_DIR[p.skeleton] || 'kit'}">${art(`item_${p.skeleton}`, 'item-art')}<span class="lv-chip">LV ${profile.playerLevel(p)}</span></span>`;
 }
 
 /** Three slots. mode 'new' starts a game (asks before overwriting); 'load' continues one. */
@@ -550,20 +542,20 @@ function showSlots(mode, confirm = null) {
   const rows = save.slots.map((sl, i) => {
     const name = `SLOT ${i + 1}`;
     if (mode === 'load') {
-      return sl ? `<div class="nv-panel slot"><button class="wide primary" data-action="pick" data-arg="${i}"><b>${name}</b><br>${slotSummary(sl)}</button>
-        ${confirm === i ? `<button class="wide danger" data-action="del" data-arg="${i}">YES, DELETE ${name} FOREVER</button>`
-    : `<button class="small-btn" data-action="askdel" data-arg="${i}">DELETE</button>`}</div>`
-        : `<div class="nv-panel slot empty"><p class="t-dim"><b>${name}</b> · empty</p></div>`;
+      return sl ? `<div class="nv-panel slot${confirm === i ? ' warn' : ''}"><button class="wide primary slot-card" data-action="pick" data-arg="${i}">${slotFace(sl)}<span class="slot-info"><b>${name}</b>${slotSummary(sl)}</span></button>
+        ${confirm === i ? `<button class="wide danger" data-action="del" data-arg="${i}">${art('ui_delete', 'bi')}YES, DELETE ${name} FOREVER</button>`
+    : `<button class="small-btn" data-action="askdel" data-arg="${i}">${art('ui_delete', 'bi')}DELETE</button>`}</div>`
+        : `<div class="nv-panel slot empty"><div class="slot-card"><span class="slot-face empty"></span><span class="slot-info"><b>${name}</b><span class="t-dim small">Empty slot</span></span></div></div>`;
     }
-    if (!sl) return `<div class="nv-panel slot empty"><button class="wide primary" data-action="pick" data-arg="${i}"><b>${name}</b> · empty<br><span class="t-dim small">Start a new game here</span></button></div>`;
-    return `<div class="nv-panel slot"><button class="wide" data-action="pick" data-arg="${i}"><b>${name}</b><br>${slotSummary(sl)}</button>
-      ${confirm === i ? `<button class="wide danger" data-action="over" data-arg="${i}">YES, OVERWRITE ${name}</button>` : ''}</div>`;
+    if (!sl) return `<div class="nv-panel slot empty"><button class="wide primary slot-card" data-action="pick" data-arg="${i}">${slotFace(null)}<span class="slot-info"><b>${name}</b><span class="slot-where">Empty slot</span><span class="t-dim small">Start a new game here</span></span></button></div>`;
+    return `<div class="nv-panel slot${confirm === i ? ' warn' : ''}"><button class="wide slot-card" data-action="pick" data-arg="${i}">${slotFace(sl)}<span class="slot-info"><b>${name}</b>${slotSummary(sl)}</span></button>
+      ${confirm === i ? `<button class="wide danger" data-action="over" data-arg="${i}">${art('ui_delete', 'bi')}YES, OVERWRITE ${name}</button>` : ''}</div>`;
   }).join('');
-  hud.showOverlay(
-    `<h2>${mode === 'new' ? 'NEW GAME' : 'LOAD GAME'}</h2>
+  menuScreen(
+    `<h2>${art(mode === 'new' ? 'ui_new' : 'ui_load', 'bi')}${mode === 'new' ? 'NEW GAME' : 'LOAD GAME'}</h2>
      <p class="t-dim small">${mode === 'new' ? 'Pick a save slot. A used slot is overwritten (you will be asked first).' : 'Pick a save to continue.'}</p>
      ${rows}
-     <button class="wide" data-action="back">BACK</button>`,
+     <button class="wide" data-action="back">${art('ui_back', 'bi')}BACK</button>`,
     {
       pick: (a) => {
         const i = +a;
