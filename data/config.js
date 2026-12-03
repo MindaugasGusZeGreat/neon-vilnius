@@ -14,7 +14,7 @@ export const CONFIG = {
   player: {
     maxHp: 40,
     move: 5,         // squares per turn in combat (someone knows you're there)
-    exploreMove: 20, // squares per turn while no enemy is aware of you (owner, round 12)
+    exploreMove: 999, // no limit while no enemy is aware of you: there are no turns outside combat (owner, 2026-12-03)
     // Skills and their resources (energy / ammo / RAM) live with the gear in data/gear.js.
   },
 

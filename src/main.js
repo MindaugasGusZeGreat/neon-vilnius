@@ -116,7 +116,7 @@ function refresh() {
     const e = state.units.find((u) => u.id === ui.inspectId);
     if (e && e.alive) ov.enemyReach = [...enemyReach(state, e).keys()];
   }
-  ov.heroMoveLeft = myTurn ? hero.moveLeft : null;
+  ov.heroMoveLeft = myTurn && hero.moveLeft < 100 ? hero.moveLeft : null; // no badge while exploring (no limit)
   // Threat lines toward where you plan to stand (or where you stand now).
   if (myTurn) {
     const at = ui.pendingMove ? { x: ui.pendingMove.x, y: ui.pendingMove.y } : { x: hero.x, y: hero.y };
@@ -176,7 +176,10 @@ function defaultInfo() {
   const hero = getHero(state);
   const r = RESOURCE[state.resource];
   const goal = state.objective === 'extract' ? ' Head for the <span style="color:#4dff88">EXIT</span>.' : '';
-  return `Turn ${state.turn}. ${state.res}/${state.resMax} ${r.label.toLowerCase()}, ${hero.moveLeft} move left.${goal} Tap a square to move, pick a skill, or tap an enemy to see its plan.`;
+  if (!inCombat(state)) {
+    return `<b>Exploring</b>: no turns, walk as far as you've seen. ${state.res}/${state.resMax} ${r.label.toLowerCase()}.${goal} Tap a square to move, tap the map again to stop.`;
+  }
+  return `Turn ${state.combatTurn || 1}. ${state.res}/${state.resMax} ${r.label.toLowerCase()}, ${hero.moveLeft} move left.${goal} Tap a square to move, pick a skill, or tap an enemy to see its plan.`;
 }
 
 // ---------------------------------------------------------------- input
@@ -320,15 +323,29 @@ async function doMove(x, y) {
     ui.stopWalk = false;
   }
   if (state.phase !== 'player') return;
+  await exploreTick();
+  if (state.phase !== 'player') return;
+  if (inCombat(state)) return; // the enemies' step spotted you: run() already said so
   if (why === 'tap') hud.setInfo(`You stopped. ${defaultInfo()}`);
   if (why === 'sighted') hud.setInfo(`<span class="t-yellow">Enemy in sight: you stopped.</span> Tap it to see its plan. ${defaultInfo()}`);
 }
 
-function doUse(i, targetId) {
+async function doUse(i, targetId) {
   const r = useSkill(state, i, targetId);
   if (!r.ok) { hud.setInfo(`${r.reason}.`); return; }
   clearSelection();
-  run(r.events);
+  await run(r.events);
+  await exploreTick();
+}
+
+/**
+ * Outside combat there are no turns (owner, 2026-12-03): whenever you stop
+ * walking or act, the enemies quietly take their step (patrols move, cones
+ * turn), and you carry on with no move limit.
+ */
+async function exploreTick() {
+  if (!state || state.phase !== 'player' || inCombat(state)) return;
+  await run(endTurn(state));
 }
 
 function onMedkit() {
@@ -342,7 +359,7 @@ function onMedkit() {
 function onEndTurn() {
   if (!state || ui.busy || state.phase !== 'player') return;
   clearSelection();
-  const turn = state.turn; // the rules finish the enemy turn at once and move on to the next number
+  const turn = inCombat(state) ? state.combatTurn || 1 : 0; // the rules finish the enemy turn at once and move on to the next number
   run(endTurn(state), turn);
 }
 
@@ -420,7 +437,7 @@ function showHelp(fromTitle) {
   hud.showOverlay(
     `<h2>HOW TO PLAY</h2>
      <ul class="help">
-       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. 20 squares per turn while nobody knows you're there, 5 once you're in combat (red COMBAT chip). Up/down/left/right, split as you like. The number by your feet is what's left. You can only walk where you've already seen. Tap the map while walking to stop; you also stop by yourself if a new enemy comes into view.</li>
+       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. Outside combat there are no turns and no limit: walk anywhere you've seen, and the enemies take their step each time you stop. Once anyone knows you're there (red COMBAT chip) it's turns again, with 5 squares each. Up/down/left/right, split as you like. The number by your feet is what's left. You can only walk where you've already seen. Tap the map while walking to stop; you also stop by yourself if a new enemy comes into view.</li>
        <li><b>Skills:</b> your gear gives 4 skills. Tap one, then tap a pink enemy, then tap it again or press CONFIRM. Self skills: tap twice. Use as many as your resource allows: melee <b>energy</b> refills every turn, guns get a fresh <b>magazine</b> every turn, the hacking chip has 8 <b>RAM</b> and gets +3 back each turn.</li>
        <li><b>Threat:</b> red lines show which enemies will hit you where you stand (or where you plan to move) and for how much. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
        <li><b>Enemies:</b> grey ring = basic (fast, weak), purple = epic (slower, hits hard), gold = LEGENDARY (very slow, huge damage, slams the ground: get out of the red squares, hit and run).</li>

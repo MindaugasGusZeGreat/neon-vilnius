@@ -978,6 +978,7 @@ export class BoardRenderer {
         await this.wait(350);
         return;
       case 'phase':
+        if (ev.quiet) return; // exploring: no turn banners
         this.banner = { text: ev.phase === 'enemy' ? 'ENEMY TURN' : `TURN ${ev.turn}`, color: ev.phase === 'enemy' ? '#ff3355' : '#29f0ff', t0: now, dur: (A.bannerMs + 400) / this.speed };
         if (ev.phase === 'player') { const h = this.disp.get(this.state.activeUnitId); if (h) this.follow(h); }
         await this.wait(A.bannerMs);
