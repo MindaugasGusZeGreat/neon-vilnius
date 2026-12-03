@@ -104,3 +104,4 @@
 
 ## 2026-12-04: game structure
 - Title (animated START), NEW/LOAD with 3 slots (save v7, old save -> slot 1), DEV tab for free play, story-aware pause/end menus, ABANDON JOB. Tested 412x915 + 320x568: migration, load, new game -> tutorial -> hub, overwrite confirm, abandon, dev free play leaves slots untouched; sim 0.
+- Art batch H merged (animated Vilnius title with Howl pulse, glitch logo, START, menu + slot cards, glitch transitions). Checked 412x915 + 320x568 (load -> hub, new game slots, buttons >=44), sim 0. Tower run decisions sent to owner.
