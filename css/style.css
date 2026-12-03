@@ -583,3 +583,21 @@ img.lv { width: 18px; height: 18px; image-rendering: pixelated; }
 .talent-board h3 { text-shadow: 0 0 4px #060814, 0 0 2px #060814; }
 .talent-board .talent-tier.locked { background: rgba(6, 8, 20, .78); border-radius: 4px; }
 .talent-board .loadout.talent { background-color: rgba(8, 10, 22, .9); }
+
+/* ---- title flow (owner, 2026-12-04): START -> new / load -> 3 save slots */
+#overlay-box.tone-title { padding: 0; overflow: hidden; }
+.title-screen { position: relative; min-height: min(78vh, 640px); display: flex; align-items: flex-end; }
+.title-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.title-front { position: relative; width: 100%; padding: 16px 16px 28px; text-align: center;
+  background: linear-gradient(to bottom, rgba(5, 6, 12, 0) 0%, rgba(5, 6, 12, 0.85) 45%); }
+.title-front .logo { position: static; margin: 0 0 6px; align-items: center; font-size: clamp(40px, 15vw, 64px); }
+#overlay-box { position: relative; }
+.title-start { min-height: 56px; font-size: 20px; letter-spacing: 6px; animation: title-pulse 2.4s ease-in-out infinite; }
+@keyframes title-pulse { 0%, 100% { box-shadow: 0 0 6px rgba(255, 43, 214, .4); } 50% { box-shadow: 0 0 22px rgba(255, 43, 214, .9); } }
+@media (prefers-reduced-motion: reduce) { .title-start { animation: none; } }
+.dev-link { position: absolute; right: 6px; bottom: 6px; min-height: 44px; min-width: 44px; padding: 0 8px;
+  font-size: 10px; opacity: .45; background: transparent; border-color: transparent; }
+.slot { margin: 8px 0; padding: 6px; }
+.slot.empty { opacity: .8; }
+.small-btn { min-height: 44px; padding: 0 12px; font-size: 11px; margin-top: 4px; }
+button.danger { border-color: #ff3b5c; color: #ff8a9c; }

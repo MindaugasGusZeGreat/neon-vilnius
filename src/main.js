@@ -18,7 +18,7 @@ import { BoardRenderer } from './render/boardRenderer.js';
 import { attachBoardInput } from './ui/input.js';
 import * as hud from './ui/hud.js';
 import { skillLong, skillMetaLong, enemyInfo, costText, SLOT_NAME } from './ui/text.js';
-import { loadSave, writeSave } from './save.js';
+import { loadSave, writeSave, startSlot, useSlot, leaveSlot, deleteSlot, SLOT_COUNT } from './save.js';
 import { MISSIONS } from '../data/missions.js';
 import { drawSkyline } from './ui/skyline.js';
 import { TUTORIALS, TUTORIAL_DONE_TEXT } from '../data/tutorial.js';
@@ -466,7 +466,135 @@ async function run(events, enemyTurnOf = 0) {
 
 // ---------------------------------------------------------------- screens
 
+/** Story mode = a save slot is active; otherwise dev free play (nothing is kept). */
+const inStory = () => save.activeSlot !== null;
+
+// ---------------------------------------------------------------- title flow
+// Owner, 2026-12-04: START -> NEW GAME (pick 1 of 3 slots -> tutorial) or
+// LOAD GAME (pick a used slot -> safehouse, or the tutorial if unfinished).
+// The old mission/style picker lives on as the DEV screen.
 function showTitle() {
+  leaveSlot(save);
+  hud.showOverlay(
+    `<div class="title-screen">
+       <canvas class="title-bg" aria-hidden="true"></canvas>
+       <div class="title-front">
+         <h1 class="logo"><span class="l1">NEON</span><span class="l2">VILNIUS</span></h1>
+         <p class="sub">VILNIUS · 2089</p>
+         <button class="wide primary title-start" data-action="start">START</button>
+       </div>
+     </div>
+     <button class="dev-link" data-action="dev">DEV</button>`,
+    { start: showStartMenu, dev: showDev }, 'title');
+  animateTitle(document.querySelector('#overlay-box .title-bg'));
+}
+
+/** Rain over the skyline, with flickering neon. Placeholder until the art director's version. */
+function animateTitle(cv) {
+  if (!cv) return;
+  const sky = document.createElement('canvas');
+  drawSkyline(sky, 160, 96);
+  const drops = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.8 }));
+  let last = 0;
+  const frame = (t) => {
+    if (!cv.isConnected) return;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const sc = Math.max(w / sky.width, h / sky.height);
+    g.drawImage(sky, (w - sky.width * sc) / 2, h - sky.height * sc, sky.width * sc, sky.height * sc);
+    // neon flicker
+    const fl = 0.08 + 0.06 * Math.sin(t / 130) * Math.sin(t / 470);
+    g.fillStyle = `rgba(255,43,214,${Math.max(0, fl)})`;
+    g.fillRect(0, h * 0.55, w, h * 0.45);
+    const dt = last ? Math.min(50, t - last) : 16;
+    last = t;
+    g.strokeStyle = 'rgba(160,220,255,0.35)';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (const d of drops) {
+      d.y += d.v * dt / 900;
+      d.x -= d.v * dt / 9000;
+      if (d.y > 1) { d.y = -0.05; d.x = Math.random() * 1.1; }
+      const x = d.x * w, y = d.y * h;
+      g.moveTo(x, y); g.lineTo(x - 2, y + 9);
+    }
+    g.stroke();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+function showStartMenu() {
+  const any = save.slots.some(Boolean);
+  hud.showOverlay(
+    `<h2>NEON VILNIUS</h2>
+     <button class="wide primary" data-action="new">NEW GAME</button>
+     <button class="wide" data-action="load" ${any ? '' : 'disabled'}>LOAD GAME</button>
+     <button class="wide" data-action="help">HOW TO PLAY</button>
+     <button class="wide" data-action="back">BACK</button>`,
+    { new: () => showSlots('new'), load: () => showSlots('load'), help: () => showHelp(true, showStartMenu), back: showTitle });
+}
+
+function slotSummary(sl) {
+  const p = sl.profile;
+  const lvl = profile.playerLevel(p);
+  const when = new Date(sl.updated || Date.now()).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+  const where = sl.progress.tutorialDone ? `LV ${lvl} · ${p.missions.done} job${p.missions.done === 1 ? '' : 's'} done · ${profile.itemName(p.skeleton)}` : 'Tutorial not finished';
+  return `${where}<br><span class="t-dim small">Last played ${when}</span>`;
+}
+
+/** Three slots. mode 'new' starts a game (asks before overwriting); 'load' continues one. */
+function showSlots(mode, confirm = null) {
+  const rows = save.slots.map((sl, i) => {
+    const name = `SLOT ${i + 1}`;
+    if (mode === 'load') {
+      return sl ? `<div class="nv-panel slot"><button class="wide primary" data-action="pick" data-arg="${i}"><b>${name}</b><br>${slotSummary(sl)}</button>
+        ${confirm === i ? `<button class="wide danger" data-action="del" data-arg="${i}">YES, DELETE ${name} FOREVER</button>`
+    : `<button class="small-btn" data-action="askdel" data-arg="${i}">DELETE</button>`}</div>`
+        : `<div class="nv-panel slot empty"><p class="t-dim"><b>${name}</b> · empty</p></div>`;
+    }
+    if (!sl) return `<div class="nv-panel slot empty"><button class="wide primary" data-action="pick" data-arg="${i}"><b>${name}</b> · empty<br><span class="t-dim small">Start a new game here</span></button></div>`;
+    return `<div class="nv-panel slot"><button class="wide" data-action="pick" data-arg="${i}"><b>${name}</b><br>${slotSummary(sl)}</button>
+      ${confirm === i ? `<button class="wide danger" data-action="over" data-arg="${i}">YES, OVERWRITE ${name}</button>` : ''}</div>`;
+  }).join('');
+  hud.showOverlay(
+    `<h2>${mode === 'new' ? 'NEW GAME' : 'LOAD GAME'}</h2>
+     <p class="t-dim small">${mode === 'new' ? 'Pick a save slot. A used slot is overwritten (you will be asked first).' : 'Pick a save to continue.'}</p>
+     ${rows}
+     <button class="wide" data-action="back">BACK</button>`,
+    {
+      pick: (a) => {
+        const i = +a;
+        if (mode === 'new') {
+          if (save.slots[i] && confirm !== i) return showSlots('new', i);
+          return newGame(i);
+        }
+        continueGame(i);
+      },
+      over: (a) => newGame(+a),
+      askdel: (a) => showSlots('load', +a),
+      del: (a) => { deleteSlot(save, +a); save.slots.some(Boolean) ? showSlots('load') : showStartMenu(); },
+      back: showStartMenu,
+    });
+}
+
+function newGame(i) {
+  startSlot(save, i);
+  startFight('common', null, 'tutorial');
+}
+
+function continueGame(i) {
+  if (!useSlot(save, i)) return;
+  writeSave(save);
+  if (save.progress.tutorialDone) showHub();
+  else startFight('common', null, 'tutorial');
+}
+
+// Dev tools: free play with any job and any gear. Nothing here touches a save slot.
+function showDev() {
+  leaveSlot(save);
   const rec = save.record;
   const cur = MISSIONS[save.settings.lastMission] ? save.settings.lastMission : 'backstreets';
   let missions = '';
@@ -488,11 +616,10 @@ function showTitle() {
        <canvas class="skyline" aria-hidden="true"></canvas>
        <h1 class="logo"><span class="l1">NEON</span><span class="l2">VILNIUS</span></h1>
      </div>
-     <p class="sub">VILNIUS · 2089 · MISSION PROTOTYPE</p>
-     <p class="flavor">Vilnius, 2089. The rain hasn't stopped in years. Jobs in Užupis, off the Howl's map. Get in, take what you can, get out at the far end.</p>
-     ${save.progress.tutorialDone ? `<button class="wide primary" data-action="hub">ENTER THE SAFEHOUSE</button>` : `<h3>Start here</h3>
-     <button class="mission on" data-action="tutorial"><b>▶ ${MISSIONS.tutorial.name} (tutorial)</b><br><span class="t-dim">${MISSIONS.tutorial.brief}</span></button>`}
-     <h3>1. Free play (testing: any job, any gear; doesn't touch your safehouse)</h3>
+     <p class="sub">DEV · FREE PLAY</p>
+     <p class="t-dim small">Testing only: any job, any gear. Nothing here is saved to a slot.</p>
+     <button class="wide" data-action="back">◀ BACK TO TITLE</button>
+     <h3>1. Free play job</h3>
      ${missions}
      <h3>2. Play style (starts the mission)</h3>
      <p class="t-dim small">Later this will be the gear you equip at the hub. Every map is new. Enemies: 70% basic, 25% epic, 5% legendary.</p>
@@ -507,13 +634,13 @@ function showTitle() {
      <p class="t-dim small">Record: ${rec.extracted} extracted · ${rec.wins} cleared · ${rec.losses} flatlined</p>`,
     {
       start: (id) => startFight(id),
-      mission: (id) => { save.settings.lastMission = id; writeSave(save); showTitle(); },
+      mission: (id) => { save.settings.lastMission = id; writeSave(save); showDev(); },
+      back: showTitle,
       arena: () => startFight(save.settings.lastGear, null, 'arena'),
       boss: () => startFight(save.settings.lastGear, ['juggernaut'], 'arena'),
-      help: () => showHelp(true),
+      help: () => showHelp(true, showDev),
       viewer: () => { location.href = 'viewer.html'; },
       tutorial: () => startFight('common', null, 'tutorial'),
-      hub: () => showHub(),
     });
   const sky = document.querySelector('#overlay-box .skyline');
   if (sky) drawSkyline(sky);
@@ -805,7 +932,7 @@ function showCityMap(selected = 'uzupis') {
   requestAnimationFrame(frame);
 }
 
-function showHelp(fromTitle) {
+function showHelp(fromTitle, backTo = showTitle) {
   hud.showOverlay(
     `<h2>HOW TO PLAY</h2>
      <ul class="help">
@@ -822,7 +949,7 @@ function showHelp(fromTitle) {
      </ul>
      <p class="t-dim small">Zoom with two fingers or the + / − buttons, drag to look around.</p>
      <button class="wide primary" data-action="back">${fromTitle ? 'BACK' : 'RESUME'}</button>`,
-    { back: () => (fromTitle ? showTitle() : hud.hideOverlay()) });
+    { back: () => (fromTitle ? backTo() : hud.hideOverlay()) });
 }
 
 function showMenu() {
@@ -831,8 +958,11 @@ function showMenu() {
     `<h2>PAUSED</h2>
      <button class="wide primary" data-action="resume">RESUME</button>
      ${state && state.loot ? `<button class="wide" data-action="bag">LOOT BAG (${state.bag.length})</button>` : ''}
-     <button class="wide" data-action="restart">RESTART (NEW MAP)</button>
-     <button class="wide" data-action="title">CHANGE STYLE</button>
+     ${!inStory() ? `<button class="wide" data-action="restart">RESTART (NEW MAP)</button>
+     <button class="wide" data-action="title">CHANGE STYLE (DEV)</button>`
+    : state && state.tutorial ? `<button class="wide" data-action="restart">RESTART TUTORIAL</button>
+     <button class="wide" data-action="quit">QUIT TO TITLE</button>`
+      : `<button class="wide" data-action="abandon">ABANDON JOB</button>`}
      <button class="wide" data-action="speed">ANIMATION: ${speedName()}</button>
      <button class="wide" data-action="help">HOW TO PLAY</button>`,
     {
@@ -848,9 +978,24 @@ function showMenu() {
       restart: () => startFight(state ? state.gearId : save.settings.lastGear, null, state ? state.missionId : null),
       bag: () => hud.showOverlay(`<h2>LOOT BAG</h2><p class="t-dim small">Not yours until you reach the exit. Die and it's gone.</p>${hud.bagHtml(state.bag)}
         <button class="wide primary" data-action="back">BACK</button>`, { back: showMenu }),
-      title: showTitle,
+      title: showDev,
+      quit: showTitle,
+      abandon: () => hud.showOverlay(
+        `<h2>ABANDON JOB?</h2><p>You slip out the way you came. The loot bag and the medkits you packed stay behind. Your gear is fine, and you keep the XP.</p>
+         <button class="wide danger" data-action="yes">ABANDON</button><button class="wide" data-action="no">KEEP GOING</button>`,
+        { yes: abandonJob, no: showMenu }),
       help: () => showHelp(false),
     });
+}
+
+/** Leaving a hub job early: bag and packed medkits are lost, gear isn't damaged, XP is kept. */
+function abandonJob() {
+  const p = save.profile;
+  p.medkits = Math.max(0, p.medkits - (state.medkitsPacked || 0));
+  profile.addXp(p, state.stats.xp || 0);
+  p.missions.failed++;
+  writeSave(save);
+  showHub('You pulled out. The bag stayed behind.');
 }
 
 function speedName() {
@@ -868,7 +1013,7 @@ function showEnd() {
   const s = state.stats;
   let head;
   const tutorial = !!state.tutorial;
-  const hub = ui.fromHub || (tutorial && won);
+  const hub = inStory() && (ui.fromHub || (tutorial && won));
   // Hub jobs: unused packed medkits come home (lost on a knock-out). The tutorial's
   // medkits aren't from your stock, so they cost nothing.
   const packed = ui.fromHub ? state.medkitsPacked : 0;
@@ -915,8 +1060,8 @@ function showEnd() {
       `<span><b>${s.damageDealt}</b>damage</span><span><b>${s.skillsUsed}</b>skills</span></div>
        ${hub ? `<button class="wide primary" data-action="hub">BACK TO THE SAFEHOUSE</button>`
     : `<button class="wide primary" data-action="again">${tutorial ? 'TRY AGAIN' : mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>
-       <button class="wide" data-action="title">CHANGE MISSION OR STYLE</button>`}`,
-    { again: () => startFight(state.gearId, null, state.missionId), title: showTitle, hub: () => showHub() },
+       ${inStory() ? '<button class="wide" data-action="quit">QUIT TO TITLE</button>' : '<button class="wide" data-action="title">CHANGE MISSION OR STYLE (DEV)</button>'}`}`,
+    { again: () => startFight(state.gearId, null, state.missionId), title: showDev, quit: showTitle, hub: () => showHub() },
     !won ? 'lost' : mission ? 'won' : 'cleared');
 }
 

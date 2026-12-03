@@ -101,3 +101,6 @@
 - Merged Visuals batch F (common/skeleton hero looks, kit + skeleton skill icons, mat_blueprints/medkits, item art, bench/locker look) and published. Checked 320x568 + 412x915: all bench tabs, talents, a common-kit fight; no broken images, no overflow; sim 0. Implant/talent icons still to come from Visuals.
 - Batch F add-on merged (implant/talent icons, XP bar, talent tiers, implant slot strip, hub labels fix). XP growth 1.5 -> 1.2 (owner): L10 at 2080 XP, L20 at 15475. Checked 320x568 hub/bench/locker/implants/talents, sim 0.
 - Art batch G merged (3D night city map, warehouse loft hub with PC station -> city map for now, talent blueprint backgrounds, ui_* icons). Checked 412x915 + 320x568, sim 0. Milestone 4 plan sent to owner, awaiting decisions.
+
+## 2026-12-04: game structure
+- Title (animated START), NEW/LOAD with 3 slots (save v7, old save -> slot 1), DEV tab for free play, story-aware pause/end menus, ABANDON JOB. Tested 412x915 + 320x568: migration, load, new game -> tutorial -> hub, overwrite confirm, abandon, dev free play leaves slots untouched; sim 0.
