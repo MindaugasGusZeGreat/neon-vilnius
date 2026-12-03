@@ -29,6 +29,12 @@ export const CONFIG = {
                             // false = it acts straight away (usually attacks) - feedback round 2
   },
 
+  // The hub (milestone 3, owner decisions 2026-12-03).
+  hub: {
+    startGear: ['blades'],           // after the tutorial you own only the Arm Blades
+    damagedStrength: 0.75,           // knocked out: equipped gear hits at 75% until repaired
+    repair: { eddies: 60, scrap: 5 }, // cost to repair one damaged piece of gear
+  },
   medkit: {
     heal: 15,               // HP restored by one medkit
     default: 2,             // medkits per mission until the hub sells them

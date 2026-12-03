@@ -22,6 +22,10 @@ import { loadSave, writeSave } from './save.js';
 import { MISSIONS } from '../data/missions.js';
 import { drawSkyline } from './ui/skyline.js';
 import { TUTORIALS, TUTORIAL_DONE_TEXT } from '../data/tutorial.js';
+import { DISTRICTS } from '../data/districts.js';
+import * as profile from './core/profile.js';
+import { drawHub, HUB_STATIONS } from './ui/hubScene.js';
+import { drawCityMap, cityMapHit } from './ui/cityMap.js';
 
 const $ = (id) => document.getElementById(id);
 const save = loadSave();
@@ -73,14 +77,16 @@ async function boot() {
   showTitle();
 }
 
-function startFight(gearId, forceKinds = null, missionId = null) {
+function startFight(gearId, forceKinds = null, missionId = null, { fromHub = false } = {}) {
+  ui.fromHub = fromHub; // hub runs bank loot / damage gear; free play doesn't touch your profile
   missionId = missionId || save.settings.lastMission || 'backstreets';
   if (!MISSIONS[missionId]) missionId = 'backstreets';
   if (MISSIONS[missionId].gear) gearId = MISSIONS[missionId].gear; // the tutorial hands you its own kit
   else save.settings.lastGear = gearId;
   if (missionId !== 'arena' && missionId !== 'tutorial') save.settings.lastMission = missionId;
   writeSave(save);
-  state = createCombat({ missionId, gearId, forceKinds, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
+  const gearCondition = fromHub ? profile.gearCondition(save.profile, gearId) : 1;
+  state = createCombat({ missionId, gearId, forceKinds, gearCondition, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   clearSelection();
   hud.hideOverlay();
   renderer.setState(state);
@@ -475,9 +481,9 @@ function showTitle() {
      </div>
      <p class="sub">VILNIUS · 2089 · MISSION PROTOTYPE</p>
      <p class="flavor">Vilnius, 2089. The rain hasn't stopped in years. Jobs in Užupis, off the Howl's map. Get in, take what you can, get out at the far end.</p>
-     ${save.progress.tutorialDone ? '' : `<h3>Start here</h3>
+     ${save.progress.tutorialDone ? `<button class="wide primary" data-action="hub">ENTER THE SAFEHOUSE</button>` : `<h3>Start here</h3>
      <button class="mission on" data-action="tutorial"><b>▶ ${MISSIONS.tutorial.name} (tutorial)</b><br><span class="t-dim">${MISSIONS.tutorial.brief}</span></button>`}
-     <h3>${save.progress.tutorialDone ? '1. Mission' : '1. Free play (testing)'}</h3>
+     <h3>1. Free play (testing: any job, any gear; doesn't touch your safehouse)</h3>
      ${missions}
      <h3>2. Play style (starts the mission)</h3>
      <p class="t-dim small">Later this will be the gear you equip at the hub. Every map is new. Enemies: 70% basic, 25% epic, 5% legendary.</p>
@@ -498,9 +504,116 @@ function showTitle() {
       help: () => showHelp(true),
       viewer: () => { location.href = 'viewer.html'; },
       tutorial: () => startFight('blades', null, 'tutorial'),
+      hub: () => showHub(),
     });
   const sky = document.querySelector('#overlay-box .skyline');
   if (sky) drawSkyline(sky);
+}
+
+// ---------------------------------------------------------------- hub
+// The safehouse (milestone 3): a garage-flat in Užupis. Stations: the map
+// table (jobs), the locker (equip gear), the bench (repairs), the bed (title).
+// Rules for money and gear live in src/core/profile.js; the picture comes from
+// src/ui/hubScene.js and the city map from src/ui/cityMap.js (art director).
+
+function walletHtml() {
+  const p = save.profile;
+  return `<div class="nv-stats hub-wallet"><span><b>${p.eddies}</b>eddies</span><span><b>${p.materials.scrap}</b>scrap</span>` +
+    `<span><b>${p.materials.circuits}</b>circuits</span><span><b>${p.materials.chips}</b>rare chips</span></div>`;
+}
+
+function gearLine(id) {
+  const g = GEAR[id];
+  const dmg = profile.isDamaged(save.profile, id);
+  return `<b>${g.name}</b>${dmg ? ` <span class="t-red">DAMAGED (${Math.round(CONFIG.hub.damagedStrength * 100)}% strength)</span>` : ''}`;
+}
+
+function showHub(note = '') {
+  const stations = HUB_STATIONS.map((s) =>
+    `<button class="hub-station" data-action="${s.id}" style="left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;height:${s.h * 100}%">` +
+    `<span>${s.label}</span></button>`).join('');
+  hud.showOverlay(
+    `<h2>SAFEHOUSE · UŽUPIS</h2>
+     ${walletHtml()}
+     <div class="hub-scene-wrap"><canvas class="hub-scene" aria-hidden="true"></canvas>${stations}</div>
+     <p>Wearing: ${gearLine(save.profile.equipped)}</p>
+     ${note ? `<p class="t-yellow">${note}</p>` : ''}`,
+    {
+      map: showCityMap,
+      locker: showLocker,
+      bench: showBench,
+      bed: showTitle,
+    });
+  const cv = document.querySelector('#overlay-box .hub-scene');
+  if (cv) drawHub(cv, {});
+}
+
+function showLocker() {
+  const p = save.profile;
+  const rows = p.owned.map((id) =>
+    `<button class="loadout dir-${GEAR[id].slot}${id === p.equipped ? ' on' : ''}" data-action="equip" data-arg="${id}">` +
+    `${gearLine(id)}${id === p.equipped ? ' <span class="t-dim">(wearing)</span>' : ''}<br><span class="t-dim">${GEAR[id].desc}</span></button>`).join('');
+  hud.showOverlay(
+    `<h2>LOCKER</h2>
+     <p class="t-dim small">The gear you wear decides your skills on a job. New gear comes from jobs and, later, shops.</p>
+     ${rows}
+     <button class="wide" data-action="back">BACK</button>`,
+    {
+      equip: (id) => { profile.equip(p, id); writeSave(save); showLocker(); },
+      back: () => showHub(),
+    });
+}
+
+function showBench() {
+  const p = save.profile;
+  const cost = profile.repairCost();
+  const costText2 = `${cost.eddies} eddies + ${cost.scrap} scrap`;
+  const rows = p.damaged.length
+    ? p.damaged.map((id) => {
+      const ok = profile.canAfford(p, cost);
+      return `<div class="nv-panel"><p>${gearLine(id)}</p>
+        <button class="wide${ok ? ' primary' : ''}" data-action="fix" data-arg="${id}" ${ok ? '' : 'disabled'}>REPAIR · ${costText2}</button>
+        ${ok ? '' : '<p class="t-dim small">Not enough. Run a job for eddies and scrap; damaged gear still works, just weaker.</p>'}</div>`;
+    }).join('')
+    : '<p>Everything you own is in working order.</p>';
+  hud.showOverlay(
+    `<h2>BENCH</h2>${walletHtml()}${rows}<button class="wide" data-action="back">BACK</button>`,
+    {
+      fix: (id) => { profile.repair(p, id); writeSave(save); showBench(); },
+      back: () => showHub(),
+    });
+}
+
+function cityData() {
+  return { districts: DISTRICTS.map((d) => ({ ...d, missions: d.missions.length })) };
+}
+
+function showCityMap(selected = 'uzupis') {
+  const sel = DISTRICTS.find((d) => d.id === selected) || DISTRICTS[0];
+  const jobs = sel.missions.length
+    ? sel.missions.map((id) => `<button class="mission" data-action="job" data-arg="${id}"><b>${MISSIONS[id].name}</b><br><span class="t-dim">${MISSIONS[id].brief}</span></button>`).join('')
+    : `<p class="t-dim">${sel.state === 'locked' ? 'Locked. The way in opens in a later update.' : 'No jobs here right now.'}</p>`;
+  hud.showOverlay(
+    `<h2>CITY MAP</h2>
+     <canvas class="city-map" aria-label="Map of Vilnius: tap a district"></canvas>
+     <h3>${sel.name} <span class="t-dim small">· ${sel.role}</span></h3>
+     <p class="t-dim small">You go in wearing ${gearLine(save.profile.equipped)}.</p>
+     ${jobs}
+     <button class="wide" data-action="back">BACK TO SAFEHOUSE</button>`,
+    {
+      job: (id) => startFight(save.profile.equipped, null, id, { fromHub: true }),
+      back: () => showHub(),
+    });
+  const cv = document.querySelector('#overlay-box .city-map');
+  if (!cv) return;
+  const data = cityData();
+  cv.addEventListener('click', (e) => {
+    const r = cv.getBoundingClientRect();
+    const id = cityMapHit(cv, data, e.clientX - r.left, e.clientY - r.top);
+    if (id && id !== selected) showCityMap(id);
+  });
+  const frame = (t) => { if (!cv.isConnected) return; drawCityMap(cv, data, t); requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
 }
 
 function showHelp(fromTitle) {
@@ -566,12 +679,25 @@ function showEnd() {
   const s = state.stats;
   let head;
   const tutorial = !!state.tutorial;
+  const hub = ui.fromHub || (tutorial && won);
+  if (hub && won) profile.bankLoot(save.profile, state.bag);
+  if (hub && !won) profile.knockedOut(save.profile);
+  writeSave(save);
   if (won && tutorial) {
     save.progress.tutorialDone = true;
     writeSave(save);
     head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>
       <p>${TUTORIAL_DONE_TEXT}</p>
       <h3>Loot brought back</h3>${hud.bagHtml(state.bag)}`;
+  } else if (won && hub) {
+    head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>
+      <p>The loading door grinds shut behind you. Rain, sirens, and the weight of what you carried out.</p>
+      <h3>Banked at the safehouse</h3>${hud.bagHtml(state.bag)}`;
+  } else if (!won && hub) {
+    head = `<h2 class="nv-state" data-text="FLATLINED">FLATLINED</h2>
+      <p>Your vitals drop to zero. A trauma crew drags you out and you wake up in the safehouse, patched and aching.</p>
+      <p class="t-red">Everything you were carrying is gone (${state.bag.length} item${state.bag.length === 1 ? '' : 's'}).</p>
+      <p>Your ${GEAR[state.gearId].name} came back <b>damaged</b> (${Math.round(CONFIG.hub.damagedStrength * 100)}% strength). Repair it at the bench.</p>`;
   } else if (won && mission) {
     head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>
       <p>The loading door grinds shut behind you. Rain, sirens, and the weight of what you carried out.</p>
@@ -589,9 +715,10 @@ function showEnd() {
   hud.showOverlay(
     head + `<div class="nv-stats"><span><b>${state.turn}</b>turns</span><span><b>${s.kills}</b>kills</span>` +
       `<span><b>${s.damageDealt}</b>damage</span><span><b>${s.skillsUsed}</b>skills</span></div>
-       <button class="wide primary" data-action="again">${tutorial ? (won ? 'PLAY IT AGAIN' : 'TRY AGAIN') : mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>
-       <button class="wide" data-action="title">${tutorial && won ? 'CONTINUE' : 'CHANGE MISSION OR STYLE'}</button>`,
-    { again: () => startFight(state.gearId, null, state.missionId), title: showTitle },
+       ${hub ? `<button class="wide primary" data-action="hub">BACK TO THE SAFEHOUSE</button>`
+    : `<button class="wide primary" data-action="again">${tutorial ? 'TRY AGAIN' : mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>
+       <button class="wide" data-action="title">CHANGE MISSION OR STYLE</button>`}`,
+    { again: () => startFight(state.gearId, null, state.missionId), title: showTitle, hub: () => showHub() },
     !won ? 'lost' : mission ? 'won' : 'cleared');
 }
 

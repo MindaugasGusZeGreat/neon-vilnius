@@ -2,6 +2,8 @@
 
 > Working title. This file is the single source of truth for the project. Read it fully before writing any code, and re-read it at the start of every session.
 
+**New chat? Read team/CONTEXT.md, then team/HANDOFF.md (current state and next steps) before anything else.**
+
 Story, world, map, towers and bosses are defined in STORY.md — read it before writing any story, level, enemy or boss content.
 
 ## Who you are working with

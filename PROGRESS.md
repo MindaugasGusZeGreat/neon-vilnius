@@ -5,7 +5,7 @@
 
 ## Status
 
-Milestone 1 is signed off. Milestone 2 (mission prototype) is built; **feedback round 12 on it is built, tested and published. Waiting for the owner's feedback.**
+Milestones 1 and 2 are done (chats cleared 2026-12-03). **Milestone 3 in progress:** the tutorial is live; the hub base is live (placeholder hub/map art until the art director's versions land). See team/HANDOFF.md for next steps.
 
 ## Done
 
@@ -272,6 +272,19 @@ Owner: maps too big for testing, walking too slow, no need for the camera to jum
 - Until it's done, the title screen shows "Start here" at the top. The other missions stay available as "Free play (testing)". Replay it from DEV TOOLS.
 - Tested: a full scripted run (stash, sneak kill, yard fight, extraction, save flag), sim problems 0, no console errors.
 - Next step: the hub base.
+
+## Milestone 3, step 2: hub base (2026-12-03)
+- After the tutorial, the title shows ENTER THE SAFEHOUSE. The safehouse shows money and materials and four stations:
+  - map table: city map, then a district, then its jobs;
+  - locker: equip owned gear;
+  - bench: repair damaged gear;
+  - bed: back to the title.
+- Jobs started from the hub:
+  - Extract: your loot is banked as eddies and materials.
+  - Knocked out: the bag is lost and the gear you wore comes back damaged (75% strength) until repaired at the bench (60 eddies + 5 scrap).
+- You own only the Arm Blades after the tutorial. Free play on the title stays for testing and never touches the safehouse.
+- Save version 4 (profile). Lizdeika's tutorial lines are now a "secure call" panel with his portrait (art director).
+- Tested: extract and bank, knock-out and damage, bench repair (gear back to full strength), old save upgraded, sim problems 0, no console errors.
 
 ## Next
 - Owner feedback on round 12 (map art, movement, medkits).
