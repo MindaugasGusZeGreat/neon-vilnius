@@ -9,8 +9,8 @@
 ## State
 
 - **Live, up to the latest `main`:** the tutorial, the hub base (profile, banking, damage and repair, hub/locker/bench/city map screens), the Lizdeika secure-call panel and the tutorial map art. Hub loop tested end to end.
-- **`src/ui/hubScene.js` and `src/ui/cityMap.js` are still PLACEHOLDERS.** The art director replaces them (same exports, spec below).
-- **The Visuals chat** was cleared by the owner on 2026-12-03 and restarted on the hub art. Its WIP is on `visuals` (f079681 code, b11dceb notes in ART_NOTES.md "Hub art in progress"). Wait for its hand-off, then merge and wire it in.
+- **Hub art is live** (merged 79e54cb, 2026-12-03): isometric cutaway hub (`src/ui/hubScene.js`) and neon schematic city map (`src/ui/cityMap.js`). Tested at 412×915: hub → map → district tap → back, locker, bench; sim problems 0. Check page: tests/hub_scene.html.
+- **The Visuals chat** is idle after the hub art; give it the next art batch when milestone 3 needs one.
 
 ## Owner decisions for the hub (2026-12-03)
 
@@ -26,13 +26,7 @@
 
 ## Next steps (in order)
 
-1. When Visuals hands off the hub art, review it, merge `visuals` with `--no-ff`, test the hub at 412×915 and publish. The modules must keep these exports:
-   - `src/ui/hubScene.js`: `drawHub(canvas, opts)` and `HUB_STATIONS` (id, x, y, w, h,
-     label in canvas fractions, ids map/bed/locker/bench).
-   - `src/ui/cityMap.js`: `drawCityMap(canvas, data, t)` and
-     `cityMapHit(canvas, data, px, py)`.
-   - `data` is `{ districts: [{ id, name, theme, x, y, state, missions }] }`.
-2. Then the rest of milestone 3: gear drops or a shop (so more gear can be owned), medkits bought at
+1. The rest of milestone 3: gear drops or a shop (so more gear can be owned), medkits bought at
    the hub, implant slots and the first talent tree. Ask the owner about the implant slot count
    when you get there.
 

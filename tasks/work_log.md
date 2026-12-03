@@ -82,3 +82,6 @@
 - Published the hub base, the Lizdeika call panel and the tutorial map art to main. The hub loop was tested at 412×915 (bank, knock-out and damage, repair), and the live site was checked.
 - The Visuals chat hit the usage limit mid hub art. It committed WIP (f079681) and notes (b11dceb), the owner cleared it, and the PM restarted it on the hub art.
 - Lesson: the PM can't clear the Visuals chat (Remote Control is connected, and auto mode refuses its self-clear). The owner types /clear.
+
+## 2026-12-03 (evening): hub art live
+- Merged Visuals hub art (isometric cutaway hub, neon schematic city map, 3:4 hub wrap) as 79e54cb and published. Checked at 412×915: hub, map, district tap, locker, bench; sim problems 0. Next: rest of M3 (gear drops/shop, hub medkits, implants, first talent tree).

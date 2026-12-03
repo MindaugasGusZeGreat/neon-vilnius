@@ -5,7 +5,7 @@
 
 ## Status
 
-Milestones 1 and 2 are done (chats cleared 2026-12-03). **Milestone 3 in progress:** the tutorial is live; the hub base is live (placeholder hub/map art until the art director's versions land). See team/HANDOFF.md for next steps.
+Milestones 1 and 2 are done (chats cleared 2026-12-03). **Milestone 3 in progress:** the tutorial is live; the hub base is live with its final art (isometric hub, neon city map). See team/HANDOFF.md for next steps.
 
 ## Done
 
