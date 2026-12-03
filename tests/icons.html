@@ -19,7 +19,7 @@
   .ic span { font-size: 10px; color: var(--dim); }
 </style></head>
 <body>
-<h1>SKILL ICONS</h1>
+<h1>SKILL ICONS · MATERIALS · ITEMS</h1>
 <p>One 24×24 pixel-art icon per gear skill, from tools/make_skill_icons.py, shown at 1×, 2× (card size) and 3×,
 plus 2× on a lighter panel to check the outline. Gear colours: pink melee, orange guns, purple hacking. Effects
 use the board's status colours.</p>
@@ -28,6 +28,7 @@ use the board's status colours.</p>
   import { GEAR } from '../data/gear.js';
   import { ASSETS } from '../data/assets.js';
   import { skillIcon } from '../data/skill_icons.js';
+  import { SKELETONS } from '../data/skeletons.js';
   const out = document.getElementById('out');
   for (const [id, g] of Object.entries(GEAR)) {
     const h = document.createElement('h2');
@@ -46,5 +47,23 @@ use the board's status colours.</p>
     }
     out.appendChild(row);
   }
+  // Skeleton skills (looked up by skeleton id), loot materials and item art.
+  function section(title, items) {
+    const h = document.createElement('h2'); h.textContent = title; out.appendChild(h);
+    const row = document.createElement('div'); row.className = 'row';
+    for (const [name, key, sub] of items) {
+      const src = '../' + ASSETS[key];
+      const d = document.createElement('div'); d.className = 'ic';
+      d.innerHTML = `<div class="sizes"><img src="${src}" width="24" height="24"><img src="${src}" width="48" height="48">` +
+        `<img src="${src}" width="72" height="72"><span class="on-light"><img src="${src}" width="48" height="48"></span></div>` +
+        `<b>${name}</b><span>${sub}</span>`;
+      row.appendChild(d);
+    }
+    out.appendChild(row);
+  }
+  section('SKELETON SKILLS', Object.entries(SKELETONS).filter(([, s]) => s.skill)
+    .map(([id, s]) => [s.skill.name, skillIcon(id, s.skill), `${s.name} · cost ${s.skill.cost}`]));
+  section('MATERIALS', Object.keys(ASSETS).filter((k) => k.startsWith('mat_')).map((k) => [k.slice(4), k, k]));
+  section('ITEMS (bench / locker)', Object.keys(ASSETS).filter((k) => k.startsWith('item_')).map((k) => [k.slice(5), k, k]));
 </script>
 </body></html>

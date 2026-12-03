@@ -583,11 +583,283 @@ def mat_chips():
     return ic
 
 
-ITEMS = {'eddies': mat_eddies, 'scrap': mat_scrap, 'circuits': mat_circuits, 'chips': mat_chips}
+# ------------------------------------------------- common kit (cheap, cyan kit colour #2be4ff)
+KIT = [hexc(c) for c in ('0a4652', '127e92', '2be4ff', '9af2ff', 'eafcff')]
+# skeleton skills: aquamarine (#7fffd4, the dir-skel colour)
+AQUA = [hexc(c) for c in ('0e5a48', '1ea084', '7fffd4', 'c0ffec', 'f0fffa')]
+DULL = [hexc(c) for c in ('1a1d24', '2e333e', '4a515e', '6e7684', 'a2aab8')]
+BONE = [hexc(c) for c in ('2a2c34', '4a4e5a', '7a8092', 'a8b0c2', 'd8e0ee')]
+
+
+def pistol(ic, x, y, body=GUNMETAL):
+    """A compact pistol pointing right, 12 long, 9 tall."""
+    ic.rect(x, y, 12, 4, lambda xx, yy: lit(body, xx, yy, x, y, x + 12, y + 4))   # slide
+    ic.line(x + 1, y, x + 10, y, body[4])
+    ic.poly([(x + 1, y + 4), (x + 6, y + 4), (x + 5, y + 10), (x + 1, y + 10)], lambda xx, yy: lit(body, xx, yy, x, y + 4, x + 6, y + 10))  # grip
+    ic.rect(x + 6, y + 4, 3, 2, body[1])                                             # trigger guard
+    ic.put(x + 2, y + 7, KIT[2])
+
+
+def punch():
+    ic = Icon()
+    # a plain dull-steel fist, cheap tape on the wrist
+    w, h, x, y = 11, 10, 9, 7
+    ic.rect(x, y + 1, w, h - 1, lambda xx, yy: lit(DULL, xx, yy, x, y, x + w, y + h))
+    for k in range(4):
+        ky = y + 1 + k * (h - 1) // 4
+        ic.put(x + w, ky + 1, DULL[2]); ic.put(x + w - 1, ky, DULL[4])
+        if k:
+            ic.line(x + 3, ky, x + w - 1, ky, DULL[1])
+    ic.rect(x + 1, y + h - 2, 4, 2, DULL[3])
+    ic.rect(x - 5, y + 2, 5, h - 3, lambda xx, yy: hexc('c8c0a8') if (xx + yy) % 3 else hexc('9a9480'))  # tape
+    ic.outline()
+    for yy, x0 in ((9, 0), (12, 0), (15, 1)):
+        speed(ic, x0, x0 + 4, yy, KIT[3])
+    for px, py in ((22, 9), (23, 12), (22, 15)):
+        ic.put(px, py, KIT[4])
+    return ic
+
+
+def pistol_shot():
+    ic = Icon()
+    pistol(ic, 2, 8)
+    ic.outline()
+    burst(ic, 17, 9, 4, SHOCK, 6)
+    ic.line(19, 9, 23, 9, KIT[4])
+    ic.line(18, 7, 23, 5, KIT[3][:3] + (160,))
+    return ic
+
+
+def simple_hack():
+    ic = Icon()
+    chip(ic, 3, 12, 10, 8, KIT)
+    ic.outline()
+    # one weak signal wave going out
+    for r, a in ((5, 230), (8, 170), (11, 110)):
+        ic.ring(8, 16, r, r + 0.9, lambda x, y, aa, a=a: KIT[3][:3] + (a,), 290, 350)
+    ic.put(20, 5, KIT[4])
+    return ic
+
+
+def armor():
+    ic = Icon()
+    # a plain vest plate with rivets and a cyan edge
+    pts = [(5, 3), (10, 5), (14, 5), (19, 3), (20, 14), (12, 22), (4, 14)]
+    ic.poly(pts, lambda x, y: lit(DULL, x, y, 4, 3, 20, 22))
+    ic.line(12, 6, 12, 20, DULL[1])
+    for px, py in ((7, 6), (17, 6), (7, 13), (17, 13)):
+        ic.put(px, py, DULL[4])
+    ic.outline()
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        if a[1] >= 3 and b[1] > 5:
+            ic.line(a[0], a[1], b[0], b[1], KIT[2])
+    return ic
+
+
+# ------------------------------------------------- skeleton skills (aquamarine)
+def plating():
+    ic = Icon()
+    # three overlapping chrome plates locking over a frame
+    for k, (x, y) in enumerate(((3, 4), (8, 8), (13, 12))):
+        ic.poly([(x, y + 2), (x + 4, y), (x + 8, y + 2), (x + 8, y + 7), (x + 4, y + 9), (x, y + 7)],
+                lambda xx, yy, x=x, y=y: lit(STEEL, xx, yy, x, y, x + 8, y + 9))
+        ic.line(x + 1, y + 2, x + 4, y + 1, STEEL[4])
+    ic.outline()
+    for (x, y) in ((3, 4), (8, 8), (13, 12)):
+        ic.line(x, y + 7, x + 4, y + 9, AQUA[2]); ic.line(x + 4, y + 9, x + 8, y + 7, AQUA[2])
+    ic.glow(12, 12, 12, AQUA[2], 50)
+    return ic
+
+
+def reflex_step():
+    ic = Icon()
+    # a figure side-stepping, with two afterimages and a small guard arc
+    def fig(x, col):
+        ic.disc(x, 5, 2.4, col)
+        ic.poly([(x - 3, 8), (x + 3, 8), (x + 2, 15), (x - 2, 15)], col)
+        ic.line(x - 1, 15, x - 4, 21, col, 2); ic.line(x + 1, 15, x + 4, 20, col, 2)
+    fig(6, AQUA[1][:3] + (90,))
+    fig(10, AQUA[2][:3] + (150,))
+    fig(16, lambda *a: STEEL[3])
+    ic.outline()
+    ic.line(15, 5, 18, 5, ORANGE[3])  # smart-optic eye
+    ic.ring(16, 12, 7, 7.8, lambda x, y, a: AQUA[3], 300, 60)
+    return ic
+
+
+def ghost_signal():
+    ic = Icon()
+    # a hooded silhouette fading out, signal arcs dropping away
+    def body(x, y):
+        if y > 14:
+            return AQUA[2][:3] + (110,) if (x + y) % 2 == 0 else (0, 0, 0, 0)
+        return AQUA[2] if x < 13 else AQUA[1]
+    ic.disc(11, 6, 4, lambda x, y, d: body(x, y))
+    ic.poly([(5, 10), (17, 10), (18, 22), (4, 22)], body)
+    ic.line(9, 6, 13, 6, PURPLE[3])  # visor
+    ic.outline()
+    for r, a in ((4, 200), (7, 130), (10, 70)):
+        ic.ring(20, 4, r, r + 0.9, lambda x, y, aa, a=a: AQUA[4][:3] + (a,), 90, 180)
+    return ic
+
+
+# ------------------------------------------------- new materials
+def mat_blueprints():
+    ic = Icon()
+    # a blueprint sheet, half rolled, grid and white schematic lines
+    ic.rect(3, 5, 16, 14, lambda x, y: hexc('1a4e9a') if (x % 4 and y % 4) else hexc('2a64b8'))
+    ic.rect(3, 4, 16, 1, hexc('3a78d0'))
+    ic.disc(20, 12, 3.6, lambda x, y, d: hexc('4a8ae0') if d < 1.5 else hexc('2a64b8') if d < 2.8 else hexc('163e80'))
+    ic.ring(7, 11, 2, 2.8, hexc('e8f2ff'))
+    ic.line(9, 11, 15, 11, hexc('e8f2ff')); ic.line(15, 8, 15, 15, hexc('e8f2ff'))
+    ic.line(5, 16, 11, 16, hexc('9ac4ff'))
+    ic.outline()
+    return ic
+
+
+def mat_medkits():
+    ic = Icon()
+    # a hard-shell stim case with a green plus and a handle
+    ic.rect(8, 4, 8, 3, GUNMETAL[2]); ic.rect(10, 5, 4, 2, (0, 0, 0, 0))
+    ic.rect(3, 7, 18, 13, lambda x, y: lit(STEEL, x, y, 3, 7, 21, 20))
+    ic.line(3, 11, 20, 11, STEEL[1])
+    ic.rect(10, 12, 4, 7, TOXIC[2]); ic.rect(8, 14, 8, 3, TOXIC[2])
+    ic.put(10, 12, TOXIC[4]); ic.put(8, 14, TOXIC[3])
+    ic.outline()
+    ic.glow(12, 15, 8, TOXIC[2], 40)
+    return ic
+
+
+# ------------------------------------------------- item art (bench / locker)
+def torso(ic, frame, accent, eye=CYAN, wide=0):
+    """A cyber-skeleton bust on its stand: head, neck, ribcage, shoulders."""
+    ic.rect(10, 20, 4, 2, GUNMETAL[2]); ic.rect(7, 22, 10, 2, GUNMETAL[1])          # stand
+    ic.rect(11, 17, 2, 3, frame[2])                                                  # spine
+    ic.poly([(6 - wide, 8), (18 + wide, 8), (16, 17), (8, 17)], lambda x, y: lit(frame, x, y, 6, 8, 18, 17))
+    for y in (10, 12, 14):
+        ic.line(8 - (y < 12) * wide, y, 16 + (y < 12) * wide, y, frame[1])
+    ic.line(12, 9, 12, 16, frame[3])
+    ic.disc(12, 4, 3.2, lambda x, y, d: lit(frame, x, y, 9, 1, 15, 7))
+    ic.rect(11, 7, 2, 1, frame[1])
+    ic.line(10, 4, 14, 4, eye[2])
+    ic.disc(5 - wide, 9, 2.2 + wide * 0.4, lambda x, y, d: lit(frame, x, y, 3, 7, 7, 11))
+    ic.disc(19 + wide, 9, 2.2 + wide * 0.4, lambda x, y, d: lit(frame, x, y, 17, 7, 21, 11))
+    ic.outline()
+    ic.put(12, 11, accent[3]); ic.put(12, 13, accent[2]); ic.put(12, 15, accent[2])
+
+
+def item_common():
+    ic = Icon(); torso(ic, BONE, KIT)
+    ic.put(8, 16, hexc('c8c0a8')); ic.put(9, 16, hexc('c8c0a8'))  # tape repair
+    return ic
+
+
+def item_chrome():
+    ic = Icon(); torso(ic, STEEL, PINK, wide=1)
+    ic.put(4, 8, PINK[3]); ic.put(20, 8, PINK[3])
+    return ic
+
+
+def item_ballistic():
+    ic = Icon(); torso(ic, GUNMETAL, ORANGE)
+    ic.put(14, 3, ORANGE[3]); ic.put(14, 4, ORANGE[2])           # smart-optic monocle
+    ic.line(4, 12, 8, 17, ORANGE[1]); ic.line(20, 12, 16, 17, ORANGE[1])  # stabiliser struts
+    return ic
+
+
+def item_netrunner():
+    ic = Icon(); torso(ic, [hexc(c) for c in ('1a1030', '2e1e52', '4a3278', '6e52a6', 'a88ae0')], PURPLE, eye=PURPLE)
+    ic.line(14, 1, 17, 0, STEEL[3]); ic.put(17, 0, PINK[3])      # antenna
+    ic.glow(12, 12, 11, PURPLE[2], 45)
+    return ic
+
+
+def item_fists():
+    ic = Icon()
+    fist(ic, 9, 7, PINK, big=True)
+    ic.rect(3, 8, 6, 9, lambda x, y: lit(GUNMETAL, x, y, 3, 8, 9, 17))
+    ic.line(4, 9, 4, 15, ORANGE[2]); ic.line(6, 9, 6, 15, ORANGE[1])  # pistons
+    ic.outline()
+    return ic
+
+
+def item_blades():
+    ic = Icon()
+    ic.rect(2, 15, 8, 6, lambda x, y: lit(GUNMETAL, x, y, 2, 15, 10, 21))
+    ic.line(3, 16, 9, 16, PINK[2])
+    arm_blade(ic, 9, 15, 22, 2)
+    ic.outline()
+    ic.glow(16, 8, 8, PINK[2], 40)
+    return ic
+
+
+def item_shotgun():
+    ic = Icon()
+    shotgun(ic, 3, 8)
+    for k in range(3):
+        ic.rect(5 + k * 3, 17, 2, 4, lambda x, y: hexc('ff3355') if y < 19 else BRASS[2])
+    ic.outline()
+    return ic
+
+
+def item_machinegun():
+    ic = Icon()
+    ic.rect(1, 9, 6, 4, lambda x, y: lit(GUNMETAL, x, y, 1, 9, 7, 13))               # stock
+    ic.rect(7, 8, 9, 5, lambda x, y: lit(GUNMETAL, x, y, 7, 8, 16, 13))              # receiver
+    ic.rect(16, 9, 7, 3, lambda x, y: GUNMETAL[3] if y == 9 else GUNMETAL[1])        # shroud
+    ic.rect(9, 6, 5, 1, GUNMETAL[2])                                                 # carry handle
+    ic.disc(11, 16, 3.5, lambda x, y, d: lit(BRASS, x, y, 8, 13, 15, 20))           # drum
+    ic.line(18, 12, 16, 18, GUNMETAL[1]); ic.line(21, 12, 22, 18, GUNMETAL[1])       # bipod
+    ic.outline()
+    ic.put(15, 9, ORANGE[3])
+    return ic
+
+
+def item_sniper():
+    ic = Icon()
+    ic.rect(1, 12, 6, 4, lambda x, y: lit(GUNMETAL, x, y, 1, 12, 7, 16))
+    ic.rect(7, 11, 7, 4, lambda x, y: lit(GUNMETAL, x, y, 7, 11, 14, 15))
+    ic.rect(14, 12, 9, 2, lambda x, y: GUNMETAL[3] if y == 12 else GUNMETAL[1])
+    ic.rect(7, 7, 7, 3, lambda x, y: lit(GUNMETAL, x, y, 7, 7, 14, 10))              # scope
+    ic.rect(14, 7, 1, 3, CYAN[2])
+    ic.line(15, 15, 13, 20, GUNMETAL[1])
+    ic.outline()
+    ic.put(14, 8, CYAN[4])
+    return ic
+
+
+def item_hacking():
+    ic = Icon()
+    # a quickhack deck: slab with a purple screen and a cable to a jack
+    ic.rect(3, 6, 18, 11, lambda x, y: lit(GUNMETAL, x, y, 3, 6, 21, 17))
+    ic.rect(5, 8, 10, 6, lambda x, y: PURPLE[1] if (x + y) % 2 else PURPLE[0])
+    for k, w in ((9, 6), (11, 4)):
+        ic.line(6, k, 6 + w, k, PURPLE[3])
+    for k in range(3):
+        ic.put(17, 9 + k * 2, CYAN[3])
+    ic.line(12, 17, 12, 20, GUNMETAL[2]); ic.line(12, 20, 18, 21, GUNMETAL[2])
+    ic.rect(18, 20, 3, 3, STEEL[3])
+    ic.outline()
+    ic.glow(10, 11, 9, PURPLE[2], 45)
+    return ic
+
+
+ITEMS = {'eddies': mat_eddies, 'scrap': mat_scrap, 'circuits': mat_circuits, 'chips': mat_chips,
+         'blueprints': mat_blueprints, 'medkits': mat_medkits}
+
+# Skeletons and weapons as items (bench BUILD/UPGRADE, locker): item_<id>.
+ITEM_ART = {'common': item_common, 'chrome': item_chrome, 'ballistic': item_ballistic, 'netrunner': item_netrunner,
+            'fists': item_fists, 'blades': item_blades, 'shotgun': item_shotgun, 'machinegun': item_machinegun,
+            'sniper': item_sniper, 'hacking': item_hacking}
 
 
 # gear id -> skill name -> drawing function
 SKILLS = {
+    'common': {'Punch': punch, 'Pistol': pistol_shot, 'Simple Hack': simple_hack, 'Armor': armor},
+    # skeleton skills are looked up by skeleton id (hud.js)
+    'chrome': {'Plating': plating},
+    'ballistic': {'Reflex Step': reflex_step},
+    'netrunner': {'Ghost Signal': ghost_signal},
     'fists': {'Jab': jab, 'Haymaker': haymaker, 'Ground Slam': ground_slam, 'Servo Sprint': servo_sprint},
     'blades': {'Slash': slash, 'Lunge': lunge, 'Whirl': whirl, 'Optic Camo': optic_camo},
     'shotgun': {'Blast': blast, 'Roll Shot': lambda: roll_shot('shotgun'), 'Explosive Shell': explosive_shell, 'Shock Shell': shock_shell},
@@ -614,8 +886,12 @@ def main():
         rel = f'items/{kind}.png'
         write_png(rel, fn().px)
         assets.append((f'mat_{kind}', f'assets/{rel}'))
+    for iid, fn in ITEM_ART.items():
+        rel = f'items/item_{iid}.png'
+        write_png(rel, fn().px)
+        assets.append((f'item_{iid}', f'assets/{rel}'))
     out = ['// Skill icons written by tools/make_skill_icons.py (do not edit by hand: rerun the tool).',
-           '// One 24x24 icon per gear skill, plus loot material icons (mat_*).',
+           '// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*) and item art (item_*).',
            '// data/assets.js includes SKILL_ICON_ASSETS;',
            '// the UI looks icons up with skillIcon(gearId, def). Check them all: tests/icons.html.',
            'export const SKILL_ICON_ASSETS = {']
