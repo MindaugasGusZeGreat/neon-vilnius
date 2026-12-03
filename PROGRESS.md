@@ -245,6 +245,12 @@ Owner: maps too big for testing, walking too slow, no need for the camera to jum
 - **Published:** art batches A and B (camera, labels, truck, compact HUD, safe areas, hero readability). **Fixed:** during the enemy turn, the info line and the turn chip showed
   different turn numbers.
 
+## Walking fixes (owner, 2026-12-03)
+- Loot no longer vanishes when you tap to walk to it: it stays on screen until you arrive and pick it up.
+- You can only walk through squares you have already seen (no blind marches into the fog).
+- You walk one square at a time: tap the map while walking to stop. You also stop by yourself when a new enemy comes into view ("ENEMY IN SIGHT").
+- Sim: problems 0. Missions take ~18 turns instead of ~14 because bots stop more often.
+
 ## Next
 - Owner feedback on round 12 (map art, movement, medkits).
 - Planned structure (owner, round 12): the first mission is a tutorial map; finishing it unlocks the hub/safehouse; from the hub you see the whole city map and choose where to go. This shapes milestone 3/4.

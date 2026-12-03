@@ -8,7 +8,7 @@ import { CONFIG } from '../../data/config.js';
 import { MAPS } from '../../data/maps.js';
 import { MISSIONS } from '../../data/missions.js';
 import { generateMap } from './mapgen.js';
-import { initFog, updateFog } from './fog.js';
+import { initFog, updateFog, isRevealed } from './fog.js';
 import { rollItems, addPile, pickUpAt } from './loot.js';
 import { updateAlarm, runWaves } from './waves.js';
 import { GEAR, RESOURCE } from '../../data/gear.js';
@@ -101,7 +101,12 @@ function startPlayerTurn(state, events) {
 /** Squares the hero can still reach this turn. */
 export function heroReach(state) {
   const h = getHero(state);
-  return findReachable(state.grid, h, h.moveLeft, { blocked: blockedKeys(state, [h.id]) });
+  const units = blockedKeys(state, [h.id]);
+  // Owner, 2026-12-03: you only walk through squares you have already seen, so a
+  // long walk never marches you blind into enemies beyond the fog.
+  const seen = state.fog && state.fog.seen;
+  const blocked = seen ? { has: (k) => units.has(k) || !seen[k] } : units;
+  return findReachable(state.grid, h, h.moveLeft, { blocked });
 }
 
 /**
@@ -116,17 +121,30 @@ export function playerMove(state, x, y) {
   const k = key(state.grid, x, y);
   if (!reach.has(k) || (x === hero.x && y === hero.y)) return events;
   const walked = [];
+  // Enemies you can already see. If a new one comes into view on the way, you
+  // stop there (owner, 2026-12-03) so you can decide what to do.
+  const known = new Set(livingEnemies(state).filter((u) => isRevealed(state, u)).map((u) => u.id));
+  let sighted = [];
   for (const p of pathTo(reach, k)) {
     faceToward(hero, p);
     hero.x = p.x;
     hero.y = p.y;
     walked.push(p);
     if (spottersOf(state, hero).length) break;
+    if (state.fog) {
+      updateFog(state);
+      sighted = livingEnemies(state).filter((u) => !known.has(u.id) && isRevealed(state, u)).map((u) => u.id);
+      if (sighted.length) break;
+    }
   }
   hero.moveLeft -= walked.length;
   hero.stepsThisTurn = (hero.stepsThisTurn || 0) + walked.length;
   if (walked.length) hero.movedThisTurn = true;
   events.push({ t: 'move', id: hero.id, path: walked });
+  if (sighted.length) {
+    events.push({ t: 'sighted', ids: sighted });
+    events.push({ t: 'text', id: hero.id, text: 'ENEMY IN SIGHT', color: '#ffe14d' });
+  }
   // Grab loot from every square walked over.
   const end = { x: hero.x, y: hero.y };
   for (const p of walked) { hero.x = p.x; hero.y = p.y; pickUpAt(state, hero, events); }

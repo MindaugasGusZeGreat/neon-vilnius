@@ -181,6 +181,8 @@ function defaultInfo() {
 // ---------------------------------------------------------------- input
 
 function onTileTap(tx, ty) {
+  // While walking, any tap on the map stops you after the current step.
+  if (ui.walking) { ui.stopWalk = true; return; }
   if (!state || ui.busy || state.phase !== 'player') return;
   const g = state.grid;
   const hero = getHero(state);
@@ -289,10 +291,36 @@ function tryUseSelf(i) {
 
 // ---------------------------------------------------------------- actions
 
-function doMove(x, y) {
-  const events = playerMove(state, x, y);
+/**
+ * Walks one square at a time (each step is its own rules move), so a tap on the
+ * map can stop you, and you stop by yourself when you're spotted or a new enemy
+ * comes into view (owner, 2026-12-03).
+ */
+async function doMove(x, y) {
+  const path = ui.pendingMove && ui.pendingMove.path ? ui.pendingMove.path : pathTo(heroReach(state), key(state.grid, x, y));
   clearSelection();
-  run(events);
+  ui.walking = true;
+  ui.stopWalk = false;
+  let why = '';
+  try {
+    for (let i = 0; i < path.length; i++) {
+      if (ui.stopWalk) { why = 'tap'; break; }
+      const p = path[i];
+      const events = playerMove(state, p.x, p.y);
+      if (!events.length) break;
+      await run(events);
+      const h = getHero(state);
+      if (state.phase !== 'player' || !h || h.x !== p.x || h.y !== p.y) break;
+      if (events.some((e) => e.t === 'spotted')) break;
+      if (events.some((e) => e.t === 'sighted')) { why = 'sighted'; break; }
+    }
+  } finally {
+    ui.walking = false;
+    ui.stopWalk = false;
+  }
+  if (state.phase !== 'player') return;
+  if (why === 'tap') hud.setInfo(`You stopped. ${defaultInfo()}`);
+  if (why === 'sighted') hud.setInfo(`<span class="t-yellow">Enemy in sight: you stopped.</span> Tap it to see its plan. ${defaultInfo()}`);
 }
 
 function doUse(i, targetId) {
@@ -391,7 +419,7 @@ function showHelp(fromTitle) {
   hud.showOverlay(
     `<h2>HOW TO PLAY</h2>
      <ul class="help">
-       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. 20 squares per turn while nobody knows you're there, 5 once you're in combat (red COMBAT chip). Up/down/left/right, split as you like. The number by your feet is what's left.</li>
+       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. 20 squares per turn while nobody knows you're there, 5 once you're in combat (red COMBAT chip). Up/down/left/right, split as you like. The number by your feet is what's left. You can only walk where you've already seen. Tap the map while walking to stop; you also stop by yourself if a new enemy comes into view.</li>
        <li><b>Skills:</b> your gear gives 4 skills. Tap one, then tap a pink enemy, then tap it again or press CONFIRM. Self skills: tap twice. Use as many as your resource allows: melee <b>energy</b> refills every turn, guns get a fresh <b>magazine</b> every turn, the hacking chip has 8 <b>RAM</b> and gets +3 back each turn.</li>
        <li><b>Threat:</b> red lines show which enemies will hit you where you stand (or where you plan to move) and for how much. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
        <li><b>Enemies:</b> grey ring = basic (fast, weak), purple = epic (slower, hits hard), gold = LEGENDARY (very slow, huge damage, slams the ground: get out of the red squares, hit and run).</li>

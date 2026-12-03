@@ -121,6 +121,9 @@ export class BoardRenderer {
 
   setState(state) {
     this.state = state;
+    // Loot piles as shown on screen. The rules remove a pile the moment a move is
+    // confirmed; the screen keeps it until the hero actually gets there.
+    this.lootShown = state && state.loot ? [...state.loot] : [];
     const g = state.grid;
     this.ox = g.h * (TW / 2);
     this.worldW = (g.w + g.h) * (TW / 2);
@@ -146,6 +149,7 @@ export class BoardRenderer {
   /** Snap the display copy to the real game state. */
   sync() {
     if (!this.state) return;
+    this.lootShown = this.state.loot ? [...this.state.loot] : [];
     for (const u of this.state.units) {
       if (!u.alive) { this.disp.delete(u.id); continue; }
       let d = this.disp.get(u.id);
@@ -928,6 +932,7 @@ export class BoardRenderer {
         return;
       }
       case 'pickup': {
+        if (this.lootShown) this.lootShown = this.lootShown.filter((p) => p.id !== ev.pileId);
         // Each item floats up in its rarity colour.
         ev.items.forEach((it, i) => {
           setTimeout(() => this.float(d, `+${it.name}${it.amount > 1 ? ` ×${it.amount}` : ''}`, RARITY_COLOR[it.rarity]), (i * 260) / this.speed);
@@ -935,8 +940,11 @@ export class BoardRenderer {
         await this.wait(260 * ev.items.length + 200);
         return;
       }
-      case 'drop':
+      case 'drop': {
+        const p = (this.state.loot || []).find((q) => q.id === ev.pileId);
+        if (p && this.lootShown && !this.lootShown.includes(p)) this.lootShown.push(p);
         return;
+      }
       case 'alarm':
         this.banner = ev.on
           ? { text: `ALARM: BACKUP IN ${ev.turns}`, color: '#ff3355', t0: now, dur: (A.bannerMs + 600) / this.speed }
@@ -1590,7 +1598,7 @@ export class BoardRenderer {
       const u = this.unit(d.id);
       if (u && this.shown(d)) draws.push({ k: d.x + d.y + 0.01, k2: d.x, d, u });
     }
-    for (const p of this.state.loot || []) {
+    for (const p of this.lootShown || []) {
       if (seenK(p.y * g.w + p.x) && onScreen(p.x, p.y)) draws.push({ k: p.x + p.y + 0.005, k2: p.x, pile: p });
     }
     draws.sort((a, b) => a.k - b.k || a.k2 - b.k2);

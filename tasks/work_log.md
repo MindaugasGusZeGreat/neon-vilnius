@@ -73,3 +73,5 @@
 - Set up team/ (CONTEXT.md, ART_DIRECTOR.md); started the "Neon Vilnius Visuals" chat in worktree ../NeonVilnius-visuals (branch visuals).
 - Fixed turn number mismatch during the enemy turn (main.js).
 - Merged and published art batch A (camera framing, stacked labels, dark truck) and batch B (compact HUD for short screens, safe areas, hero ring/outline, gear-coloured hero accents). sim problems 0; checked at 320×568, 412×915, 440×956.
+- Colour themes round 1+2, title screen and art batch C merged and published.
+- Walking fixes: loot stays visible until pickup (renderer loot snapshot), explored-only reach (heroReach), stop on new enemy sighting (playerMove), step-by-step walking with tap-to-stop (main.js doMove).
