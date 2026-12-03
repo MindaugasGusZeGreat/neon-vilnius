@@ -67,6 +67,7 @@ async function boot() {
     if (hero && id === hero.id) hud.renderHud(state, ui.danger[key(state.grid, hero.x, hero.y)], heroShown());
   };
   // Test hook: lets automated checks drive the game. Harmless for players.
+  drawSkyline(document.getElementById('desk-bg'), 400, 250); // desktop backdrop (hidden on phones by CSS)
   window.__game = { get state() { return state; }, ui, get renderer() { return renderer; }, startFight, onTileTap, onSkillTap, onEndTurn, onMedkit };
   showTitle();
 }

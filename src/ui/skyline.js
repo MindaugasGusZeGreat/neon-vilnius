@@ -3,8 +3,6 @@
 // in the middle distance. Drawn once into a tiny canvas and shown scaled up
 // with crisp pixels. Same seed every time, so the title always looks the same.
 
-const W = 160;
-const H = 64;
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -14,8 +12,13 @@ function rng(seed) {
   };
 }
 
-/** Draws the skyline into `canvas` (its CSS size is set by the stylesheet). */
-export function drawSkyline(canvas) {
+/**
+ * Draws the skyline into `canvas` (its CSS size is set by the stylesheet).
+ * Default 160x64 for the title; the desktop backdrop asks for a bigger one
+ * (audit #11) so it isn't blown up into huge blocks.
+ */
+export function drawSkyline(canvas, W = 160, H = 64) {
+  const k = H / 64; // vertical scale for building heights and the hill
   canvas.width = W;
   canvas.height = H;
   const x = canvas.getContext('2d');
@@ -29,18 +32,19 @@ export function drawSkyline(canvas) {
   x.fillRect(0, 0, W, H);
 
   // Gediminas Hill with the citadel tower: the one landmark on the horizon.
+  const cx = Math.round(W / 2), ty = Math.round(H - 42 * k);
   x.fillStyle = '#1a1226';
   x.beginPath();
-  x.moveTo(52, H);
-  x.quadraticCurveTo(80, 26, 108, H);
+  x.moveTo(cx - 28 * k, H);
+  x.quadraticCurveTo(cx, H - 38 * k, cx + 28 * k, H);
   x.fill();
   x.fillStyle = '#22182e';
-  x.fillRect(77, 22, 7, 14);   // tower
-  x.fillRect(76, 21, 9, 2);    // battlements
+  x.fillRect(cx - 3, ty, 7, 14 * k);   // tower
+  x.fillRect(cx - 4, ty - 1, 9, 2);    // battlements
   x.fillStyle = '#ff3355';
-  x.fillRect(80, 25, 1, 2);    // the Wolf's red eye in the window
+  x.fillRect(cx, ty + 3, 1, 2);        // the Wolf's red eye in the window
   x.globalAlpha = 0.25;
-  x.fillRect(78, 23, 5, 6);
+  x.fillRect(cx - 2, ty + 1, 5, 6);
   x.globalAlpha = 1;
 
   // Two rows of buildings: far ones dim, near ones darker with lit windows.
@@ -48,7 +52,7 @@ export function drawSkyline(canvas) {
     let bx = -2;
     while (bx < W) {
       const bw = 6 + Math.floor(r() * 10);
-      const bh = minH + Math.floor(r() * (maxH - minH));
+      const bh = Math.round((minH + Math.floor(r() * (maxH - minH))) * k);
       const top = H - base - bh;
       x.fillStyle = col;
       x.fillRect(bx, top, bw, bh + base);
@@ -64,11 +68,11 @@ export function drawSkyline(canvas) {
       bx += bw + (r() < 0.3 ? 1 : 0);
     }
   };
-  row(6, 10, 26, '#15132a', 0.1, ['#3a2f58', '#4a3a2a']);
+  row(Math.round(6 * k), 10, 26, '#15132a', 0.1, ['#3a2f58', '#4a3a2a']);
   row(0, 4, 18, '#0a0a15', 0.16, ['#ffb060', '#ffb060', '#29f0ff', '#ff4fa3']);
 
   // A few neon signs on the near roofs.
-  for (const [sx, col] of [[18, '#ff2bd6'], [123, '#29f0ff'], [141, '#ff9a3c']]) {
+  for (const [sx, col] of [[18, '#ff2bd6'], [123, '#29f0ff'], [141, '#ff9a3c']].map(([a, c]) => [Math.round(a * W / 160), c])) {
     x.fillStyle = col;
     x.fillRect(sx, H - 13, 5, 1);
     x.globalAlpha = 0.25;
@@ -78,7 +82,7 @@ export function drawSkyline(canvas) {
 
   // Rain: thin slanted streaks.
   x.fillStyle = 'rgba(150,190,255,0.22)';
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 90 * (W * H) / (160 * 64); i++) {
     const rx = Math.floor(r() * W), ry = Math.floor(r() * H);
     x.fillRect(rx, ry, 1, 2);
   }

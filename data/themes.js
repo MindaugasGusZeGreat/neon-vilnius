@@ -1,6 +1,7 @@
 // Colour system: one shared base palette plus a mood theme per area.
 // Owned by the art director (art list, not game rules). Approved by the owner
-// 2026-12-03 as proposed in team/ART_NOTES.md.
+// 2026-12-03 as proposed in team/ART_NOTES.md; all eight areas approved after
+// round 2 (owner, 2026-12-03).
 //
 // RULE: colours that MEAN something never change between areas (cyan = you and
 // your moves, red = threat, yellow = enemy vision, green = exit and heal,
@@ -68,7 +69,7 @@ export const THEMES = {
     void: '#03070c', rain: 'rgba(110,210,255,0.32)', fog: 'rgba(10,20,30,0.86)',
   },
   bastion: {
-    name: 'Pilaitė · The Bastion', place: 'tower 1 (Wolfguard)', status: 'proposal',
+    name: 'Pilaitė · The Bastion', place: 'tower 1 (Wolfguard)', status: 'approved',
     mood: 'Cold corporate security: hard steel blue, white floodlights.',
     tint: '#98b4ff', desat: 0.3, wash: '#2f6bff', washA: 0.38,
     signs: ['#5cc0ff', '#f0f8ff', '#2f6bff'], glow: 0.4,
@@ -76,7 +77,7 @@ export const THEMES = {
     void: '#02050e', rain: 'rgba(170,205,255,0.34)', fog: 'rgba(10,16,34,0.86)',
   },
   stacks: {
-    name: 'Šeškinė · The Stacks', place: 'tower 2 (The Ferrets)', status: 'proposal',
+    name: 'Šeškinė · The Stacks', place: 'tower 2 (The Ferrets)', status: 'approved',
     // Acid yellow-green (hue ~75) so it never reads as the mint exit/heal green (hue ~140).
     mood: 'A vertical slum: acid yellow-green signs, rust orange, sickly light.',
     tint: '#d4e880', desat: 0.15, wash: '#a8d000', washA: 0.38,
@@ -85,7 +86,7 @@ export const THEMES = {
     void: '#060802', rain: 'rgba(205,255,80,0.3)', fog: 'rgba(18,22,8,0.86)',
   },
   tvtower: {
-    name: 'Karoliniškės · The TV Tower', place: 'tower 3 (Broadcast Division)', status: 'proposal',
+    name: 'Karoliniškės · The TV Tower', place: 'tower 3 (Broadcast Division)', status: 'approved',
     // Deep blood red plus violet. Threat red (#ff3355) stays the only red with a white inner edge.
     mood: 'Solemn: deep blood-red beacons and static violet in the dark. A place of remembrance.',
     tint: '#d8a8c8', desat: 0.3, wash: '#b0102e', washA: 0.36,
@@ -94,7 +95,7 @@ export const THEMES = {
     void: '#0a0306', rain: 'rgba(220,120,160,0.28)', fog: 'rgba(24,10,18,0.88)',
   },
   pinelab: {
-    name: 'Antakalnis · The Pine Lab', place: 'tower 4 (Vilkas Biotech)', status: 'proposal',
+    name: 'Antakalnis · The Pine Lab', place: 'tower 4 (Vilkas Biotech)', status: 'approved',
     // Aqua-teal (hue ~176), bluer than the exit green; pine is a dark green, never neon.
     mood: 'Sterile bio-lab in the pines: clinical aqua light over deep pine green.',
     tint: '#90dcc8', desat: 0.2, wash: '#008a70', washA: 0.38,
@@ -103,7 +104,7 @@ export const THEMES = {
     void: '#010806', rain: 'rgba(120,255,235,0.28)', fog: 'rgba(6,24,20,0.86)',
   },
   spire: {
-    name: 'Šnipiškės · The Spire', place: 'tower 5 (The Board)', status: 'proposal',
+    name: 'Šnipiškės · The Spire', place: 'tower 5 (The Board)', status: 'approved',
     // Pale champagne and brass (hue ~50), lighter and greener than loot gold (hue ~38).
     mood: 'Wealth behind black glass: brass and champagne light.',
     tint: '#d8c090', desat: 0.5, wash: '#d8a038', washA: 0.32,
@@ -112,7 +113,7 @@ export const THEMES = {
     void: '#030302', rain: 'rgba(240,225,170,0.26)', fog: 'rgba(16,14,8,0.88)',
   },
   hill: {
-    name: 'Gediminas Hill', place: 'final tower (Iron Wolf)', status: 'proposal',
+    name: 'Gediminas Hill', place: 'final tower (Iron Wolf)', status: 'approved',
     mood: 'Black iron lit by ember orange and deep red; the old brick tower above it all.',
     tint: '#f0a090', desat: 0.3, wash: '#c02010', washA: 0.38,
     signs: ['#d0101e', '#ff5010'], glow: 0.4,
