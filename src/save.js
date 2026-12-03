@@ -1,7 +1,9 @@
 // Saved data in the browser (localStorage). Versioned so later milestones can
 // upgrade old saves instead of breaking them.
+import { newProfile } from './core/profile.js';
+
 const KEY = 'neonVilnius.save';
-const VERSION = 3;
+const VERSION = 4;
 
 function defaults() {
   return {
@@ -10,6 +12,8 @@ function defaults() {
     record: { wins: 0, losses: 0, extracted: 0 },
     // Story progress: the tutorial unlocks the hub (owner, round 12).
     progress: { tutorialDone: false },
+    // Money, materials, owned/equipped/damaged gear (src/core/profile.js).
+    profile: newProfile(),
   };
 }
 
@@ -24,10 +28,13 @@ function migrate(data) {
   }
   // v2 -> v3: story progress added (tutorial not done yet).
   if (data.version === 2) data = { ...data, version: 3, progress: { tutorialDone: false } };
-  if (data.version === 3) {
+  // v3 -> v4: the hub profile (money, materials, gear).
+  if (data.version === 3) data = { ...data, version: 4, profile: newProfile() };
+  if (data.version === 4) {
     const d = defaults();
     return {
       ...d, ...data,
+      profile: { ...d.profile, ...data.profile, materials: { ...d.profile.materials, ...(data.profile || {}).materials } },
       settings: { ...d.settings, ...data.settings },
       record: { ...d.record, ...data.record },
       progress: { ...d.progress, ...data.progress },

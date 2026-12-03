@@ -25,7 +25,7 @@ import { planIntents, planIntent, runEnemyTurn } from './enemyAI.js';
  * Sets up a fight. missionId picks a mission from data/missions.js: either a
  * handcrafted map (the small arena) or a freshly generated mission map.
  */
-export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fists', seed = Date.now(), forceKinds = null } = {}) {
+export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fists', seed = Date.now(), forceKinds = null, gearCondition = 1 } = {}) {
   const mission = MISSIONS[missionId] || MISSIONS.arena;
   let grid, playerStart, spawnPoint, slots, gen = null, exit = null, stashes = [];
   if (mission.recipe) {
@@ -45,6 +45,7 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
     // Loot exists on mission maps (and handcrafted ones that ask for it); the bag is lost if you die.
     loot: gen || mission.loot ? [] : null, bag: [], nextPileId: 1,
     tutorial: mission.tutorial || null,
+    gearCondition,                       // 1 = fine, less = damaged (hub repairs it)
     // Medkits you brought (later: bought at the hub and packed before a mission).
     medkits: mission.medkits ?? CONFIG.medkit.default, medkitsUsedThisTurn: 0,
     waves: mission.waves || null, alarm: { on: false, next: 0, count: 0 },
@@ -193,7 +194,9 @@ export function steadyAim(state) {
 }
 
 function aimed(state, amount) {
-  return steadyAim(state) ? Math.round(amount * (1 + CONFIG.guns.steadyAimBonus)) : amount;
+  // Damaged gear (knocked out and not yet repaired at the hub) hits softer.
+  const a = amount * (state.gearCondition || 1);
+  return steadyAim(state) ? Math.round(a * (1 + CONFIG.guns.steadyAimBonus)) : Math.round(a);
 }
 
 /** Where a Lunge would land: the closest free square beside the target. */
