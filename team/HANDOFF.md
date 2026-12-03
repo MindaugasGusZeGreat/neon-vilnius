@@ -8,36 +8,9 @@
 
 ## State
 
-- **Live** (GitHub Pages, `main`), up to commit 084983e:
-  - all 14 art-audit fixes, the approved district themes and the detailed loot art;
-  - free exploration: no turns and no move limit outside combat, enemies step whenever you stop,
-    you can only walk on seen squares, tap to stop, and you stop on a new enemy sighting;
-  - the HP bar drops when each hit lands;
-  - the tutorial mission ("First job: Užupis", data/tutorial.js), which saves `progress.tutorialDone`.
-- **On `main`, not pushed:** 1397a2f (the hub base, milestone 3 step 2, still work in progress) and the doc commits after it. Push once the hub loop is tested.
-  - **New files:**
-    - `src/core/profile.js`: money, materials, owned/equipped/damaged gear, banking, repair.
-    - `data/districts.js`: the city map districts.
-    - `src/ui/hubScene.js` and `src/ui/cityMap.js`: **placeholder** art from the PM, to be
-      replaced by the art director's versions with the same exports.
-  - **Save:** version 4, which adds `profile`.
-  - **Gear condition:** `createCombat({ gearCondition })` scales the player's damage (damaged = 0.75).
-  - **main.js screens:** `showHub` (4 station buttons), `showLocker`, `showBench`, `showCityMap`.
-    Missions started from the hub have `ui.fromHub = true`, so the end screen banks loot or damages
-    gear.
-  - **Title screen:** shows ENTER THE SAFEHOUSE once the tutorial is done. Free play stays as testing.
-  - **Tested so far:** the hub, its stations and the city map render, and the Užupis jobs are
-    listed.
-  - **Not yet tested:**
-    - a job started from the hub, extracting (loot banked) and getting knocked out (gear damaged);
-    - a bench repair and equipping in the locker;
-    - sim.html;
-    - phone sizes.
-- **On branch `visuals`, not merged** (worktree `C:\Claude Code\NeonVilnius-visuals`): c6d39cb.
-  - The Lizdeika SECURE CALL panel (`hud.showCall`, portrait, typewriter text).
-  - Tutorial map art (an optional `art` field on maps, read in `buildGrid`).
-  - Merge it into main. Expect conflicts in `src/main.js` (only the `lizdeika()` body), `css/style.css`
-    and `src/core/grid.js`.
+- **Live, up to the latest `main`:** the tutorial, the hub base (profile, banking, damage and repair, hub/locker/bench/city map screens), the Lizdeika secure-call panel and the tutorial map art. Hub loop tested end to end.
+- **`src/ui/hubScene.js` and `src/ui/cityMap.js` are still PLACEHOLDERS.** The art director replaces them (same exports, spec below).
+- **The Visuals chat** was NOT cleared (its usage limit hit; it had a queued message). The owner was asked to /clear it and paste the restart line.
 
 ## Owner decisions for the hub (2026-12-03)
 
@@ -53,16 +26,13 @@
 
 ## Next steps (in order)
 
-1. Merge `visuals` (c6d39cb) into main and resolve the conflicts.
-2. Test the hub loop end to end at 412×915: job → extract → banked; job → knocked out → damaged
-   → bench repair. Run sim.html. Then push and update PROGRESS.md.
-3. The hub art spec was sent to the art director before the clear, but it is not confirmed done. After the clear it is re-sent in the Visuals chat's restart message. Wire its modules in when it hands them off:
+1. The hub art spec was sent to the art director before the clear, but it is not confirmed done. After the clear it is re-sent in the Visuals chat's restart message. Wire its modules in when it hands them off:
    - `src/ui/hubScene.js`: `drawHub(canvas, opts)` and `HUB_STATIONS` (id, x, y, w, h,
      label in canvas fractions, ids map/bed/locker/bench).
    - `src/ui/cityMap.js`: `drawCityMap(canvas, data, t)` and
      `cityMapHit(canvas, data, px, py)`.
    - `data` is `{ districts: [{ id, name, theme, x, y, state, missions }] }`.
-4. Then the rest of milestone 3: gear drops or a shop (so more gear can be owned), medkits bought at
+2. Then the rest of milestone 3: gear drops or a shop (so more gear can be owned), medkits bought at
    the hub, implant slots and the first talent tree. Ask the owner about the implant slot count
    when you get there.
 
