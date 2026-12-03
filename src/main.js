@@ -20,6 +20,7 @@ import * as hud from './ui/hud.js';
 import { skillLong, skillMetaLong, enemyInfo, costText, SLOT_NAME } from './ui/text.js';
 import { loadSave, writeSave } from './save.js';
 import { MISSIONS } from '../data/missions.js';
+import { drawSkyline } from './ui/skyline.js';
 
 const $ = (id) => document.getElementById(id);
 const save = loadSave();
@@ -350,18 +351,23 @@ function showTitle() {
       `<b>${g.name}</b>${st.id === save.settings.lastGear ? ' <span class="t-dim">(last used)</span>' : ''}<br><span class="t-dim">${g.desc}</span></button>`;
   }
   hud.showOverlay(
-    `<h1 class="title">NEON VILNIUS</h1>
-     <p class="sub">MISSION PROTOTYPE</p>
+    `<div class="title-head">
+       <canvas class="skyline" aria-hidden="true"></canvas>
+       <h1 class="logo"><span class="l1">NEON</span><span class="l2">VILNIUS</span></h1>
+     </div>
+     <p class="sub">VILNIUS · 2089 · MISSION PROTOTYPE</p>
      <p class="flavor">Vilnius, 2089. The rain hasn't stopped in years. Jobs in Užupis, off the Howl's map. Get in, take what you can, get out at the far end.</p>
      <h3>1. Mission</h3>
      ${missions}
      <h3>2. Play style (starts the mission)</h3>
      <p class="t-dim small">Later this will be the gear you equip at the hub. Every map is new. Enemies: 70% basic, 25% epic, 5% legendary.</p>
      ${html}
-     <button class="wide" data-action="arena">SMALL TEST FIGHT (old street map, ${GEAR[save.settings.lastGear].name})</button>
-     <button class="wide" data-action="boss">⚠ TEST: FIGHT A LEGENDARY (${GEAR[save.settings.lastGear].name})</button>
      <button class="wide" data-action="help">HOW TO PLAY</button>
-     <button class="wide" data-action="viewer">CHARACTER VIEWER (animations)</button>
+     <details class="dev"><summary>DEV TOOLS</summary>
+       <button class="wide" data-action="arena">SMALL TEST FIGHT (old street map, ${GEAR[save.settings.lastGear].name})</button>
+       <button class="wide" data-action="boss">⚠ TEST: FIGHT A LEGENDARY (${GEAR[save.settings.lastGear].name})</button>
+       <button class="wide" data-action="viewer">CHARACTER VIEWER (animations)</button>
+     </details>
      <p class="t-dim small">Record: ${rec.extracted} extracted · ${rec.wins} cleared · ${rec.losses} flatlined</p>`,
     {
       start: (id) => startFight(id),
@@ -371,6 +377,8 @@ function showTitle() {
       help: () => showHelp(true),
       viewer: () => { location.href = 'viewer.html'; },
     });
+  const sky = document.querySelector('#overlay-box .skyline');
+  if (sky) drawSkyline(sky);
 }
 
 function showHelp(fromTitle) {
