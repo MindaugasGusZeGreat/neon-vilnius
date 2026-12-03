@@ -1,0 +1,26 @@
+// Tutorial lines: the fixer Lizdeika talks you through your first job.
+// Each step shows once, in order, as soon as its trigger is true.
+//
+//   on: 'start'     the mission begins
+//       'reach'     you are at or north of row 'maxY' (top of the map is row 0)
+//       'pickup'    you took loot
+//       'kill'      you killed someone
+//       'combat'    someone knows you're there
+//       'hurt'      your HP is below 'below' (share of max)
+//       'calm'      no one is aware of you any more and you've killed at least 'kills'
+//
+// To change the tutorial, edit the text or reorder the steps; no code changes.
+export const TUTORIALS = {
+  first: [
+    { on: 'start', text: 'Lizdeika here. Your skeleton is unregistered: the Howl can\'t see you. Tap a square to plan a walk, tap it again to go. While nobody knows you\'re here, there are no turns: walk as far as you\'ve seen.' },
+    { on: 'start', text: 'There\'s a case at the end of this street, to the east. Walk over it to take what\'s inside. Remember: whatever you carry is lost if you go down.' },
+    { on: 'pickup', text: 'Good. Now north, up the alley. One of the gang is keeping watch there.' },
+    { on: 'reach', maxY: 13, text: 'The yellow cone is what he sees. Stay out of it. He doesn\'t know you\'re here, so hit him from behind: +50% damage. LUNGE (dash and strike) hits hardest: pick it, then tap him. Your blades are quiet; nobody else will hear.' },
+    { on: 'kill', text: 'Clean. The yard ahead has two more. Look before you walk in.' },
+    { on: 'combat', text: 'They\'ve seen you. Now it\'s turns: 5 squares each. Red lines show who will hit you and for how much. Stand next to a crate to halve gunfire from that side. Press END TURN when you\'re done.' },
+    { on: 'hurt', below: 0.7, text: 'You\'re bleeding. The ✚ button patches you up for 15. One per turn, and it costs no moves.' },
+    { on: 'calm', kills: 3, text: 'That\'s the yard. The exit is at the top: the green arrow. Get out.' },
+  ],
+};
+
+export const TUTORIAL_DONE_TEXT = 'Lizdeika: "You\'ll do. There\'s a garage-flat in a back yard in Užupis, off the Howl\'s map. It\'s yours now: rest there, fix your gear, and I\'ll send jobs." (The hub opens in the next update.)';

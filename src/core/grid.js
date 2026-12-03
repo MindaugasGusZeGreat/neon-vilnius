@@ -19,15 +19,19 @@ export function buildGrid(mapDef) {
   const tiles = new Array(w * h);
   let playerStart = null;
   let spawnPoint = null;
+  let exit = null;
+  const stashes = [];
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const ch = rows[y][x] || '#';
       tiles[y * w + x] = mapDef.legend[ch] || 'floor';
       if (ch === 'P') playerStart = { x, y };
       if (ch === 'R') spawnPoint = { x, y };
+      if (ch === 'E') exit = { x, y };
+      if (ch === 'L') stashes.push({ x, y });
     }
   }
-  return { grid: { w, h, tiles }, playerStart, spawnPoint };
+  return { grid: { w, h, tiles }, playerStart, spawnPoint, exit, stashes };
 }
 
 export const key = (g, x, y) => y * g.w + x;

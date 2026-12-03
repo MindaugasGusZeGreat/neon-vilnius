@@ -18,6 +18,7 @@ The full design brief is in `CLAUDE.md`. Progress, decisions and known bugs are 
 | `data/enemies.js` | Every enemy type and its behaviour pattern. |
 | `data/maps.js` | Handcrafted maps drawn as text, plus where enemies stand. |
 | `data/missions.js` | Missions: map recipe or handcrafted map, size, enemies, stashes, objective, waves. |
+| `data/tutorial.js` | Lizdeika's tutorial lines and when each one appears. Edit text or order freely. |
 | `data/loot.js` | Loot items per rarity and what each source drops. |
 | `data/tiles.js` | List of all map art (floors, walls, cover), written by `tools/make_tiles.py`. |
 | `data/assets.js` | The list of every image and its file. Swap art by replacing files. |

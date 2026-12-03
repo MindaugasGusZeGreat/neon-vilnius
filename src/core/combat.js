@@ -27,7 +27,7 @@ import { planIntents, planIntent, runEnemyTurn } from './enemyAI.js';
  */
 export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fists', seed = Date.now(), forceKinds = null } = {}) {
   const mission = MISSIONS[missionId] || MISSIONS.arena;
-  let grid, playerStart, spawnPoint, slots, gen = null;
+  let grid, playerStart, spawnPoint, slots, gen = null, exit = null, stashes = [];
   if (mission.recipe) {
     gen = generateMap(mission, seed);
     ({ grid, playerStart } = gen);
@@ -35,15 +35,16 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
     slots = gen.enemies;
   } else {
     const mapDef = MAPS[mapId || mission.map];
-    ({ grid, playerStart, spawnPoint } = buildGrid(mapDef));
+    ({ grid, playerStart, spawnPoint, exit, stashes } = buildGrid(mapDef));
     slots = mapDef.enemies;
   }
   const rng = makeRng(seed);
   const state = {
     grid, mapId: mapId || mission.map || missionId, missionId, mapName: mission.name, gearId, seed, rng,
-    objective: mission.objective, exit: gen ? gen.exit : null, spawns: gen ? gen.spawns : [],
-    // Loot only exists on mission maps; the bag is lost if you die.
-    loot: gen ? [] : null, bag: [], nextPileId: 1,
+    objective: mission.objective, exit: gen ? gen.exit : exit, spawns: gen ? gen.spawns : [],
+    // Loot exists on mission maps (and handcrafted ones that ask for it); the bag is lost if you die.
+    loot: gen || mission.loot ? [] : null, bag: [], nextPileId: 1,
+    tutorial: mission.tutorial || null,
     // Medkits you brought (later: bought at the hub and packed before a mission).
     medkits: mission.medkits ?? CONFIG.medkit.default, medkitsUsedThisTurn: 0,
     waves: mission.waves || null, alarm: { on: false, next: 0, count: 0 },
@@ -66,6 +67,9 @@ export function createCombat({ missionId = 'arena', mapId = null, gearId = 'fist
   if (gen) {
     for (const s of gen.stashes) addPile(state, s.x, s.y, rollItems(state, 'stash'), true);
     initFog(state);
+  } else {
+    if (state.loot) for (const s of stashes) addPile(state, s.x, s.y, rollItems(state, 'stash'), true);
+    if (mission.fog) initFog(state);
   }
   state.res = state.resMax; // every pool starts full
   planIntents(state);

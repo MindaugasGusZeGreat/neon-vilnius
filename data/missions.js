@@ -15,6 +15,22 @@
 //              after, then one every 'every' turns, 'size' enemies each, at
 //              most 'max' waves. Waves stop if every alerted enemy is dead or lost you.
 export const MISSIONS = {
+  // The first mission: teaches the game step by step (lines in data/tutorial.js).
+  // Finishing it unlocks the hub (milestone 3).
+  tutorial: {
+    name: 'First job: Užupis',
+    district: 'Užupis',
+    map: 'tutorial',
+    theme: 'uzupis',
+    objective: 'extract',
+    loot: true,
+    fog: true,
+    medkits: 2,
+    waves: null,
+    gear: 'blades',          // quiet blades: the best kit for learning to sneak
+    tutorial: 'first',
+    brief: 'Lizdeika has a small job for you: three gang lookouts in a back yard near the river. Learn how your skeleton moves, take what you find, get out at the top.',
+  },
   backstreets: {
     name: 'Užupis back streets',
     district: 'Užupis',
