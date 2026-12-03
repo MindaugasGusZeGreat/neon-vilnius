@@ -59,4 +59,6 @@ export const ASSETS = {
   ...TILE_ASSETS,
   // One detailed 24x24 icon per gear skill (tools/make_skill_icons.py).
   ...SKILL_ICON_ASSETS,
+  // Comms portraits, 32x32 (tools/make_portraits.py).
+  portrait_lizdeika: 'assets/portraits/lizdeika.png',
 };

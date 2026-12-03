@@ -42,6 +42,14 @@ export const MAPS = {
       { x: 4, y: 6, kind: 'punk', scan: ['E'], patrol: [[4, 6], [11, 6]] },          // yard patrol
       { x: 10, y: 4, kind: 'ganger', scan: ['S', 'SW', 'W', 'SW'] },                 // yard lookout
     ],
+    // Art notes, purely visual (the rules never read them): what kind of place
+    // each part of the map is, and what each cover square looks like.
+    //   zones: [zone, x, y, w, h], zone = 'yard' | 'alley' | 'shop' (the rest is street)
+    //   decor: 'x,y' -> object name from data/tiles.js (crates, barrels, bin, vending, planter...)
+    art: {
+      zones: [['yard', 3, 1, 10, 7], ['alley', 5, 8, 5, 7]],
+      decor: { '6,3': 'barrels', '10,3': 'crates', '5,5': 'crates', '10,5': 'bin', '6,13': 'vending' },
+    },
   },
   underpass: {
     name: 'Užupis back street',

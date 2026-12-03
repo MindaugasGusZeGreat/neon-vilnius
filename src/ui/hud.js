@@ -120,7 +120,10 @@ export function setInfo(html) {
  * `tone` colours the frame: 'won' (green), 'lost' (red), 'cleared' (cyan),
  * or nothing for the default cyan panel.
  */
+let callTimer = 0; // typewriter of the open comms call, if any
+
 export function showOverlay(html, actions = {}, tone = '') {
+  clearInterval(callTimer);
   const box = $('overlay-box');
   box.className = `nv-panel${tone ? ` tone-${tone}` : ''}`;
   box.innerHTML = html;
@@ -135,5 +138,36 @@ export function showOverlay(html, actions = {}, tone = '') {
 }
 
 export function hideOverlay() {
+  clearInterval(callTimer);
   $('overlay').classList.add('hidden');
+}
+
+/**
+ * A comms call: portrait, caller name, and the line typed out like a live
+ * transmission. Tap the text to show it all at once; the button closes the
+ * call straight away, even mid-sentence (one tap, never a wait).
+ * The text is plain text (set with textContent, never parsed as HTML).
+ */
+export function showCall({ name, sub = '', portrait = null, text, button = 'GOT IT' }, onClose) {
+  const face = portrait && ASSETS[portrait] ? `<img src="${ASSETS[portrait]}" alt="">` : '';
+  showOverlay(
+    `<h2><span class="call-dot"></span>SECURE CALL<span class="call-enc">ENCRYPTED · OFF THE HOWL</span></h2>
+     <div class="nv-call"><div class="call-face">${face}</div>
+       <div class="call-body"><b class="call-name"></b><span class="call-sub"></span>
+       <p class="call-text"><span class="tw-on"></span><span class="tw-off"></span></p></div></div>
+     <button class="wide primary" data-action="ok">${button}</button>`,
+    { ok: onClose }, 'call');
+  const box = $('overlay-box');
+  box.querySelector('.call-name').textContent = name;
+  box.querySelector('.call-sub').textContent = sub;
+  const on = box.querySelector('.tw-on'), off = box.querySelector('.tw-off');
+  const chars = [...text];
+  // The rest of the line is laid out but invisible, so the panel never jumps.
+  let n = 0;
+  const show = () => { on.textContent = chars.slice(0, n).join(''); off.textContent = chars.slice(n).join(''); };
+  const finish = () => { clearInterval(callTimer); n = chars.length; show(); box.classList.add('call-done'); };
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+  show();
+  callTimer = setInterval(() => { n = Math.min(chars.length, n + 2); show(); if (n >= chars.length) finish(); }, 22);
+  box.querySelector('.call-text').addEventListener('click', finish);
 }
