@@ -40,7 +40,7 @@
 
 ## Next steps (in order)
 
-1. **Art batch F is live** (merged 2026-12-03). Visuals is now on the add-on: implant and talent icons, an XP/level
+1. **Art batches F and G are live** (G: 3D city map, loft hub with a PC station wired to the city map, talent backgrounds, UI icons). Visuals is idle. Old note: implant and talent icons, an XP/level
    look, locked talent tiers, and styling the talents/implants screens.
    When it hands off: review, merge `visuals` with `--no-ff`, test at 320/412/440, publish.
 2. Get the owner's feedback on skeletons, crafting, upgrades, medkits, XP, talents and implants.
