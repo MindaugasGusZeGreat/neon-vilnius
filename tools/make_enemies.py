@@ -64,6 +64,20 @@ VISOR = M(['3a5a74', '7aa8cc', 'c8e6fa', 'eef8ff', 'ffffff'])
 VISOR_RED = M([RED_D, RED_D, RED, RED_HOT, 'ffffff'])
 WG_WHITE = 'e8f2ff'
 
+# The Ferrets (art batch K): Šeškas' street gang in the Šeškinė blocks. Dusty
+# olive and brown scavenged layers, salvaged chrome, sodium-lamp amber tags,
+# a dark "bandit mask" band across the bosses' eyes. Red lights stay hostile.
+FR_JACKET = M(['0c0d0a', '1a1d16', '2c3124', '434a36', '5e6a4c'], 'c8b070')
+FR_HOOD = M(['0b0b0d', '18181c', '28282e', '3c3c44', '56565f'])
+FR_COAT = M(['0d0907', '1e140e', '33231a', '4c3626', '6a4c36'], 'b08060')
+FR_CLOAK = M(['050407', '0c0a10', '15121b', '201b28', '2e2738'], '6a48b0')
+FR_KNIT = M(['0e0f0a', '1e2216', '30361f', '454d2c', '5c663c'])
+FUR = M(['1c0f08', '3a2010', '5e3820', '84552e', 'b07a48'])
+KIA_SUIT = M(['0c0a10', '1c1824', '2e2638', '443a52', '5e5070'], '9a5a70')
+CHROME_HOT = M(['2a0a10', '5a1a24', 'a04050', 'e08090', 'ffe0e6'], 'ff3355')
+SODIUM = 'ffb84d'
+FUR_CREAM = 'e8d4a8'
+
 # ------------------------------------------------------------------ enemies
 # size: overall scale of the skeleton; width: how broad the body is.
 SPEC = {
@@ -99,9 +113,27 @@ SPEC = {
     'kovas': dict(size=1.5, width=1.42, outfit='warden', head='warden', weapon='riotgun', style='rifle',
                   top=WG_PLATE, pants=WG_DARK, boots=WG_STEEL, sleeve=WG_STEEL, fore=WG_PLATE, hand=WG_STEEL,
                   skin=WG_PLATE, hair=None, trim=WG_WHITE, heavy=True, frame=96, ground=92),
+    # ---- the Ferrets and the Stacks bosses (art batch K)
+    'fr_runner': dict(size=0.94, width=0.82, outfit='ferret', head='frhood', weapon='knife', style='stab',
+                      top=FR_JACKET, pants=PUNK_PANTS, boots=BOOTS, sleeve=FR_JACKET, fore=FR_JACKET, hand=SKIN_PALE,
+                      skin=SKIN_PALE, hair=None, trim=None),
+    'fr_scatter': dict(size=1.0, width=1.05, outfit='greatcoat', head='beanie', weapon='sawnoff', style='rifle',
+                       top=FR_COAT, pants=DARK_PANTS, boots=BOOTS, sleeve=FR_COAT, fore=FR_COAT, hand=SKIN,
+                       skin=SKIN, hair=None, trim=None),
+    'fr_lurker': dict(size=1.04, width=1.0, outfit='cloak', head='cowl', weapon='longblade', style='swing',
+                      top=FR_CLOAK, pants=PUNK_PANTS, boots=BOOTS, sleeve=FR_CLOAK, fore=FR_CLOAK, hand=GUNMETAL,
+                      skin=SKIN_PALE, hair=None, trim=PURPLE),
+    'kiaune': dict(size=1.15, width=0.9, outfit='marten', head='kiaune', weapon='twinknives', style='twin',
+                   top=KIA_SUIT, pants=KIA_SUIT, boots=BOOTS, sleeve=KIA_SUIT, fore=KIA_SUIT, hand=SKIN_PALE,
+                   skin=SKIN_PALE, hair=None, trim=RED, frame=80, ground=77),
+    'seskas': dict(size=1.42, width=1.35, outfit='gangboss', head='seskas', weapon='gauntlets', style='smash',
+                   top=TANK, pants=DARK_PANTS, boots=BOOTS, sleeve=SKIN, fore=CHROME, hand=CHROME,
+                   skin=SKIN, hair=None, trim=SODIUM, armscale=0.85, frame=96, ground=92),
 }
 # Phase 2 (LOCKDOWN): same Warden, vents open and everything lit red.
 SPEC['kovas_p2'] = dict(SPEC['kovas'], p2=True, trim=RED)
+# Phase 2 (FRENZY): Šeškas' chrome arms run red-hot and steam.
+SPEC['seskas_p2'] = dict(SPEC['seskas'], p2=True, trim=RED, fore=CHROME_HOT, hand=CHROME_HOT)
 
 
 # ------------------------------------------------------------------ poses
@@ -110,7 +142,7 @@ def stance(kind):
         'pel': (0.0, 0.0, 28.5), 'yaw': 0.0, 'pitch': 0.05, 'nod': 0.0, 'breath': 0.0,
         'footR': (1.8, -3.8, 2.4), 'footL': (-1.6, 3.9, 2.4),
         'handR': (1.5, -6.6, 24.0), 'handL': (0.2, 6.8, 24.5),
-        'wdir': (0.6, 0.0, -0.8), 'flash': 0.0, 'impact': -1.0, 'gun': None, 'tail': 0.0, 'charge': 0.0,
+        'wdir': (0.6, 0.0, -0.8), 'wdirL': (0.6, 0.0, -0.8), 'flash': 0.0, 'impact': -1.0, 'gun': None, 'tail': 0.0, 'charge': 0.0,
     }
     if kind == 'punk':
         # pipe resting on the shoulder, free fist up, leaning in
@@ -124,13 +156,29 @@ def stance(kind):
     elif kind == 'bruiser':
         p.update(pel=(0.0, 0.0, 28.0), pitch=0.07, footR=(3.0, -4.6, 2.4), footL=(-2.5, 4.8, 2.4),
                  handR=(4.5, -8.6, 24.0), handL=(3.5, 8.6, 24.5))
-    elif kind in ('enforcer', 'wg_rifleman', 'rauda', 'kovas', 'kovas_p2'):
+    elif kind in ('enforcer', 'wg_rifleman', 'rauda', 'kovas', 'kovas_p2', 'fr_scatter'):
         p.update(gun={'grip': (6.5, -4.0, 32.5), 'dir': norm((1.0, -0.05, -0.18)), 'kick': 0.0, 'mount': 0.0},
                  footR=(2.6, -3.8, 2.4), footL=(-2.2, 4.0, 2.4))
     elif kind == 'wg_shield':
         # shield held square in front on the left arm, baton low on the right
         p.update(pitch=0.08, footR=(2.4, -4.2, 2.4), footL=(-1.6, 4.6, 2.4),
                  handL=(7.5, 3.6, 27.0), handR=(3.0, -7.4, 24.0), wdir=norm((0.35, -0.1, -0.9)))
+    elif kind == 'fr_runner':
+        # hunched forward on the balls of the feet, knife low, free hand out
+        p.update(pel=(0.0, 0.0, 26.8), pitch=0.22, footR=(3.2, -4.4, 2.4), footL=(-2.6, 4.6, 2.4),
+                 handR=(6.0, -6.2, 23.0), wdir=norm((0.9, 0.0, -0.25)), handL=(5.5, 6.0, 26.5))
+    elif kind == 'fr_lurker':
+        # crouched low in the cloak, long blade hanging forward
+        p.update(pel=(-0.8, 0.0, 24.0), pitch=0.38, footR=(4.2, -5.0, 2.4), footL=(-3.0, 5.0, 2.4),
+                 handR=(7.0, -6.0, 17.0), wdir=norm((0.75, 0.0, -0.6)), handL=(6.0, 6.0, 20.0))
+    elif kind == 'kiaune':
+        # light on her feet, a knife in each hand held low and forward
+        p.update(pel=(0.0, 0.0, 27.4), pitch=0.14, footR=(3.0, -4.4, 2.4), footL=(-2.4, 4.6, 2.4),
+                 handR=(5.5, -6.6, 25.0), wdir=norm((0.85, -0.1, -0.35)),
+                 handL=(5.0, 6.6, 26.0), wdirL=norm((0.85, 0.1, -0.35)))
+    elif kind in ('seskas', 'seskas_p2'):
+        p.update(pel=(0.0, 0.0, 28.0), pitch=0.09, footR=(3.0, -4.8, 2.4), footL=(-2.5, 5.0, 2.4),
+                 handR=(3.5, -11.5, 21.5), handL=(2.5, 11.5, 22.0))
     elif kind == 'juggernaut':
         p.update(pel=(0.0, 0.0, 27.5), pitch=0.05, footR=(2.5, -5.0, 2.4), footL=(-2.0, 5.0, 2.4),
                  handR=(3.5, -8.8, 19.0), handL=(2.5, 8.8, 19.5))
@@ -138,6 +186,12 @@ def stance(kind):
 
 
 def anim_pose(kind, name, t):
+    p = _anim_pose(kind, name, t)
+    p['t'] = t
+    return p
+
+
+def _anim_pose(kind, name, t):
     base = stance(kind)
     tau = 2 * math.pi
     s, c = math.sin(tau * t), math.cos(tau * t)
@@ -150,7 +204,7 @@ def anim_pose(kind, name, t):
         p['handR'] = add(base['handR'], (0.2 * c, 0.0, 0.5 * s))
         p['handL'] = add(base['handL'], (-0.2 * c, 0.0, 0.5 * math.sin(tau * t + 0.8)))
         p['nod'] = 0.04 * math.sin(tau * t + 1.2)
-        if kind == 'punk':
+        if kind in ('punk', 'fr_runner', 'kiaune'):
             p['pel'] = add(p['pel'], (0.0, 0.0, 0.5 * abs(s)))  # restless bounce
         if sp['style'] == 'bash':
             p['handL'] = add(base['handL'], (0.0, 0.0, 0.3 * s))  # shield stays up
@@ -230,6 +284,27 @@ def anim_pose(kind, name, t):
         p['wdir'] = norm(lerp(lerp(base['wdir'], (-0.85, -0.1, -0.35), w), (0.75, 0.05, -0.65), k))
         p['flash'] = 1.0 if 0.33 <= t < 0.6 else 0.0
         p['impact'] = (t - 0.5) if 0.5 <= t < 0.8 else -1.0
+        return p
+    if style == 'stab':
+        # Knife drawn back to the hip, then a low lunging thrust.
+        p['pitch'] = base['pitch'] - 0.05 * w + 0.25 * k
+        p['pel'] = add(base['pel'], (-2.0 * w + 6.5 * k, 0.0, 0.5 * w - 1.5 * k))
+        p['footR'] = add(base['footR'], (7.0 * k, 0.0, 0.0))
+        p['handR'] = lerp(lerp(base['handR'], (-3.0, -7.5, 30.0), w), (20.0, -1.0, 29.0), k)
+        p['handL'] = lerp(base['handL'], (1.0, 6.0, 30.0), max(w, k))
+        p['wdir'] = norm(lerp(lerp(base['wdir'], (-0.5, -0.2, 0.3), w), (1.0, 0.05, 0.0), k))
+        p['flash'] = 1.0 if 0.33 <= t < 0.6 else 0.0
+        return p
+    if style == 'twin':
+        # Both knives raised high, then crossed down in an X.
+        p['pitch'] = base['pitch'] - 0.1 * w + 0.4 * k
+        p['pel'] = add(base['pel'], (-1.5 * w + 5.0 * k, 0.0, 0.8 * w - 2.0 * k))
+        p['footR'] = add(base['footR'], (6.0 * k, 0.0, 0.0))
+        p['handR'] = lerp(lerp(base['handR'], (0.0, -7.0, 40.0), w), (17.0, 3.0, 24.0), k)
+        p['handL'] = lerp(lerp(base['handL'], (0.0, 7.0, 40.0), w), (17.0, -3.0, 26.0), k)
+        p['wdir'] = norm(lerp(lerp(base['wdir'], (-0.3, -0.2, 0.9), w), (0.8, 0.4, -0.4), k))
+        p['wdirL'] = norm(lerp(lerp(base['wdirL'], (-0.3, 0.2, 0.9), w), (0.8, -0.4, -0.4), k))
+        p['flash'] = 1.0 if 0.33 <= t < 0.6 else 0.0
         return p
     if style == 'bash':
         # Shield shoved forward, then the baton comes down over the top of it.
@@ -376,6 +451,18 @@ def draw(kind, P0, cam):
         parts.append(blob(cam, bp, 4.0 * W, 5.0, ARMOR_D, 'pack', bias=-0.6))
         parts.append(dots(cam, [add(bp, add(mul(fwd, -3.6 * W), (0, 0, 2)))], GREEN, bias=0.5))
 
+    if sp['outfit'] in ('greatcoat', 'cloak'):
+        # Heavy coat (scattergun) or a ragged cloak to the shins (lurker).
+        long_ = sp['outfit'] == 'cloak'
+        hem = add(pel, (-0.4 if long_ else 0.6, 0.0, -14.5 if long_ else -11.0))
+        parts.append(capsule(cam, add(pel, (0.0, 0.0, -1.5)), hem, 4.8 * rS, (7.0 if long_ else 5.8) * rS, top, 'torso', bias=8.0))
+        rag = [add(hem, (0.0, k * 1.4, -0.6 - (abs(k) % 2) * 0.8)) for k in (-4, -3, -2, -1, 0, 1, 2, 3, 4)]
+        parts.append(dots(cam, rag, top['ramp'][0], bias=8.2))
+        if cam.front and not long_:
+            parts.append(line3(cam, T((5.4, 0.0, 3.0)), add(hem, (5.8, 0.0, 0.8)), '0d0907', bias=8.3))
+        if long_ and cam.front:
+            parts.append(line3(cam, T((5.4, -0.6, 4.0)), add(hem, (6.6, -0.6, 0.6)), PURPLE, bias=8.3))
+
     # ---- torso
     parts.append(capsule(cam, hipR, hipL, 3.7 * rS, 3.7 * rS, sp['pants'], 'torso'))
     parts.append(capsule(cam, waist, chest, 5.0 * rS, 6.0 * rS, top, 'torso'))
@@ -383,7 +470,7 @@ def draw(kind, P0, cam):
     rb = 4.6 * rS ** 0.35
     parts.append(capsule(cam, add(add(shR, mul(left, 1.4 * W)), mul(up, -1.8)), add(add(shL, mul(left, -1.4 * W)), mul(up, -1.8)),
                          rb, rb, top, 'torso', bias=0.1))
-    if sp['outfit'] in ('tank', 'mech', 'warden'):
+    if sp['outfit'] in ('tank', 'mech', 'warden', 'gangboss'):
         # big chest pushed forward, so the mass sits in front, not on the back
         parts.append(blob(cam, T((2.6, 0.0, 11.5 + br)), 6.2 * W * S, 5.0 * S, top, 'torso', bias=0.3))
     parts.append(capsule(cam, add(waist, add(mul(left, -4.6 * W), (0, 0, -2.6))), add(waist, add(mul(left, 4.6 * W), (0, 0, -2.6))),
@@ -498,9 +585,63 @@ def draw(kind, P0, cam):
             if p2:
                 parts.append(dots(cam, [add(add(pc, mul(fwd, f)), (0, 0, 2.9 * S)) for f in (-1.6, 0.0, 1.6)], 'ffb3c0', bias=1.4))
 
+    if o == 'ferret':
+        # Patched olive jacket, a salvaged chrome plate strapped over the chest,
+        # the gang's amber ferret tag sprayed on the back.
+        if front:
+            parts.append(poly(cam, [T((6.0, -4.2, 14.0)), T((6.0, -0.4, 14.4)), T((5.8, -0.6, 8.4)), T((5.8, -3.8, 9.0))], CHROME, 'torso', bias=4, edge='a6b4ca'))
+            parts.append(line3(cam, T((6.1, 4.2, 15.0)), T((6.0, -4.0, 6.0)), '2c2420', bias=4.5))  # strap
+            parts.append(dots(cam, [T((6.4, -2.2, 12.0))], RED, bias=5))
+        else:
+            tag = [T((-6.0, -2.4, 12.6)), T((-6.0, -1.0, 10.4)), T((-6.0, 0.4, 12.6)), T((-6.0, 1.8, 10.4)), T((-6.0, 2.6, 11.6))]
+            for a, b in zip(tag, tag[1:]):
+                parts.append(line3(cam, a, b, SODIUM, bias=5))
+        parts.append(blob(cam, add(shL, add(mul(left, 0.9), (0, 0, 0.5))), 3.4, 2.4, CHROME, 'armL', bias=0.4))
+    if o == 'greatcoat':
+        # Heavy coat, turned-up collar, a bandolier of red shells.
+        if front:
+            parts.append(line3(cam, T((6.2, 4.4, 15.0)), T((6.0, -3.8, 5.0)), '2c1c12', bias=4.4))
+            parts.append(dots(cam, [lerp(T((6.6, 4.0, 14.4)), T((6.4, -3.4, 5.6)), f) for f in (0.15, 0.3, 0.45, 0.6, 0.75)], 'd04a2a', bias=4.8))
+        else:
+            parts.append(line3(cam, T((-5.8, -3.0, 12.0)), T((-5.8, 3.0, 12.0)), SODIUM, bias=4.6))
+        parts.append(capsule(cam, add(shR, (0, 0, 1.6)), add(shL, (0, 0, 1.6)), 2.2 * rS, 2.2 * rS, top, 'torso', bias=0.5))  # collar
+    if o == 'cloak':
+        # A ragged cape over the shoulders; small charms on a cord.
+        parts.append(blob(cam, add(chest, add(mul(fwd, -2.0), (0, 0, 2.5))), 7.2 * W * S, 6.0 * S, top, 'torso', bias=0.4 if not front else -0.4))
+        if front:
+            parts.append(dots(cam, [T((6.2, k, 13.0 - abs(k) * 0.5)) for k in (-1.6, 0.0, 1.6)], 'c8bca0', bias=5))
+            parts.append(dots(cam, [T((6.2, 0.0, 12.0))], RED, bias=5.2))
+    if o == 'marten':
+        # Fitted dark suit, crossed knife harness, marten-fur collar with a cream throat.
+        if front:
+            parts.append(line3(cam, T((5.9, 4.0, 15.0)), T((5.7, -3.4, 5.0)), '3a2a20', bias=4.4))
+            parts.append(line3(cam, T((5.9, -4.0, 15.0)), T((5.7, 3.4, 5.0)), '3a2a20', bias=4.4))
+            parts.append(dots(cam, [T((6.2, 0.0, 10.0))], SODIUM, bias=4.8))
+            parts.append(line3(cam, T((6.0, -4.0, 5.4)), T((6.0, 4.0, 5.4)), RED, bias=4.6))
+        else:
+            parts.append(line3(cam, T((-5.6, -3.0, 13.0)), T((-5.6, 3.0, 6.0)), '3a2a20', bias=4.4))
+        fc = add(neck, (0, 0, -1.8))
+        parts.append(blob(cam, fc, 5.6 * W * S, 2.7 * S, FUR, 'torso', bias=0.8))
+        if front:
+            parts.append(dots(cam, [add(fc, mul(fwd, 3.6 * S)), add(add(fc, mul(fwd, 3.4 * S)), (0, 0, -0.8))], FUR_CREAM, bias=1.6))
+    if o == 'gangboss':
+        # Tank top under a fur mantle, a heavy gold chain, the ferret tag on the back.
+        rbm = 4.6 * rS ** 0.35 * 1.25
+        parts.append(capsule(cam, add(add(shR, mul(left, 0.4 * W)), mul(up, -0.6)), add(add(shL, mul(left, -0.4 * W)), mul(up, -0.6)),
+                             rbm, rbm, FUR, 'torso', bias=0.35))
+        if front:
+            chain = [T((6.8 + 0.6 * math.sin(a), 4.2 * math.cos(a), 14.4 - 4.2 * math.sin(a))) for a in [i * math.pi / 8 for i in range(1, 8)]]
+            parts.append(dots(cam, chain, GOLD, bias=4.6))
+            parts.append(dots(cam, [T((7.4, 0.0, 9.8))], 'fff4c8', bias=4.8))
+            parts.append(line3(cam, T((6.4, -5.0, 5.0)), T((6.4, 5.0, 5.0)), sp['trim'], bias=4.6))
+        else:
+            tag = [T((-7.2, -3.0, 13.0)), T((-7.2, -1.2, 10.0)), T((-7.2, 0.6, 13.0)), T((-7.2, 2.4, 10.0)), T((-7.2, 3.4, 11.6))]
+            for a, b in zip(tag, tag[1:]):
+                parts.append(line3(cam, a, b, RED if sp.get('p2') else SODIUM, bias=5))
+
     # ---- head
     hs = S * (0.85 if sp['head'] == 'mech' else 1.0)
-    parts.append(capsule(cam, neck, headC, 2.0 * hs * (1.5 if sp['head'] == 'bald' else 1.0), 2.0 * hs, sp['skin'] if sp['head'] in ('mohawk', 'bald') else ARMOR_D, 'head'))
+    parts.append(capsule(cam, neck, headC, 2.0 * hs * (1.5 if sp['head'] == 'bald' else 1.0), 2.0 * hs, sp['skin'] if sp['head'] in ('mohawk', 'bald', 'beanie', 'kiaune', 'seskas') else ARMOR_D, 'head'))
     h = sp['head']
     if h == 'mohawk':
         parts.append(blob(cam, headC, 4.0 * hs, 4.7 * hs, sp['skin'], 'head'))
@@ -588,6 +729,71 @@ def draw(kind, P0, cam):
             parts.append(dots(cam, [add(gr, mul(left, k)) for k in (-1.6, -0.5, 0.6, 1.7)], '12161d', bias=3))
         else:
             parts.append(dots(cam, [add(add(headC, mul(hfwd, -4.4 * hs)), (0, 0, k)) for k in (-1.5, 0.0, 1.5)], RED, bias=2))
+    elif h == 'frhood':
+        # Ferret runner: grey hood, faded red scarf over the mouth, one red cyber-eye
+        parts.append(blob(cam, add(add(headC, mul(hfwd, -0.9)), (0, 0, 0.6)), 4.8 * hs, 5.4 * hs, FR_HOOD, 'head'))
+        if front:
+            face = add(headC, mul(hfwd, 2.4))
+            parts.append(blob(cam, add(face, (0, 0, -0.2)), 2.9, 3.6, SHADOW, 'head', bias=1.0))
+            eye = add(add(headC, mul(hfwd, 3.6)), (0, 0, 0.8))
+            parts.append(dots(cam, [add(eye, mul(left, -1.3))], RED, bias=3.5))
+            parts.append(dots(cam, [add(eye, mul(left, 1.1))], '6a4040', bias=3.4))
+            sc = add(add(headC, mul(hfwd, 3.4)), (0, 0, -1.8))
+            parts.append(capsule(cam, add(sc, mul(left, -2.4)), add(sc, mul(left, 2.2)), 1.5, 1.5, M(['2a0a0e', '4a1418', '6e2228', '8e3a3a', 'a85450']), 'head', bias=2.5))
+    elif h == 'beanie':
+        # Scattergun: knit cap, a respirator with amber filters, red goggles
+        parts.append(blob(cam, headC, 4.1 * hs, 4.7 * hs, sp['skin'], 'head'))
+        parts.append(blob(cam, add(headC, (0, 0, 2.4)), 4.4 * hs, 3.0 * hs, FR_KNIT, 'head', bias=0.1))
+        if front:
+            g = add(add(headC, mul(hfwd, 3.8)), (0, 0, 0.6))
+            parts.append(capsule(cam, add(g, mul(left, -2.6)), add(g, mul(left, 2.4)), 1.0, 1.0, GUNMETAL, 'head', bias=2.8))
+            parts.append(dots(cam, [add(g, mul(left, -1.3)), add(g, mul(left, 1.2))], RED, bias=3.2))
+            m = add(add(headC, mul(hfwd, 3.6)), (0, 0, -2.2))
+            parts.append(blob(cam, m, 2.4, 1.7, GUNMETAL, 'head', bias=2.6))
+            parts.append(dots(cam, [add(m, mul(left, -1.9)), add(m, mul(left, 1.8))], SODIUM, bias=3.0))
+    elif h == 'cowl':
+        # Lurker: a deep cowl, nothing inside but a red eye slit
+        parts.append(blob(cam, add(add(headC, mul(hfwd, -1.0)), (0, 0, 0.8)), 5.2 * hs, 5.8 * hs, FR_CLOAK, 'head'))
+        parts.append(capsule(cam, add(headC, add(mul(hfwd, -4.0), (0, 0, 4.6))), add(headC, add(mul(hfwd, -6.0), (0, 0, 1.0))), 1.6, 0.8, FR_CLOAK, 'head', bias=-0.2))
+        if front:
+            face = add(headC, mul(hfwd, 2.4))
+            parts.append(blob(cam, face, 3.0, 3.8, SHADOW, 'head', bias=1.0))
+            e = add(add(headC, mul(hfwd, 3.8)), (0, 0, 0.6))
+            parts.append(line3(cam, add(e, mul(left, -1.6)), add(e, mul(left, 1.3)), RED, bias=3.5))
+    elif h == 'kiaune':
+        # Kiaunė: pale face, dark marten-mask band over red eyes, undercut and a long tail of hair
+        parts.append(blob(cam, headC, 3.9 * hs, 4.5 * hs, sp['skin'], 'head'))
+        hair = M(['070506', '120c0c', '1e1414', '2e2020', '443030'])
+        parts.append(blob(cam, add(add(headC, mul(hfwd, -0.2)), (0, 0, 2.6)), 4.3 * hs, 3.0 * hs, hair, 'head', bias=0.7))
+        if front:
+            # a long fringe swept over one side of the brow, the undercut on the other
+            fr0 = add(add(headC, mul(hfwd, 3.0 * hs)), (0, 0, 3.0 * hs))
+            parts.append(capsule(cam, add(fr0, mul(left, 1.6)), add(add(fr0, mul(left, -2.6)), (0, 0, -2.0)), 1.3, 0.8, hair, 'head', bias=2.9))
+        tail0 = add(add(headC, mul(hfwd, -3.6 * hs)), (0, 0, 1.6))
+        parts.append(capsule(cam, tail0, add(add(tail0, mul(hfwd, -2.4)), (0, 0, -8.5)), 1.3, 0.7, hair, 'head', bias=-0.5 if front else 0.5))
+        if front:
+            band = add(add(headC, mul(hfwd, 3.5 * hs)), (0, 0, 0.5))
+            parts.append(capsule(cam, add(band, mul(left, -2.8)), add(band, mul(left, 2.6)), 1.2, 1.2, M(['060406', '0e0a0c', '181214', '221a1c', '2e2426']), 'head', bias=2.8))
+            parts.append(dots(cam, [add(band, mul(left, -1.3)), add(band, mul(left, 1.2))], RED, bias=3.3))
+            parts.append(dots(cam, [add(add(headC, mul(hfwd, 3.3 * hs)), (0, 0, -2.4))], '7a5a5a', bias=3))
+        else:
+            parts.append(dots(cam, [add(add(headC, mul(left, k)), (0, 0, 2.6)) for k in (-1.0, 1.0)], RED_D, bias=1))
+    elif h == 'seskas':
+        # Šeškas: slicked-back hair with a grey streak, the ferret's mask tattooed
+        # across red eyes, gold teeth
+        parts.append(blob(cam, headC, 4.3 * hs, 4.8 * hs, sp['skin'], 'head'))
+        hair = M(['060506', '100d0e', '1c1618', '2a2224', '3c3234'])
+        parts.append(blob(cam, add(add(headC, mul(hfwd, -0.6)), (0, 0, 2.6)), 4.3 * hs, 2.9 * hs, hair, 'head', bias=0.7))
+        parts.append(line3(cam, add(add(headC, mul(hfwd, 1.6)), (0, 0, 4.4 * hs)), add(add(headC, mul(hfwd, -3.6)), (0, 0, 3.2 * hs)), '8a8e98', bias=0.3))
+        eyec = 'ffb3c0' if sp.get('p2') else RED
+        if front:
+            band = add(add(headC, mul(hfwd, 3.8 * hs)), (0, 0, 0.6))
+            parts.append(capsule(cam, add(band, mul(left, -3.2)), add(band, mul(left, 3.0)), 1.4, 1.4, M(['060406', '0e0a0c', '181214', '221a1c', '2e2426']), 'head', bias=2.8))
+            parts.append(dots(cam, [add(band, mul(left, -1.5)), add(band, mul(left, 1.4))], eyec, bias=3.3))
+            j = add(add(headC, mul(hfwd, 3.5 * hs)), (0, 0, -2.6))
+            parts.append(dots(cam, [add(j, mul(left, k)) for k in (-0.9, 0.0, 0.9)], GOLD, bias=3.2))
+        else:
+            parts.append(dots(cam, [add(add(headC, mul(hfwd, -4.2 * hs)), (0, 0, k)) for k in (-1.2, 0.4)], eyec, bias=2))
     elif h == 'borg':
         # Full-conversion cyborg: armoured cowl, bare chrome skull face, red optics.
         parts.append(blob(cam, add(headC, mul(hfwd, -0.6)), 4.4 * hs, 4.6 * hs, JUG_D, 'head'))
@@ -615,8 +821,9 @@ def draw(kind, P0, cam):
         return el
 
     big = sp['weapon'] in ('gauntlets', 'mechfists')
-    fore_r = (3.4 * rS, 4.0 * rS) if big else (2.3 * rS, 2.0 * rS)
-    hand_r = 3.4 * rS if big else 1.9 * rS
+    asc = sp.get('armscale', 1.0)
+    fore_r = (3.4 * rS * asc, 4.0 * rS * asc) if big else (2.3 * rS, 2.0 * rS)
+    hand_r = 3.4 * rS * asc if big else 1.9 * rS
     poleR, poleL = (-0.4, -0.6, -1.0), (-0.4, 0.6, -1.0)
     handR, handL = P['handR'], P['handL']
     gun = P.get('gun')
@@ -676,14 +883,41 @@ def draw(kind, P0, cam):
                 kk = a / 0.5
                 c3 = add(handR, add(mul(wd, L + 2 + 2 * kk), (0, 0, 1.5 + 4 * kk)))
                 parts.append(dots(cam, [c3, add(c3, (0.6, 0.0, 0.8))], '5c6880', bias=12))
-    elif wp in ('rifle', 'riotgun') and gun:
+    elif wp in ('knife', 'twinknives', 'longblade'):
+        def blade(hand, d, L, w0, mat, edge, b=2.0):
+            upv = norm(sub((0, 0, 1), mul(d, d[2]))) if abs(d[2]) < 0.95 else (1, 0, 0)
+            pts = [add(hand, add(mul(d, 1.0), mul(upv, w0))), add(hand, add(mul(d, L * 0.8), mul(upv, w0))),
+                   add(hand, mul(d, L)), add(hand, add(mul(d, 1.0), mul(upv, -w0 * 0.4)))]
+            parts.append(poly(cam, pts, mat, 'weapon', bias=b, edge=edge))
+            parts.append(capsule(cam, add(hand, mul(d, -1.6)), add(hand, mul(d, 0.8)), 0.8, 0.8, GUNMETAL, 'weapon', bias=b - 0.1))
+            return add(hand, mul(d, L))
+        if wp == 'longblade':
+            tip = blade(handR, wd, 16.0, 1.3, M(['2a2420', '4a4440', '7a746c', 'a8a29a', 'd8d4cc']), 'e8e4dc')
+            parts.append(dots(cam, [add(handR, mul(wd, f)) for f in (-0.8, 0.0)], PURPLE, bias=2.6))
+            geo['in'] = add(handR, mul(wd, 9.0))
+        else:
+            tip = blade(handR, wd, 7.0 if wp == 'knife' else 7.5, 0.9, CHROME, 'e8f0ff')
+            geo['in'] = add(handR, mul(wd, 3.0))
+            if wp == 'twinknives':
+                blade(handL, norm(P.get('wdirL', (0.6, 0.0, -0.8))), 7.5, 0.9, CHROME, 'e8f0ff')
+            parts.append(dots(cam, [add(handR, mul(wd, -0.6))], SODIUM if wp == 'knife' else RED, bias=2.6))
+        geo['tip'] = tip
+    elif wp in ('rifle', 'riotgun', 'sawnoff') and gun:
         G, A = gun['grip'], gun['dir']
         U = norm(sub((0, 0, 1), mul(A, A[2])))
         gl = sp.get('gunlen', 1.0)
 
         def at(f, u=0.0):
             return add(G, add(mul(A, f), mul(U, u)))
-        if wp == 'riotgun':
+        if wp == 'sawnoff':
+            # Ferret scattergun: a sawn-off double barrel on a taped wooden grip
+            parts.append(poly(cam, [at(-4.5, 0.8), at(0, 1.2), at(0.5, -1.0), at(-3.5, -3.0)], RUST, 'gun', bias=6))
+            parts.append(poly(cam, [at(-0.5, 1.8), at(3.5, 1.8), at(3.5, -1.0), at(-0.5, -1.4)], GUNMETAL, 'gun', bias=6, edge='6e7486'))
+            parts.append(capsule(cam, at(3.0, 1.2), at(10.0, 1.2), 0.9, 0.9, GUNMETAL, 'gun', bias=6))
+            parts.append(capsule(cam, at(3.0, -0.4), at(10.0, -0.4), 0.9, 0.9, GUNMETAL, 'gun', bias=6.05))
+            parts.append(dots(cam, [at(-1.5, 0.2), at(-2.5, -0.6)], SODIUM, bias=6.4))  # tape
+            muzzle = 10.5
+        elif wp == 'riotgun':
             # Kovas' riot gun: a fat drum-fed shotgun with a white muzzle light
             gm = WG_STEEL
             parts.append(poly(cam, [at(-6.0, 1.6), at(0, 1.8), at(0, -1.6), at(-6.0, -2.4)], WG_DARK, 'gun', bias=6))
@@ -733,11 +967,21 @@ def draw(kind, P0, cam):
             for oo in (-1.4, 1.4):
                 parts.append(capsule(cam, add(lerp(el, hd, 0.05), add(mul(perp, oo * rS), mul(upv, 3.4 * rS))),
                                      add(lerp(el, hd, 0.7), add(mul(perp, oo * rS), mul(upv, 3.2 * rS))), 0.9 * rS, 0.8 * rS, CHROME, g, bias=0.6))
-            hot = P['charge'] > 0.5 or flash
+            hot = P['charge'] > 0.5 or flash or sp.get('p2')
             parts.append(dots(cam, [add(lerp(el, hd, kk), mul(upv, -3.4 * rS)) for kk in (0.3, 0.45, 0.6)], 'ffe14d' if hot else vent, bias=1.5))
             kc = add(hd, mul(fdir, 2.4 * rS))
             parts.append(capsule(cam, add(kc, mul(perp, -2.8 * rS)), add(kc, mul(perp, 2.8 * rS)), 1.7 * rS, 1.7 * rS, CHROME if wp == 'gauntlets' else JUG, g, bias=1.0))
             geo['fist' + side] = kc
+            if sp.get('p2'):
+                # FRENZY: steam rising off the red-hot forearms
+                ph = P.get('t', 0.0)
+                puffs = []
+                for j in range(3):
+                    f = (ph * 2.0 + j / 3.0) % 1.0
+                    base_ = lerp(el, hd, 0.25 + 0.2 * j)
+                    puffs.append(add(base_, (0.6 * math.sin(6 * f + j), 0.4 * j - 0.4, 3.0 * rS + 9.0 * f)))
+                parts.append(dots(cam, puffs, 'd8dce4', bias=3))
+                parts.append(dots(cam, [add(q, (0.5, 0.5, -1.2)) for q in puffs], '8a909c', bias=2.9))
         if P['impact'] >= 0:
             # ground shockwave where the fists hit, with flying debris
             age = P['impact'] / 0.35
@@ -774,12 +1018,12 @@ def draw(kind, P0, cam):
 
     # ---- smear for melee swings
     prev = P0.get('prev')
-    if prev is not None and flash and wp in ('pipe', 'shieldbaton'):
+    if prev is not None and flash and wp in ('pipe', 'shieldbaton', 'knife', 'twinknives', 'longblade'):
         pg = draw_geo(kind, prev, cam)
         if 'tip' in pg:
-            smear = M(['8f1426', 'b02030', 'ff3355', 'ff7a8a', 'ffc0c8']) if wp == 'pipe' else M(['1a4a6a', '2a7aa8', '6fc8ff', 'b8ecff', 'f0fcff'])
+            smear = M(['8f1426', 'b02030', 'ff3355', 'ff7a8a', 'ffc0c8']) if wp != 'shieldbaton' else M(['1a4a6a', '2a7aa8', '6fc8ff', 'b8ecff', 'f0fcff'])
             parts.append(poly(cam, [pg['in'], pg['tip'], geo['tip'], geo['in']], smear, None, line=False, bias=7.5))
-            parts.append(line3(cam, pg['tip'], geo['tip'], 'ffd0d8' if wp == 'pipe' else 'eaffff', bias=8))
+            parts.append(line3(cam, pg['tip'], geo['tip'], 'ffd0d8' if wp != 'shieldbaton' else 'eaffff', bias=8))
     P0['_geo'] = geo
     return compose(parts, cam.w, cam.h)
 
@@ -1018,7 +1262,8 @@ def build(kind):
 
 def main():
     kinds = ['punk', 'gunner', 'medic', 'bruiser', 'enforcer', 'turret', 'juggernaut',
-             'wg_rifleman', 'wg_drone', 'wg_shield', 'rauda', 'kovas', 'kovas_p2']
+             'wg_rifleman', 'wg_drone', 'wg_shield', 'rauda', 'kovas', 'kovas_p2',
+             'fr_runner', 'fr_scatter', 'fr_lurker', 'kiaune', 'seskas', 'seskas_p2']
     for kind in (sys.argv[1:] or kinds):
         rows, fw = build(kind)
         write_png(f'units/{kind}.png', sheet(rows, fw, fw))
