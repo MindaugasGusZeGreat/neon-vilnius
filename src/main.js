@@ -61,6 +61,11 @@ async function boot() {
   $('btn-confirm').addEventListener('click', onConfirm);
   renderer.speed = save.settings.speed;
   renderer.onFeed = hud.renderFeed;
+  // The HP bar follows the hit animations, not the instant rules result.
+  renderer.onHp = (id) => {
+    const hero = state && getHero(state);
+    if (hero && id === hero.id) hud.renderHud(state, ui.danger[key(state.grid, hero.x, hero.y)], heroShown());
+  };
   // Test hook: lets automated checks drive the game. Harmless for players.
   drawSkyline(document.getElementById('desk-bg'), 400, 250); // desktop backdrop (hidden on phones by CSS)
   window.__game = { get state() { return state; }, ui, get renderer() { return renderer; }, startFight, onTileTap, onSkillTap, onEndTurn, onMedkit };
@@ -137,7 +142,7 @@ function refresh() {
   }
   renderer.overlay = ov;
 
-  hud.renderHud(state, ui.danger[key(g, hero.x, hero.y)]);
+  hud.renderHud(state, ui.danger[key(g, hero.x, hero.y)], heroShown());
   hud.renderSkills(state, ui, onSkillTap);
   $('btn-end').disabled = !myTurn;
   $('btn-med').textContent = `✚ ${state.medkits}`;
@@ -170,6 +175,13 @@ function rangeTiles(hero, def) {
     }
   }
   return out;
+}
+
+/** The hero's HP and block as the animation currently shows them (only while one plays). */
+function heroShown() {
+  const hero = getHero(state);
+  const d = ui.busy && hero && renderer.disp.get(hero.id);
+  return d ? { hp: d.hp, block: d.block } : null;
 }
 
 function defaultInfo() {
