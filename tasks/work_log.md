@@ -122,3 +122,4 @@
 - Built: the Ferrets (runner, scattergun with falloff, lurker with ambush), Kiaunė (vanish + ambush), Šeškas (vent dive, FRENZY phase 2), the 'stacks' corridor map recipe, story lines (beat 5), and the Ferret Reflexes trophy.
 - Fixed during testing: vanish found no square in open rooms (now falls back to behind you, max 14 squares); Šeškas' frenzy hit 24 per turn (punch 12 -> 10, HP 130 -> 120); a missing brace in story.js.
 - Sim problems 0 (it now covers the tower floors); checked in the game at 412 wide. Art batch K is pending.
+- Art batch K merged (fd0b32f) and published. Sim problems 0; all new sprites, portraits and the icon load at 412 wide.

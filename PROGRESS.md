@@ -264,7 +264,7 @@ Owner approved all five items "as recommended".
 - **Corridor maps:** mapgen recipe 'stacks' (corridors, 1-wide doors into flats, someone in most flats).
 - **Story:** intros, the frenzy line and STORY.md beat 5 (data/story.js), on a "FERRET BAND" intercept.
 - **Trophy:** Ferret Reflexes (+1 move, +15% sneak-attack damage).
-- **Art:** borrowed street sprites until art batch K; there are no portraits yet (the call shows without a face).
+- **Art:** batch K is live (merged fd0b32f): Ferret sprites, Kiaunė, Šeškas plus his FRENZY sheet, both portraits and the vanish icon. The Bruiser and the Juggernaut keep their street art.
 
 **Testing:**
 - The sim now plays tower floors 1, 7 and 13 for the Bastion and the Stacks; problems 0.
