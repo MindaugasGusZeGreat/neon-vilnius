@@ -76,3 +76,19 @@ Notes:
   per district or tower: the tokens above plus rain colour and fog tint. A mission or tower names
   its theme, the renderer tints light pools, fog and neon from it, and the tile generator can bake
   per-theme wall and floor variants. A new area = one new entry.
+
+## Done so far (branch `visuals`)
+
+| Item | Commit | Notes |
+| --- | --- | --- |
+| #2 camera, #4 labels, #6 truck | 9159a3e | Camera clamps to real map squares, best-framing search; labels stack; truck is one dark 3×2 vehicle. |
+| #1 compact HUD, #3 hero readability | 58eb62b | CSS `max-height: 700px` layout; safe areas; hero ring, outline, x-ray; gear accents; plates nudged apart. |
+| Palette and themes | 13451f0 | `data/themes.js`; Užupis and riverside in use; tower schemes are proposals, compare on `tests/themes.html`. |
+| #8 light title | 474cbf4 | `src/ui/skyline.js`, logo lockup, DEV TOOLS fold. |
+
+Still open: #5 floor noise, #7 warehouse interior (also the near-white wrapped-pallet prop), #9 cards,
+#10 overlays, #11 desktop backdrop, #12 backdrop city round the map (also removes the last void on narrow strips),
+#13 HUD chips, #14 hero sprite pass.
+
+Testing note: a hidden browser pane pauses animation frames and resize events. In tests, drive
+`renderer.frame()` from a timer and call `renderer.resize()` after changing the viewport.

@@ -221,6 +221,22 @@ ul.help li { margin: 7px 0; line-height: 1.45; padding-left: 10px; border-left: 
 .loadout.dir-gun { --c: #ff9a2b; }
 .loadout.dir-head { --c: #9b5cff; }
 
+/* ---- title screen (audit fix #8, kept light: the M3 hub replaces most of it).
+   A generated pixel skyline with the logo set over it; dev buttons folded away. */
+.title-head { position: relative; margin: -16px -16px 10px; border-bottom: 1px solid var(--edge); }
+.skyline { display: block; width: 100%; aspect-ratio: 160 / 64; image-rendering: pixelated; }
+.logo {
+  position: absolute; left: 16px; right: 12px; bottom: 8px;
+  display: flex; flex-direction: column; line-height: 0.95;
+  font-size: clamp(28px, 10.5vw, 44px); letter-spacing: 0.12em; font-weight: bold;
+}
+.logo .l1 { color: var(--pink); text-shadow: 0 0 6px var(--pink), 0 0 18px rgba(255, 43, 214, 0.6); }
+.logo .l2 { color: #e8f6ff; text-shadow: 0 0 6px var(--cyan), 0 0 16px rgba(41, 240, 255, 0.5); }
+/* Readable descriptions on the mission and style buttons (buttons letter-space by default). */
+.mission, .loadout { letter-spacing: 0; line-height: 1.35; }
+details.dev { margin-top: 12px; border: 1px dashed var(--edge); padding: 0 8px 8px; }
+details.dev summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--dim); letter-spacing: 2px; font-size: 11px; }
+
 /* ---- notches and rounded corners (iPhone Dynamic Island, punch-hole cameras).
    index.html sets viewport-fit=cover, so keep buttons and text out of the
    unsafe strip at the top; the board itself may run under it. */
