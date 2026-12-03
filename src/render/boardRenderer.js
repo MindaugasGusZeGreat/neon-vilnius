@@ -965,6 +965,14 @@ export class BoardRenderer {
         this.effects.push({ type: 'ring', x: ev.x, y: ev.y, r: ev.r, t0: now, dur: 700 / this.speed });
         await this.wait(250);
         return;
+      case 'sighted':
+        // A new enemy came into view mid-walk: yellow (vision) rings close in on
+        // each one, so the eye goes straight to where it is.
+        for (const id of ev.ids) {
+          const u = this.unit(id);
+          if (u) this.effects.push({ type: 'ping', x: u.x, y: u.y, t0: now, dur: 900 / this.speed });
+        }
+        return;
       case 'text':
         this.float(d, ev.text, ev.color || '#cfe3ff');
         await this.wait(350);
@@ -1681,6 +1689,19 @@ export class BoardRenderer {
         ctx.beginPath();
         ctx.ellipse(c.x, c.y, TW * (0.5 + 1.5 * k), TH * (0.5 + 1.5 * k), 0, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (e.type === 'ping') {
+        const c = this.centre(e.x, e.y);
+        for (const lag of [0, 0.25]) {
+          const q = clamp(k * 1.25 - lag, 0, 1);
+          if (q <= 0 || q >= 1) continue;
+          ctx.globalAlpha = 1 - q * 0.6;
+          ctx.strokeStyle = lag ? 'rgba(255,255,255,0.8)' : '#ffe14d';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(c.x, c.y, TW * (2.2 - 1.7 * q), TH * (2.2 - 1.7 * q), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
       } else if (e.type === 'ring') {
         const c = this.centre(e.x, e.y);
         ctx.strokeStyle = '#ff9a2b';

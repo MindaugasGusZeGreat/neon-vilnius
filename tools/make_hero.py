@@ -30,13 +30,15 @@ def M(ramp, rim=None):
 
 # Audit fix #3/#14: a slightly wider light range so the hero separates from the
 # dark streets (was ['10131e', '212839', '333d56', '4a5878', '6a7ca2']).
-COAT = M(['10131e', '232b3f', '38435f', '526288', '7a8db6'], '35b4c8')
-PANTS = M(['0d1018', '1a2030', '283043', '3a465e', '52607e'])
-BOOT = M(['07080d', '12151e', '1e2330', '2e3546', '4a5570'])
+# Batch E (#14): pushed further, darker darks and brighter lights, so the
+# figure reads at 1:1 on any district colour.
+COAT = M(['0b0e18', '222a40', '3c4866', '5b6d9a', '90a4d2'], '45d8f0')
+PANTS = M(['0a0d14', '1a2030', '2b3448', '424f6e', '64749c'])
+BOOT = M(['06070c', '12151e', '20263a', '343c54', '5a688c'])
 PLATE = M(['10131c', '252b3c', '414c66', '66748f', '9aaac6'], '4fd8ec')
 CHROME = M(['161a26', '3a4256', '6c7890', 'a6b4ca', 'e8f0ff'], '6fe8ff')
 GAUNT = M(['0e1018', '262c3c', '465068', '6e7c98', 'aab8d0'], '4fd0e8')
-MASK = M(['0b0d14', '1a1f2c', '2c3345', '434e68', '65739a'], '3fb8cc')
+MASK = M(['0b0d14', '1c2130', '30384c', '4a5674', '7282ac'], '3fb8cc')
 HAIR = M(['08080c', '121119', '1d1b26', '2c2938', '403c52'])
 STEEL = M(['1a1f2c', '485470', '8a99b6', 'c8d4ea', 'ffffff'])
 GUNM = M(['0b0d14', '1f2533', '343e54', '52607e', '7f90b2'])
@@ -375,6 +377,10 @@ def draw(gear, pose, cam):
         bot_in = zb(add(pel, (4.2 + swing, 1.6 * sgn, -17.0)))
         parts.append(poly(cam, [top_in, top_out, bot_out, bot_in], coat, 'flap' + side, bias=-1.5))
         parts.append(line3(cam, top_in, bot_in, lining, bias=-1.3))
+        # glowing hem trim in the gear colour (#14: gear-coloured parts that
+        # read at game size from front and back)
+        parts.append(line3(cam, bot_out, bot_in, ACCENT[gear][0], bias=-1.0))
+        parts.append(line3(cam, add(bot_out, (0, 0, 1.2)), add(bot_in, (0, 0, 1.2)), ACCENT[gear][1], bias=-1.0))
 
     # high collar
     parts.append(capsule(cam, add(neck, add(mul(left, -3.0), add(mul(fwd, -0.4), (0, 0, 0.8)))),

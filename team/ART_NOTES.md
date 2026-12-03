@@ -91,7 +91,9 @@ Notes:
 
 | Batch D: skill icons, #9 cards, #13 HUD, #10 overlays | (this commit) | 24 detailed skill icons + 4 loot material icons (`tools/make_skill_icons.py`, check page `tests/icons.html`); reusable `nv-card`, `nv-chip`, `nv-hpbar`, `nv-panel`, `nv-slot`, `nv-tag`, `nv-stats` (see the end of `css/style.css`). |
 
-Still open: #11 desktop backdrop, #14 hero sprite pass.
+| Batch E: #14 hero, #11 desktop, sighted ping | (this commit) | Hero ramps pushed (darker darks, brighter lights), glowing hem trim in the gear colour; desktop shows a 400×250 rainy skyline behind the column; yellow rings close in on enemies that come into sight mid-walk. All eight district themes marked approved. |
+
+All 14 audit items are done.
 
 ### Reusable UI kit (for M3 hub, inventory, city map)
 
