@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Vilnius — skill icons</title>
+<style>
+  :root { --bg: #05060c; --panel: #0a0f1e; --edge: #2a3557; --text: #d4e4ff; --dim: #5c6b8f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 12px max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left));
+    background: var(--bg); color: var(--text); font: 13px/1.45 ui-monospace, Consolas, monospace; }
+  h1 { font-size: 18px; letter-spacing: 3px; color: #ff2bd6; text-shadow: 0 0 8px #ff2bd6; margin: 4px 0 6px; }
+  h2 { font-size: 13px; letter-spacing: 2px; margin: 18px 0 6px; }
+  p { margin: 4px 0 10px; color: var(--dim); max-width: 70ch; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+  .ic { background: var(--panel); border: 1px solid var(--edge); padding: 8px; }
+  .ic .sizes { display: flex; align-items: flex-end; gap: 8px; }
+  .ic img { image-rendering: pixelated; display: block; }
+  .ic .on-light { background: #39405a; padding: 2px; }
+  .ic b { display: block; color: #fff; margin-top: 6px; font-size: 12px; }
+  .ic span { font-size: 10px; color: var(--dim); }
+</style></head>
+<body>
+<h1>SKILL ICONS</h1>
+<p>One 24×24 pixel-art icon per gear skill, from tools/make_skill_icons.py, shown at 1×, 2× (card size) and 3×,
+plus 2× on a lighter panel to check the outline. Gear colours: pink melee, orange guns, purple hacking. Effects
+use the board's status colours.</p>
+<div id="out"></div>
+<script type="module">
+  import { GEAR } from '../data/gear.js';
+  import { ASSETS } from '../data/assets.js';
+  import { skillIcon } from '../data/skill_icons.js';
+  const out = document.getElementById('out');
+  for (const [id, g] of Object.entries(GEAR)) {
+    const h = document.createElement('h2');
+    h.textContent = `${g.name.toUpperCase()} · ${g.resource}`;
+    out.appendChild(h);
+    const row = document.createElement('div');
+    row.className = 'row';
+    for (const def of g.skills) {
+      const src = '../' + ASSETS[skillIcon(id, def)];
+      const d = document.createElement('div');
+      d.className = 'ic';
+      d.innerHTML = `<div class="sizes"><img src="${src}" width="24" height="24"><img src="${src}" width="48" height="48">` +
+        `<img src="${src}" width="72" height="72"><span class="on-light"><img src="${src}" width="48" height="48"></span></div>` +
+        `<b>${def.name}</b><span>${def.type} · cost ${def.cost} · ${def.noise}</span>`;
+      row.appendChild(d);
+    }
+    out.appendChild(row);
+  }
+</script>
+</body></html>

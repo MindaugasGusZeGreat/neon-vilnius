@@ -89,7 +89,22 @@ Notes:
 
 | Themes round 2 (owner: "make each district POP") | (this commit) | Hue wash on every floor/wall pixel, full neon recolour, brighter signs, light pools and rain. Guards: Stacks acid yellow-green, Pine Lab aqua, Spire pale brass; white inner edge on exit, danger and threat-target markers. |
 
-Still open: #9 cards, #10 overlays, #11 desktop backdrop, #13 HUD chips, #14 hero sprite pass.
+| Batch D: skill icons, #9 cards, #13 HUD, #10 overlays | (this commit) | 24 detailed skill icons + 4 loot material icons (`tools/make_skill_icons.py`, check page `tests/icons.html`); reusable `nv-card`, `nv-chip`, `nv-hpbar`, `nv-panel`, `nv-slot`, `nv-tag`, `nv-stats` (see the end of `css/style.css`). |
+
+Still open: #11 desktop backdrop, #14 hero sprite pass.
+
+### Reusable UI kit (for M3 hub, inventory, city map)
+
+All in the "Reusable components" section at the end of `css/style.css`. Set `--c` to the colour
+(gear: `.dir-arms/.dir-gun/.dir-head`; rarity: `RARITY_COLOR`; district: the theme's sign colour).
+- `nv-card`: banner + cost gem + art panel + name/desc/meta. Use for skills, items, implants, missions.
+- `nv-chip`: status chip with a pixel icon (`<img class="ci">`) and a coloured left edge.
+- `nv-hpbar`: segmented bar; set `--seg`; children `.fill` and `.fill-block`.
+- `nv-panel`: framed panel with header bar, corner brackets and scanlines; tones `tone-won/lost/cleared`.
+  `hud.showOverlay(html, actions, tone)` applies it to every overlay.
+- `nv-slot` / `nv-item`: rarity-framed icon slot and item row (inventory grid = a grid of `.nv-slot`).
+- `nv-tag`, `nv-stats`, `nv-state` (big end-screen word with a short glitch).
+- Icons: `skillIcon(gearId, def)` from `data/skill_icons.js`; material icons `mat_<kind>`.
 
 Testing note: a hidden browser pane pauses animation frames and resize events. In tests, drive
 `renderer.frame()` from a timer and call `renderer.resize()` after changing the viewport.
