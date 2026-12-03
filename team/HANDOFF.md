@@ -14,7 +14,7 @@
     you can only walk on seen squares, tap to stop, and you stop on a new enemy sighting;
   - the HP bar drops when each hit lands;
   - the tutorial mission ("First job: Užupis", data/tutorial.js), which saves `progress.tutorialDone`.
-- **On `main`, not pushed:** 1397a2f, the hub base (milestone 3, step 2). It is work in progress.
+- **On `main`, not pushed:** 1397a2f (the hub base, milestone 3 step 2, still work in progress) and the doc commits after it. Push once the hub loop is tested.
   - **New files:**
     - `src/core/profile.js`: money, materials, owned/equipped/damaged gear, banking, repair.
     - `data/districts.js`: the city map districts.
@@ -56,7 +56,7 @@
 1. Merge `visuals` (c6d39cb) into main and resolve the conflicts.
 2. Test the hub loop end to end at 412×915: job → extract → banked; job → knocked out → damaged
    → bench repair. Run sim.html. Then push and update PROGRESS.md.
-3. Send the art director the hub art spec, if it isn't already done:
+3. The hub art spec was sent to the art director before the clear, but it is not confirmed done. After the clear it is re-sent in the Visuals chat's restart message. Wire its modules in when it hands them off:
    - `src/ui/hubScene.js`: `drawHub(canvas, opts)` and `HUB_STATIONS` (id, x, y, w, h,
      label in canvas fractions, ids map/bed/locker/bench).
    - `src/ui/cityMap.js`: `drawCityMap(canvas, data, t)` and

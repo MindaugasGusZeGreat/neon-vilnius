@@ -5,7 +5,7 @@
 
 ## Status
 
-Milestone 1 is signed off. Milestone 2 (mission prototype) is built; **feedback round 12 on it is built, tested and published. Waiting for the owner's feedback.**
+Milestones 1 and 2 are done (chats cleared 2026-12-03). **Milestone 3 in progress:** the tutorial is live; the hub base is built but not yet tested or published. See team/HANDOFF.md for next steps.
 
 ## Done
 
