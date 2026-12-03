@@ -68,3 +68,8 @@
 - Maps 500-1000 walkable, wider streets (3-4) + shop rooms; waves off; 20/5 movement (inCombat), medkits (2, heal 15, 1/turn); enemy-turn feed instead of camera follow.
 - tools/make_tiles.py (121 tiles -> data/tiles.js), src/render/tilePicker.js (floor by zone, wall material per stretch + shop/door/graffiti/vents, tall back walls where nothing walkable behind, decor-based cover), tests/tiles.html.
 - Tests: mapgen 0 problems, sim 0 problems (missions ~14 turns), browser checks at 375x812.
+
+## 2026-12-03 — studio setup, art batches A and B
+- Set up team/ (CONTEXT.md, ART_DIRECTOR.md); started the "Neon Vilnius Visuals" chat in worktree ../NeonVilnius-visuals (branch visuals).
+- Fixed turn number mismatch during the enemy turn (main.js).
+- Merged and published art batch A (camera framing, stacked labels, dark truck) and batch B (compact HUD for short screens, safe areas, hero ring/outline, gear-coloured hero accents). sim problems 0; checked at 320×568, 412×915, 440×956.

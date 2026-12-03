@@ -242,7 +242,7 @@ Owner: maps too big for testing, walking too slow, no need for the camera to jum
     screen.
 - **Target devices:** Galaxy S24 Ultra (owner) and iPhone 16–18 Pro Max, plus small phones and
   desktop.
-- **Fixed (not yet published):** during the enemy turn, the info line and the turn chip showed
+- **Published:** art batches A and B (camera, labels, truck, compact HUD, safe areas, hero readability). **Fixed:** during the enemy turn, the info line and the turn chip showed
   different turn numbers.
 
 ## Next
