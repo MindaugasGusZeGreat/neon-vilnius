@@ -683,3 +683,92 @@ button.slot-card, div.slot-card { display: flex; align-items: center; gap: 12px;
   50% { background-color: rgba(255, 43, 214, .3); text-shadow: 0 0 14px #ff2bd6, 0 0 2px #fff; } }
 @media (prefers-reduced-motion: reduce) { .title-start { animation: none; } }
 @media (max-width: 360px) { .title-kicker { letter-spacing: 1px; white-space: nowrap; font-size: 9px; } }
+
+/* ---- Art batch I: tower screens (city map panel, mission board, floors, run end) */
+.theme-bastion { --tc: #c8d8ee; --tc2: #5cc0ff; }   /* Wolfguard: grey steel, cold white floodlights */
+.theme-stacks  { --tc: #c8ff00; --tc2: #ff5a14; }
+.theme-tvtower { --tc: #ff3a50; --tc2: #9440ff; }
+.theme-pinelab { --tc: #00f0e0; --tc2: #3ac060; }
+.theme-spire   { --tc: #e0c040; --tc2: #fff0b8; }
+.nv-panel.tone-tower { --c: var(--tc, #29f0ff); }
+
+/* header: crest, name, boss; floodlight beams in the theme's second colour */
+.tower-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; position: relative; overflow: hidden;
+  border-bottom: 1px solid var(--tc, var(--c));
+  background:
+    linear-gradient(115deg, transparent 35%, color-mix(in srgb, var(--tc2, #fff) 16%, transparent) 45%, transparent 55%),
+    linear-gradient(65deg, transparent 55%, color-mix(in srgb, var(--tc2, #fff) 10%, transparent) 63%, transparent 70%),
+    linear-gradient(90deg, color-mix(in srgb, var(--tc, var(--c)) 26%, #05060c), #05060c 85%); }
+#overlay-box > .tower-head:first-child { margin: -16px -16px 0; }
+.tower-card > .tower-head:first-child { margin: -10px -12px 0; }
+img.crest { width: 48px; height: 48px; flex: none; image-rendering: pixelated; filter: drop-shadow(0 0 6px var(--tc, var(--c))); }
+.th-text { display: flex; flex-direction: column; min-width: 0; }
+#overlay-box .th-text h2, #overlay-box .th-text h3 { margin: 0; color: #fff; font-size: 15px; letter-spacing: 3px;
+  text-shadow: 0 0 8px var(--tc, var(--c)); background: none; border: 0; padding: 0; }
+.th-boss { color: #ffb0bc; letter-spacing: 1px; }
+.boss-track { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 6px; }
+
+/* pips and floor strips */
+.dpips { display: inline-flex; gap: 3px; vertical-align: 0; margin-left: 4px; }
+.dpips i { width: 7px; height: 7px; border: 1px solid #7a2433; transform: rotate(45deg); }
+.dpips i.on { background: #ff3355; border-color: #ff3355; box-shadow: 0 0 4px #ff3355; }
+.floor-strip { display: flex; gap: 2px; margin: 6px 0; }
+.floor-strip i { flex: 1; height: 6px; min-width: 4px; background: #121828; border: 1px solid #2a3557; }
+.floor-strip.big i { height: 10px; }
+.floor-strip i.on { background: var(--tc, var(--c)); border-color: var(--tc, var(--c)); box-shadow: 0 0 5px var(--tc, var(--c)); }
+.floor-strip i.next { border-color: var(--tc, var(--c)); animation: floor-next 1s steps(1) infinite; }
+.floor-strip i.fail { background: #ff3355; border-color: #ff3355; box-shadow: 0 0 6px #ff3355; }
+.floor-strip.boss i.on { background: #ff3355; border-color: #ff3355; box-shadow: 0 0 4px #ff3355; }
+@keyframes floor-next { 50% { background: color-mix(in srgb, var(--tc, var(--c)) 35%, transparent); } }
+
+/* city map tower panel */
+.map-where { margin: 10px 0 2px !important; letter-spacing: 2px; text-transform: uppercase; }
+.tower-card { padding: 10px 12px; margin: 4px 0 8px; --c: var(--tc); }
+.tower-card.locked img.crest, .tower-card.fallen img.crest { filter: grayscale(.8) brightness(.7); }
+.lock-line { display: flex; align-items: center; gap: 6px; color: #ffe14d; }
+.lock-line .lv-chip, .run-where .size-tag { position: static; }
+.lock-line .lv-chip { --c: #ffe14d; }
+
+/* mission cards: heavier frames as the size grows */
+.mission-card { --c: var(--tc, #29f0ff); padding: 10px 12px; margin: 12px 0; }
+.mission-card.size-small { --c: color-mix(in srgb, var(--tc, #29f0ff) 55%, #6b7a9c); }
+.mission-card.size-medium { border-width: 2px !important; border-color: color-mix(in srgb, var(--tc, #29f0ff) 70%, #000) !important; }
+.mission-card.size-large { --c: var(--tc2, #9b5cff); border: 4px double color-mix(in srgb, var(--tc2, #9b5cff) 80%, #000) !important; }
+.mission-card.size-boss { --c: #ff3355; border: 5px double #ff3355 !important;
+  box-shadow: 0 0 18px rgba(255, 51, 85, .45), inset 0 0 26px rgba(255, 51, 85, .18) !important; }
+.mc-body { display: flex; gap: 12px; align-items: flex-end; }
+.mc-info { min-width: 0; flex: 1; }
+.mc-info p { margin: 3px 0 !important; }
+.mc-title { line-height: 1.5; }
+.mc-name { color: #fff; letter-spacing: 1px; }
+.size-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; letter-spacing: 2px; padding: 1px 6px;
+  background: var(--c, #29f0ff); color: #05060c; vertical-align: 1px; }
+.size-tag img.mi { width: 12px; height: 12px; margin: 0; vertical-align: 0; }
+.size-tag.sz-small { background: #8fa3c7; } .size-tag.sz-medium { background: #29f0ff; }
+.size-tag.sz-large { background: #9b5cff; } .size-tag.sz-boss { background: #ff3355; }
+.mc-reward { border-top: 1px dashed color-mix(in srgb, var(--c) 40%, transparent); padding-top: 6px; margin-top: 8px !important; }
+/* the tower silhouette: a spire tip plus one lit band per floor */
+.mc-tower { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 18px; }
+.mc-tower b { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 8px solid var(--c); }
+.mc-tower i { width: 100%; height: 3px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--c) 80%, #fff) 0 2px, color-mix(in srgb, var(--c) 30%, #05060c) 2px 4px); }
+.mc-tower.sz-small { width: 14px; } .mc-tower.sz-large { width: 22px; } .mc-tower.sz-boss { width: 26px; }
+.mc-tower.sz-boss b { border-bottom-color: #ff3355; filter: drop-shadow(0 0 4px #ff3355); }
+
+/* between floors: an elevator display over brushed-steel doors */
+.lift { display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 0 4px; border: 1px solid #2a3557;
+  background: repeating-linear-gradient(90deg, #0b0f1e 0 9px, #111830 9px 10px), #0b0f1e; }
+.lift-display { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: #140a02; border: 1px solid #5a3a0a;
+  color: #ffb02b; text-shadow: 0 0 6px #ffb02b; font-size: 12px; letter-spacing: 1px; box-shadow: inset 0 0 10px rgba(0, 0, 0, .8); }
+.lift-fl b { font-size: 24px; margin-left: 4px; }
+.lift-fl small { opacity: .6; }
+.lift-arrow { color: #4dff88; text-shadow: 0 0 6px #4dff88; animation: rec-blink 1s steps(1) infinite; }
+.lift-info { min-width: 0; line-height: 1.35; }
+.run-vitals { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.run-vitals .xp-lvl { border-color: #ff3355; color: #ff8a9c; box-shadow: 0 0 6px rgba(255, 51, 85, .35); }
+.hp-bar { flex: 1; min-width: 40px; height: 8px; display: flex; background: #0c1020; border: 1px solid #2a3557; overflow: hidden; }
+.hp-bar i { height: 100%; background: linear-gradient(90deg, #8a1a2a, #ff3355); box-shadow: 0 0 6px #ff3355; }
+.hp-bar i.heal { background: repeating-linear-gradient(45deg, #4dff88 0 3px, #1e7a44 3px 6px); box-shadow: none; }
+.run-where { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 4px !important; }
+.reward-line img.mi { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .floor-strip i.next, .lift-arrow { animation: none; } }
+.nv-panel > h2.nv-state:first-child { overflow: hidden; } /* the glitch copies are shifted 4px: keep them from adding a sideways scroll */

@@ -915,7 +915,33 @@ function districtState(d) {
 const towerOf = (districtId) => Object.keys(TOWERS).find((k) => TOWERS[k].district === districtId) || null;
 
 function cityData() {
-  return { districts: DISTRICTS.map((d) => ({ ...d, state: districtState(d), missions: d.missions.length })) };
+  // level / tower feed the map's lock badge and tower beacons (art batch I).
+  return { districts: DISTRICTS.map((d) => ({ ...d, state: districtState(d), missions: d.missions.length,
+    tower: !!towerOf(d.id), level: towerOf(d.id) ? TOWERS[towerOf(d.id)].minLevel : null })) };
+}
+
+// ---- tower screen pieces (art batch I): pips, floor strips, the tower silhouette
+/** Danger pips, lit up to n. */
+function dangerPips(n, max = 8) {
+  return `<span class="dpips" role="img" aria-label="danger ${n} of ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+}
+/** Floors as segments: cleared lit, the next one blinking, a failed one red. */
+function floorStrip(done, total, { fail = -1, cls = '' } = {}) {
+  return `<div class="floor-strip ${cls}" role="img" aria-label="${done} of ${total} floors">${Array.from({ length: total }, (_, i) =>
+    `<i class="${i === fail ? 'fail' : i < done ? 'on' : i === done ? 'next' : ''}"></i>`).join('')}</div>`;
+}
+/** A tiny tower, one band per floor (mission cards). */
+function towerSil(floors, size) {
+  return `<span class="mc-tower sz-${size}" aria-hidden="true"><b></b>${'<i></i>'.repeat(floors)}</span>`;
+}
+/** Crest, name and the boss track for a tower's screens. */
+function towerHead(tid, tag = 'h2') {
+  const T = TOWERS[tid];
+  const t = towers.towerState(save.profile, tid);
+  const n = Math.min(t.done, BOSS_AFTER);
+  return `<div class="tower-head">${art(`crest_${T.theme}`, 'crest')}<div class="th-text"><${tag}>${T.name.toUpperCase()}</${tag}>
+    <span class="small th-boss">${art('ui_skull', 'mi')}${T.boss}${t.bossBeaten ? ' <span class="t-green">· down</span>' : ''}</span></div></div>
+    ${t.bossBeaten ? '' : `<div class="boss-track"><span class="small">Toward the boss <b>${n}/${BOSS_AFTER}</b></span>${floorStrip(n, BOSS_AFTER, { cls: 'boss' })}</div>`}`;
 }
 
 function showCityMap(selected = 'uzupis') {
@@ -927,11 +953,11 @@ function showCityMap(selected = 'uzupis') {
     const T = TOWERS[tid];
     const t = towers.towerState(p, tid);
     const open = towers.towerOpen(profile.playerLevel(p), tid);
-    body = `<p class="small">${T.brief}</p>
-      <p class="small">Difficulty ${'◆'.repeat(T.difficulty)}${'◇'.repeat(5 - T.difficulty)} · Boss: <b>${T.boss}</b></p>
-      ${t.bossBeaten ? '<p class="t-green">The tower has fallen. Its Howl line is dark. Missions stay open for loot.</p>'
-    : `<p class="small">Missions finished here: <b>${Math.min(t.done, BOSS_AFTER)}/${BOSS_AFTER}</b> toward the boss.</p>`}
-      ${open ? '<button class="wide primary" data-action="board">MISSION BOARD</button>' : `<p class="t-yellow">Locked: opens at level ${T.minLevel}.</p>`}`;
+    body = `<div class="nv-panel tower-card theme-${T.theme}${open ? '' : ' locked'}${t.bossBeaten ? ' fallen' : ''}">${towerHead(tid, 'h3')}
+      <p class="small">${T.brief}</p>
+      <p class="small">Difficulty ${dangerPips(T.difficulty, 5)}</p>
+      ${t.bossBeaten ? '<p class="t-green">The tower has fallen. Its Howl line is dark. Missions stay open for loot.</p>' : ''}
+      ${open ? `<button class="wide primary" data-action="board">${art('ui_stairs', 'bi')}MISSION BOARD</button>` : `<p class="lock-line">🔒 Locked: opens at <span class="lv-chip">LV ${T.minLevel}</span></p>`}</div>`;
   } else if (sel.missions.length) {
     body = sel.missions.map((id) => `<button class="mission" data-action="job" data-arg="${id}"><b>${MISSIONS[id].name}</b><br><span class="t-dim">${MISSIONS[id].brief}</span></button>`).join('');
   } else {
@@ -940,7 +966,7 @@ function showCityMap(selected = 'uzupis') {
   hud.showOverlay(
     `<h2>CITY MAP</h2>
      <canvas class="city-map" aria-label="Map of Vilnius: tap a district"></canvas>
-     <h3>${tid ? TOWERS[tid].name : sel.name} <span class="t-dim small">· ${sel.name}</span></h3>
+     ${tid ? `<p class="t-dim small map-where">${sel.name}</p>` : `<h3>${sel.name}</h3>`}
      <p class="t-dim small">You go in wearing ${wearingLine()} with ${profile.medkitsToPack(p)} medkit${profile.medkitsToPack(p) === 1 ? '' : 's'}.</p>
      ${body}
      <button class="wide" data-action="back">BACK TO SAFEHOUSE</button>`,
@@ -975,29 +1001,30 @@ function showBoard(tid) {
   const cards = towers.missionBoard(p, tid).map((m) => {
     const S = SIZES[m.size];
     return `<div class="nv-panel mission-card size-${m.size}">
-      <p><b class="size-tag">${S.label}</b> <b>${m.name}</b><br>
-      <span class="small">${m.floors} floors · ${m.size === 'boss' ? `${T.boss} at the top` : `${S.enemies[0]}-${S.enemies[1]} enemies a floor`}</span><br>
-      <span class="small">Danger <span class="t-red">${'◆'.repeat(danger(m))}</span><span class="t-dim">${'◇'.repeat(8 - danger(m))}</span> · tougher each floor</span></p>
-      <p class="small">Reward: ${priceText(m.reward)}</p>
-      ${m.bossReady ? `<button class="wide primary" data-action="go" data-arg="${m.key}">GO</button>`
+      <div class="mc-body">${towerSil(m.floors, m.size)}<div class="mc-info">
+      <p class="mc-title"><b class="size-tag">${m.size === 'boss' ? art('ui_skull', 'mi') : ''}${S.label}</b> <b class="mc-name">${m.name}</b></p>
+      <p class="small">${m.floors} floors · ${m.size === 'boss' ? `${T.boss} at the top` : `${S.enemies[0]}-${S.enemies[1]} enemies a floor`}</p>
+      <p class="small mc-danger">Danger ${dangerPips(danger(m))}</p>
+      <p class="t-dim small">Tougher each floor.</p></div></div>
+      <p class="small mc-reward">Reward: ${priceText(m.reward)}</p>
+      ${m.bossReady ? `<button class="wide primary" data-action="go" data-arg="${m.key}">${art('ui_stairs', 'bi')}GO</button>`
     : '<button class="wide" disabled>COMING SOON</button>'}</div>`;
   }).join('');
   const next = !t.cleared.small ? 'Finish a small mission here to open medium ones.'
     : !t.cleared.medium ? 'Finish a medium mission here to open large ones.' : '';
   hud.showOverlay(
-    `<h2>${T.name.toUpperCase()}</h2>
+    `${towerHead(tid)}
      <p class="t-dim small">Pick a mission. The board changes after every mission you play. Retreat at the stairs between floors to keep your loot (no reward); go down and the bag is lost.</p>
      ${cards}
      ${next ? `<p class="t-yellow small">${next}</p>` : ''}
-     <p class="small">Missions finished here: ${Math.min(t.done, BOSS_AFTER)}/${BOSS_AFTER} toward the boss.</p>
-     <button class="wide" data-action="back">BACK TO MAP</button>`,
+     <button class="wide" data-action="back">${art('ui_back', 'bi')}BACK TO MAP</button>`,
     {
       go: (key) => {
         const m = towers.missionBoard(p, tid).find((x) => x.key === key);
         if (m) startRun(m);
       },
       back: () => showCityMap(TOWERS[tid].district),
-    });
+    }, `tower theme-${T.theme}`);
 }
 
 function startRun(m) {
@@ -1012,10 +1039,16 @@ function showFloorCleared() {
   const heal = Math.round(hero.maxHp * RUN.healBetweenFloors);
   hud.showOverlay(
     `<h2 class="nv-state" data-text="FLOOR ${r.floor} CLEARED">FLOOR ${r.floor} CLEARED</h2>
-     <p>${r.m.name} · floor ${r.floor} of ${r.m.floors}. HP ${hero.hp}/${hero.maxHp} · medkits ${state.medkits}.</p>
+     <div class="lift theme-${TOWERS[r.m.tower].theme}">
+       <div class="lift-display"><span class="lift-fl">FL<b>${String(r.floor).padStart(2, '0')}</b><small>/${String(r.m.floors).padStart(2, '0')}</small></span><span class="lift-arrow">▲</span></div>
+       <div class="lift-info">${art(`crest_${TOWERS[r.m.tower].theme}`, 'mi')}<b>${r.m.name}</b><br><span class="t-dim small">${TOWERS[r.m.tower].name}</span></div>
+     </div>
+     ${floorStrip(r.floor, r.m.floors, { cls: 'big' })}
+     <div class="run-vitals"><span class="xp-lvl">HP</span><span class="hp-bar"><i style="width:${Math.round((hero.hp / hero.maxHp) * 100)}%"></i><i class="heal" style="width:${Math.round((Math.min(heal, hero.maxHp - hero.hp) / hero.maxHp) * 100)}%"></i></span>
+       <span class="small">${hero.hp}/${hero.maxHp}</span><span class="small">${art('mat_medkits', 'mi')}${state.medkits}</span></div>
      <h3>Carrying</h3>${hud.bagHtml(state.bag)}
-     <button class="wide primary" data-action="up">GO UP TO FLOOR ${r.floor + 1} (+${heal} HP)</button>
-     <button class="wide" data-action="retreat">RETREAT WITH THE LOOT</button>
+     <button class="wide primary" data-action="up">${art('ui_stairs', 'bi')}GO UP TO FLOOR ${r.floor + 1} (+${heal} HP)</button>
+     <button class="wide" data-action="retreat">${art('ui_retreat', 'bi')}RETREAT WITH THE LOOT</button>
      <p class="t-dim small">Retreat: you keep what you carry and the XP, but no completion reward, and it doesn't count toward the boss.</p>`,
     {
       up: () => {
@@ -1038,7 +1071,7 @@ function endRun(how) {
   if (how === 'down') {
     profile.knockedOut(p, state.medkitsPacked, xp);
     towers.endMissionEarly(p);
-    head = `<h2 class="nv-state" data-text="FLATLINED">FLATLINED</h2>
+    head = `<h2 class="nv-state" data-text="FLATLINED">FLATLINED</h2>${runWhere(r)}${floorStrip(r.floor - 1, r.m.floors, { fail: r.floor - 1, cls: 'big' })}
       <p>Floor ${r.floor} of ${r.m.floors}. A trauma crew drags you out of ${TOWERS[r.m.tower].name}.</p>
       <p class="t-red">Everything you were carrying is gone (${state.bag.length} item${state.bag.length === 1 ? '' : 's'}), and the medkits you packed.</p>
       <p>Your ${GEAR[state.gearId].name} came back <b>damaged</b>. Repair it at the bench.</p>`;
@@ -1051,15 +1084,15 @@ function endRun(how) {
       for (const k of ['scrap', 'circuits', 'chips']) p.materials[k] += rw[k] || 0;
       towers.completeMission(p, r.m);
       const t = towers.towerState(p, r.m.tower);
-      head = `<h2 class="nv-state" data-text="MISSION COMPLETE">MISSION COMPLETE</h2>
+      head = `<h2 class="nv-state" data-text="MISSION COMPLETE">MISSION COMPLETE</h2>${runWhere(r)}${floorStrip(r.m.floors, r.m.floors, { cls: 'big' })}
         <p>${r.m.name}: all ${r.m.floors} floors of ${TOWERS[r.m.tower].name}.</p>
-        <h3>Completion reward</h3><p>${priceText(rw)}</p>
+        <h3>Completion reward</h3><p class="reward-line">${priceText(rw)}</p>
         ${r.m.size === 'boss' ? `<p class="t-green">${TOWERS[r.m.tower].boss} is down. The tower falls silent.</p>`
     : t.done === BOSS_AFTER ? `<p class="t-yellow">${TOWERS[r.m.tower].boss} has noticed you. The boss mission is on the board.</p>` : ''}
         <h3>Loot banked</h3>${hud.bagHtml(state.bag)}`;
     } else {
       towers.endMissionEarly(p);
-      head = `<h2 class="nv-state" data-text="RETREATED">RETREATED</h2>
+      head = `<h2 class="nv-state" data-text="RETREATED">RETREATED</h2>${runWhere(r)}${floorStrip(r.floor, r.m.floors, { cls: 'big' })}
         <p>You slip down the service stairs with what you carry. No completion reward this time.</p>
         <h3>Loot banked</h3>${hud.bagHtml(state.bag)}`;
     }
@@ -1069,8 +1102,14 @@ function endRun(how) {
   const lvlUp = profile.playerLevel(p) > lvlBefore;
   ui.run = null;
   hud.showOverlay(head + `<p class="t-yellow">+${gained} XP${lvlUp ? ` · LEVEL UP: you're level ${profile.playerLevel(p)}.` : ''}</p>
-    <button class="wide primary" data-action="hub">BACK TO THE SAFEHOUSE</button>`,
-  { hub: () => showHub() }, how === 'down' ? 'lost' : 'won');
+    <button class="wide primary" data-action="hub">${art('ui_back', 'bi')}BACK TO THE SAFEHOUSE</button>`,
+  { hub: () => showHub() }, how === 'down' ? 'lost' : how === 'retreat' ? 'cleared' : 'won');
+}
+
+/** "<crest> The Bastion · Lobby sweep SMALL" over a run's end screen. */
+function runWhere(r) {
+  const T = TOWERS[r.m.tower];
+  return `<p class="run-where">${art(`crest_${T.theme}`, 'mi')}<b>${T.name}</b> · ${r.m.name} <span class="size-tag sz-${r.m.size}">${SIZES[r.m.size].label}</span></p>`;
 }
 
 function showHelp(fromTitle, backTo = showTitle) {
