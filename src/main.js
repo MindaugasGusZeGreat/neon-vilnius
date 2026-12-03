@@ -538,8 +538,8 @@ function walletHtml() {
 }
 
 /** An item's picture beside its text (locker buttons, bench panels). */
-function itemRow(id, html) {
-  return `<span class="item-row">${art(`item_${id}`, 'item-art')}<span>${html}</span></span>`;
+function itemRow(id, html, key = `item_${id}`) {
+  return `<span class="item-row">${art(key, 'item-art')}<span>${html}</span></span>`;
 }
 
 const PRICE_LABEL = { eddies: 'eddies', blueprints: 'BP', scrap: 'scrap', circuits: 'circuits', chips: 'chips' };
@@ -569,7 +569,7 @@ function wearingLine() {
 function showHub(note = '') {
   const stations = HUB_STATIONS.map((s) =>
     `<button class="hub-station" data-action="${s.id}" style="left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;height:${s.h * 100}%">` +
-    `<span>${s.label}</span></button>`).join('');
+    `<span>${s.label.split(' · ').map((w, i) => (i ? `<small>${w}</small>` : w)).join('')}</span></button>`).join('');
   hud.showOverlay(
     `<h2>SAFEHOUSE · UŽUPIS</h2>
      ${walletHtml()}
@@ -587,6 +587,8 @@ function showHub(note = '') {
   if (cv) drawHub(cv, {});
 }
 
+// Implant panel colour by the resource it boosts (none = implant teal).
+const IMPLANT_DIR = { energy: 'arms', ammo: 'gun', ram: 'head' };
 const SKEL_DIR = { common: 'kit', chrome: 'arms', ballistic: 'gun', netrunner: 'head' };
 
 function showLocker() {
@@ -649,7 +651,7 @@ function showBench(tab = 'build') {
         ${cost ? btn('up', id, `UPGRADE TO L${profile.itemLevel(p, id) + 1}`, cost) : '<p class="t-dim">Max level.</p>'}</div>`;
     }).join('');
   } else if (tab === 'implants') {
-    body = Object.entries(IMPLANTS).map(([id, imp]) => `<div class="nv-panel"><p><b>${imp.name}</b><br><span class="t-dim small">${imp.desc}</span></p>
+    body = Object.entries(IMPLANTS).map(([id, imp]) => `<div class="nv-panel bench-path dir-${IMPLANT_DIR[imp.when] || 'impl'}"><p>${itemRow(null, `<b>${imp.name}</b><br><span class="t-dim small">${imp.desc}</span>`, `imp_${id}`)}</p>
       ${p.implants.includes(id) ? `<p class="t-dim small">Built${p.installed.includes(id) ? ', installed' : ''}. Install or swap it in the locker.</p>`
     : btn('implant', id, 'BUILD IMPLANT', profile.implantCost())}</div>`).join('');
   } else if (tab === 'medkit') {
@@ -682,8 +684,12 @@ function levelLine() {
   const lvl = profile.playerLevel(p);
   const next = lvl < CONFIG.xp.maxLevel ? profile.xpForLevel(lvl + 1) : null;
   const pts = profile.talentPoints(p);
-  return `<p class="small">LEVEL <b>${lvl}</b> · ${p.xp}${next ? ` / ${next}` : ''} XP` +
-    (pts > 0 ? ` · <span class="t-yellow">${pts} talent point${pts === 1 ? '' : 's'}: rest at the bed</span>` : '') + '</p>';
+  const base = profile.xpForLevel(lvl);
+  const pct = next ? Math.max(0, Math.min(100, Math.round(((p.xp - base) / Math.max(1, next - base)) * 100))) : 100;
+  return `<div class="xp-line"><span class="xp-lvl">LV <b>${lvl}</b></span>` +
+    `<span class="xp-bar" role="img" aria-label="${p.xp}${next ? ` of ${next}` : ''} XP"><i style="width:${pct}%"></i></span>` +
+    `<span class="xp-num">${p.xp}${next ? ` / ${next}` : ' · MAX'} XP</span></div>` +
+    (pts > 0 ? `<p class="small xp-pts"><span class="t-yellow">◆ ${pts} talent point${pts === 1 ? '' : 's'}</span>: rest at the bed</p>` : '');
 }
 
 // The bed: rest, talents (reset is free for now, owner 2026-12-03), back to the title.
@@ -715,10 +721,11 @@ function showTalents(open = null) {
     const items = tree.talents.filter((t) => t.tier === tier).map((t) => {
       const r = p.talents[t.id] || 0;
       const ok = profile.canLearn(p, treeId, t.id);
-      return `<button class="loadout dir-${SKEL_DIR[treeId]}${r ? ' on' : ''}" data-action="learn" data-arg="${t.id}" ${ok ? '' : 'disabled'}>` +
-        `<b>${t.name}</b> <span class="t-yellow">${r}/${t.max}</span><br><span class="t-dim small">${t.text}</span></button>`;
+      const pips = Array.from({ length: t.max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('');
+      return `<button class="loadout talent dir-${SKEL_DIR[treeId]}${r ? ' on' : ''}${r >= t.max ? ' maxed' : ''}" data-action="learn" data-arg="${t.id}" ${ok ? '' : 'disabled'}>` +
+        itemRow(null, `<b>${t.name}</b> <span class="pips" aria-label="${r} of ${t.max}">${pips}</span><br><span class="t-dim small">${t.text}</span>`, `tal_${t.id}`) + '</button>';
     }).join('');
-    return `<h3>Tier ${tier}${openTier ? '' : ` <span class="t-dim small">· opens after ${CONFIG.talents.tierPoints[tier]} points in this tree</span>`}</h3>${items}`;
+    return `<div class="talent-tier${openTier ? '' : ' locked'}"><h3>Tier ${tier}${openTier ? '' : ` <span class="tier-lock">🔒 ${CONFIG.talents.tierPoints[tier]} points in this tree</span>`}</h3>${items}</div>`;
   }).join('');
   const wearing = p.skeleton === tree.skeleton;
   hud.showOverlay(
@@ -742,12 +749,13 @@ function showImplants() {
     const imp = IMPLANTS[id];
     const inn = p.installed.includes(id);
     const ok = inn ? profile.canAfford(p, rm) : p.installed.length < slots;
-    return `<div class="nv-panel"><p><b>${imp.name}</b>${inn ? ' <span class="t-dim">(installed)</span>' : ''}<br><span class="t-dim small">${imp.desc}</span></p>
+    return `<div class="nv-panel bench-path dir-${IMPLANT_DIR[imp.when] || 'impl'}${inn ? ' installed' : ''}"><p>${itemRow(null, `<b>${imp.name}</b>${inn ? ' <span class="t-green">(installed)</span>' : ''}<br><span class="t-dim small">${imp.desc}</span>`, `imp_${id}`)}</p>
       <button class="wide${inn ? '' : ' primary'}" data-action="${inn ? 'out' : 'in'}" data-arg="${id}" ${ok ? '' : 'disabled'}>${inn ? `REMOVE · ${priceText(rm)}` : 'INSTALL'}</button></div>`;
   };
   hud.showOverlay(
     `<h2>IMPLANTS</h2>
      <p>${gearLine(p.skeleton)}: <b>${p.installed.length}/${slots}</b> slots used. Each skeleton upgrade level adds a slot.</p>
+     <div class="implant-slots">${Array.from({ length: slots }, (_, i) => (p.installed[i] ? art(`imp_${p.installed[i]}`, 'item-art') : '<span class="item-art empty"></span>')).join('')}</div>
      ${p.implants.length ? p.implants.map(row).join('') : '<p class="t-dim">No implants yet. Build them at the bench (IMPLANTS tab).</p>'}
      <button class="wide" data-action="back">BACK</button>`,
     {

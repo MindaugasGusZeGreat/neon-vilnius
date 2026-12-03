@@ -140,3 +140,10 @@ Verified 412×915, 440×956, 320×568 (smallest station 44×62 CSS px at 320), i
   - `item_<id>` for the 4 skeletons and 6 weapons.
 - **UI** (main.js markup only + CSS): wallet 3×2 with material icons; prices carry material icons (red = can't afford, no wrapping inside a price); bench path/upgrade panels are tinted by direction (`.bench-path.dir-*`) and show item art; locker buttons have item art (`.item-row`/`.item-art`); bench tabs min-height 46.
 - Check page: tests/icons.html now also shows skeleton skills, materials and items.
+- **Add-on (XP, talents, implants):**
+  - Icons: `imp_<id>` (6 implants; teal housing, tinted by the resource they boost) and `tal_<id>` (15 talents; hex badges in the tree colour).
+  - XP line: LV chip + gold progress bar + "xp / next XP"; talent points as a gold ◆ line.
+  - Talents: icon + diamond rank pips; maxed glow; locked tiers are dashed, greyed and show "🔒 N points in this tree".
+  - Implants: slot strip (installed icons, dashed empty slots); panels tinted by resource (`.bench-path.dir-impl` teal otherwise); installed = inner glow.
+  - `.bench-tabs` is flex-wrap now: 5 tabs on one row at 412/440, an even 3+2 at 320 (the grid auto-fit gave 4+1).
+  - Hub station labels are split "NAME / sub" (they overlapped at 320).

@@ -1,5 +1,5 @@
 // Skill icons written by tools/make_skill_icons.py (do not edit by hand: rerun the tool).
-// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*) and item art (item_*).
+// One 24x24 icon per gear and skeleton skill, loot material icons (mat_*), item art (item_*), implants (imp_*) and talents (tal_*).
 // data/assets.js includes SKILL_ICON_ASSETS;
 // the UI looks icons up with skillIcon(gearId, def). Check them all: tests/icons.html.
 export const SKILL_ICON_ASSETS = {
@@ -50,6 +50,27 @@ export const SKILL_ICON_ASSETS = {
   item_machinegun: 'assets/items/item_machinegun.png',
   item_sniper: 'assets/items/item_sniper.png',
   item_hacking: 'assets/items/item_hacking.png',
+  imp_subdermal: 'assets/items/imp_subdermal.png',
+  imp_paineditor: 'assets/items/imp_paineditor.png',
+  imp_servos: 'assets/items/imp_servos.png',
+  imp_smartlink: 'assets/items/imp_smartlink.png',
+  imp_neuralbuffer: 'assets/items/imp_neuralbuffer.png',
+  imp_reflex: 'assets/items/imp_reflex.png',
+  tal_hardened: 'assets/items/tal_hardened.png',
+  tal_heavyhands: 'assets/items/tal_heavyhands.png',
+  tal_ambusher: 'assets/items/tal_ambusher.png',
+  tal_adrenal: 'assets/items/tal_adrenal.png',
+  tal_overclock: 'assets/items/tal_overclock.png',
+  tal_marksman: 'assets/items/tal_marksman.png',
+  tal_reflexes: 'assets/items/tal_reflexes.png',
+  tal_steady: 'assets/items/tal_steady.png',
+  tal_hardcover: 'assets/items/tal_hardcover.png',
+  tal_extmag: 'assets/items/tal_extmag.png',
+  tal_boost: 'assets/items/tal_boost.png',
+  tal_buffer: 'assets/items/tal_buffer.png',
+  tal_cycle: 'assets/items/tal_cycle.png',
+  tal_firewall: 'assets/items/tal_firewall.png',
+  tal_longreach: 'assets/items/tal_longreach.png',
 };
 
 /** "gearId/Skill Name" -> asset name. */
