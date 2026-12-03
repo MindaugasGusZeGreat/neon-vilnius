@@ -85,10 +85,9 @@ Notes:
 | #1 compact HUD, #3 hero readability | 58eb62b | CSS `max-height: 700px` layout; safe areas; hero ring, outline, x-ray; gear accents; plates nudged apart. |
 | Palette and themes | 13451f0 | `data/themes.js`; Užupis and riverside in use; tower schemes are proposals, compare on `tests/themes.html`. |
 | #8 light title | 474cbf4 | `src/ui/skyline.js`, logo lockup, DEV TOOLS fold. |
+| Batch C: #12 backdrop, #5 floors, #7 warehouse | (this commit) | Dark city blocks and a fading ground past the map edge; calm floors (smooth mottling, wet sheen, bigger cobbles); vertical neon reflections and puddle sheen (also fixed a bug that stopped sign reflections drawing at all); overhead light grid indoors in warehouses; pallets under a dark tarp. |
 
-Still open: #5 floor noise, #7 warehouse interior (also the near-white wrapped-pallet prop), #9 cards,
-#10 overlays, #11 desktop backdrop, #12 backdrop city round the map (also removes the last void on narrow strips),
-#13 HUD chips, #14 hero sprite pass.
+Still open: #9 cards, #10 overlays, #11 desktop backdrop, #13 HUD chips, #14 hero sprite pass.
 
 Testing note: a hidden browser pane pauses animation frames and resize events. In tests, drive
 `renderer.frame()` from a timer and call `renderer.resize()` after changing the viewport.

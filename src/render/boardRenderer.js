@@ -36,6 +36,12 @@ function rgba(hex, a) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
+/** Blend two '#rrggbb' colours: t = 0 gives a, 1 gives b. */
+function mixHex(a, b, t) {
+  const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16);
+  const ch = (s) => Math.round(((p >> s) & 255) * (1 - t) + ((q >> s) & 255) * t);
+  return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
+}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class BoardRenderer {
@@ -172,6 +178,7 @@ export class BoardRenderer {
     const signs = [];
     // Raw tiles: 'void' = solid city block outside the playable area (not drawn).
     const raw = (xx, yy) => (xx < 0 || yy < 0 || xx >= g.w || yy >= g.h ? 'void' : g.tiles[yy * g.w + xx]);
+    this.drawBackdrop(x, raw, hash);
     for (let ty = 0; ty < g.h; ty++) {
       for (let tx = 0; tx < g.w; tx++) {
         const t = raw(tx, ty);
@@ -190,8 +197,8 @@ export class BoardRenderer {
           const faceE = tileAt(g, tx + 1, ty) !== 'wall';
           let sign = null;
           if (pick.sign && (faceS || faceE) && hash(tx, ty) % 4 === 0) {
-            const signs = this.theme.signs;
-            sign = { face: faceS ? 'S' : 'E', color: signs[hash(ty, tx) % signs.length] };
+            const cols = this.theme.signs;
+            sign = { face: faceS ? 'S' : 'E', color: cols[hash(ty, tx) % cols.length] };
             signs.push({ tx: faceS ? tx : tx + 1, ty: faceS ? ty + 1 : ty, color: sign.color });
           }
           // The map's near edges (bottom-left and bottom-right on screen) get a low
@@ -215,9 +222,35 @@ export class BoardRenderer {
       gr.addColorStop(1, rgba(s.color, 0));
       x.fillStyle = gr;
       x.fillRect(p.x - TW * 2, p.y - TW, TW * 4, TW * 2);
-      x.fillStyle = rgba(s.color, 0.3); // streaky reflections
-      x.fillRect(Math.round(p.x) - 3, Math.round(p.y) - 2, 1, 7);
-      x.fillRect(Math.round(p.x) + 2, Math.round(p.y) - 1, 1, 5);
+      // Wet-street reflection (audit fix #5): the sign smeared straight down
+      // the screen in a few broken vertical streaks that fade out.
+      const h0 = hash(s.tx * 7, s.ty * 3);
+      for (let i = 0; i < 5; i++) {
+        const sx = Math.round(p.x) - 6 + i * 3 + ((h0 >> i) & 1);
+        const len = 6 + ((h0 >> (i * 3)) % 9);
+        const sy = Math.round(p.y) - 4 + ((h0 >> (i + 4)) & 3);
+        for (let k = 0; k < len; k += 2) {
+          x.fillStyle = rgba(s.color, 0.28 * (1 - k / len));
+          x.fillRect(sx, sy + k, 1, 1 + ((k >> 1) & 1));
+        }
+      }
+    }
+    // Puddles mirror whatever light is near: a soft sheen in the nearest sign
+    // colour (or the theme's lamp light) over the dark water.
+    for (let ty = 0; ty < g.h; ty++) {
+      for (let tx = 0; tx < g.w; tx++) {
+        const t = raw(tx, ty);
+        if (t !== 'floor' && t !== 'cover') continue;
+        if (!/puddle/.test(pickFloor(g, tx, ty))) continue;
+        let col = this.theme.light, best = 9;
+        for (const s of signs) {
+          const d = Math.abs(s.tx - tx) + Math.abs(s.ty - ty);
+          if (d < best) { best = d; col = s.color; }
+        }
+        const p = this.centre(tx, ty);
+        x.fillStyle = rgba(col, best < 5 ? 0.3 : 0.14);
+        for (let k = 0; k < 4; k++) x.fillRect(Math.round(p.x) - 2 + k * 2, Math.round(p.y) - 3 + (k & 1), 1, 3 + (k & 1) * 2);
+      }
     }
     // Street / ceiling light pools in the theme's light colour, on open squares
     // beside a wall (where a lamp would hang). How many depends on the theme.
@@ -237,10 +270,118 @@ export class BoardRenderer {
         x.fillRect(p.x - TW * 2.5, p.y - TW * 1.3, TW * 5, TW * 2.6);
       }
     }
+    // Warehouse halls (audit fix #7): rows of overhead lights, alternating
+    // cold fluorescent and the theme's warm work lamps, on a fixed grid so the
+    // hall reads as one big lit room.
+    if (g.theme === 'warehouse' && g.zone) {
+      for (let ty = 1; ty < g.h; ty += 4) {
+        for (let tx = 1; tx < g.w; tx += 4) {
+          const z = g.zone[ty * g.w + tx];
+          if (z === 1 || z === 5) continue; // not over the open yard (1) or offices (5)
+          const t = raw(tx, ty);
+          if (t === 'void' || t === 'wall') continue;
+          const p = this.centre(tx, ty);
+          const cold = ((tx >> 2) + (ty >> 2)) % 2 === 0;
+          const col = cold ? '#bfe6ff' : th.light;
+          const gr = x.createRadialGradient(p.x, p.y, 1, p.x, p.y, TW * 2);
+          gr.addColorStop(0, rgba(col, 0.24));
+          gr.addColorStop(0.5, rgba(col, 0.1));
+          gr.addColorStop(1, rgba(col, 0));
+          x.fillStyle = gr;
+          x.fillRect(p.x - TW * 2, p.y - TW, TW * 4, TW * 2);
+        }
+      }
+    }
     x.globalCompositeOperation = 'source-over';
     this.floorLayer = c;
     this.fogLayer = null;
     this.fogVer = -1;
+  }
+
+  /**
+   * The city past the edge of the map (audit fix #12). Void squares behind the
+   * map (higher on screen) get dark silhouette blocks with a few dim windows;
+   * void squares in front of it get a dark ground plane that fades out. All of
+   * it is pure decoration on the pre-drawn floor layer: it never covers a
+   * playable square, because a block is only placed where every square it
+   * could overlap on screen is void too.
+   */
+  drawBackdrop(x, raw, hash) {
+    const g = this.state.grid;
+    const th = this.theme;
+    const W = g.w, H = g.h, R = 5;
+    // Distance (in squares) from each void square to the nearest map square.
+    const dist = new Int8Array(W * H).fill(99);
+    const q = [];
+    for (let k = 0; k < W * H; k++) if (g.tiles[k] !== 'void') { dist[k] = 0; q.push(k); }
+    for (let i = 0; i < q.length; i++) {
+      const k = q[i], kx = k % W, ky = (k / W) | 0;
+      if (dist[k] >= R) continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = kx + dx, ny = ky + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const n = ny * W + nx;
+        if (dist[n] > dist[k] + 1) { dist[n] = dist[k] + 1; q.push(n); }
+      }
+    }
+    const allVoid = (tx, ty, n) => {
+      for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) if (raw(tx - a, ty - b) !== 'void') return false;
+      return true;
+    };
+    const base = mixHex(th.void, '#2a3048', 0.35);
+    const ground = mixHex(th.void, '#1c2133', 0.5);
+    const cells = [];
+    for (let ty = 0; ty < H; ty++) {
+      for (let tx = 0; tx < W; tx++) {
+        const d = dist[ty * W + tx];
+        if (d === 0 || d > R) continue;
+        // Ground plane, fading with distance from the map.
+        x.globalAlpha = 0.7 * (1 - (d - 1) / R);
+        x.fillStyle = ground;
+        this.diamond(x, tx, ty);
+        x.fill();
+        x.globalAlpha = 1;
+        // Is there map in front of this square (lower on screen)? Then it is
+        // "behind" the map and may hold a building, if it overlaps only void.
+        const h = hash(tx * 11 + 3, ty * 13 + 5);
+        const levels = 1 + Math.min(3, d - 1 + (h % 2)); // taller further back
+        if (!allVoid(tx, ty, levels)) continue;
+        let front = false;
+        for (let s = 1; s <= R && !front; s++) front = raw(tx + s, ty + s) !== 'void' || raw(tx + s, ty) !== 'void' || raw(tx, ty + s) !== 'void';
+        if (!front || h % 5 === 0) continue; // gaps between blocks
+        cells.push({ tx, ty, hpx: levels * 12 + (h % 9), d, h });
+      }
+    }
+    cells.sort((a, b) => a.tx + a.ty - (b.tx + b.ty));
+    for (const c of cells) {
+      const p = this.centre(c.tx, c.ty);
+      const hw = TW / 2, hh = TH / 2, H2 = c.hpx;
+      const fade = 1 - (c.d - 1) / (R + 1);
+      const L = mixHex(th.void, base, 0.75 * fade), Rt = mixHex(th.void, base, fade), T = mixHex(th.void, base, Math.min(1, fade * 1.25));
+      // left face, right face, roof
+      x.fillStyle = L;
+      x.beginPath(); x.moveTo(p.x - hw, p.y); x.lineTo(p.x, p.y + hh); x.lineTo(p.x, p.y + hh - H2); x.lineTo(p.x - hw, p.y - H2); x.fill();
+      x.fillStyle = Rt;
+      x.beginPath(); x.moveTo(p.x + hw, p.y); x.lineTo(p.x, p.y + hh); x.lineTo(p.x, p.y + hh - H2); x.lineTo(p.x + hw, p.y - H2); x.fill();
+      x.fillStyle = T;
+      x.beginPath(); x.moveTo(p.x, p.y - hh - H2); x.lineTo(p.x + hw, p.y - H2); x.lineTo(p.x, p.y + hh - H2); x.lineTo(p.x - hw, p.y - H2); x.fill();
+      // A few dim lit windows on both faces.
+      for (let wy = 6; wy < H2 - 3; wy += 4) {
+        for (let wx = 2; wx < hw - 1; wx += 3) {
+          const r = hash(c.tx * 31 + wx, c.ty * 17 + wy * 3) % 100;
+          if (r > 9) continue;
+          x.fillStyle = rgba(r < 2 ? th.signs[c.h % th.signs.length] : th.light, 0.35 * fade);
+          const side = r & 1 ? 1 : -1;
+          x.fillRect(Math.round(p.x + side * wx - (side < 0 ? 1 : 0)), Math.round(p.y + hh - wx / 2 - wy), 1, 1);
+        }
+      }
+      if (c.h % 7 === 1) { // roof antenna with a red warning light
+        x.fillStyle = T;
+        x.fillRect(Math.round(p.x), Math.round(p.y - H2 - 8), 1, 8);
+        x.fillStyle = rgba('#ff3355', 0.6 * fade);
+        x.fillRect(Math.round(p.x), Math.round(p.y - H2 - 9), 1, 1);
+      }
+    }
   }
 
   /**
