@@ -76,3 +76,4 @@
 - Colour themes round 1+2, title screen and art batch C merged and published.
 - Walking fixes: loot stays visible until pickup (renderer loot snapshot), explored-only reach (heroReach), stop on new enemy sighting (playerMove), step-by-step walking with tap-to-stop (main.js doMove).
 - Art batch D merged/published. Free exploration: no turns or move limit outside combat, enemies step when you stop, combat turn count starts at 1.
+- Art batch E + loot art merged/published. M3 step 1: tutorial mission (handcrafted map with exit/stash/fog support, data/tutorial.js Lizdeika steps, save v3 progress flag, title "Start here").

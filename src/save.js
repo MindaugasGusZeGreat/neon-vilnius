@@ -1,13 +1,15 @@
 // Saved data in the browser (localStorage). Versioned so later milestones can
 // upgrade old saves instead of breaking them.
 const KEY = 'neonVilnius.save';
-const VERSION = 2;
+const VERSION = 3;
 
 function defaults() {
   return {
     version: VERSION,
     settings: { showDanger: true, lastGear: 'fists', lastMission: 'backstreets', speed: 1 },
     record: { wins: 0, losses: 0, extracted: 0 },
+    // Story progress: the tutorial unlocks the hub (owner, round 12).
+    progress: { tutorialDone: false },
   };
 }
 
@@ -20,9 +22,16 @@ function migrate(data) {
     delete settings.lastLoadout;
     data = { ...data, version: 2, settings };
   }
-  if (data.version === 2) {
+  // v2 -> v3: story progress added (tutorial not done yet).
+  if (data.version === 2) data = { ...data, version: 3, progress: { tutorialDone: false } };
+  if (data.version === 3) {
     const d = defaults();
-    return { ...d, ...data, settings: { ...d.settings, ...data.settings }, record: { ...d.record, ...data.record } };
+    return {
+      ...d, ...data,
+      settings: { ...d.settings, ...data.settings },
+      record: { ...d.record, ...data.record },
+      progress: { ...d.progress, ...data.progress },
+    };
   }
   return defaults();
 }

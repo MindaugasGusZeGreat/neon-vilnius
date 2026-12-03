@@ -21,6 +21,7 @@ import { skillLong, skillMetaLong, enemyInfo, costText, SLOT_NAME } from './ui/t
 import { loadSave, writeSave } from './save.js';
 import { MISSIONS } from '../data/missions.js';
 import { drawSkyline } from './ui/skyline.js';
+import { TUTORIALS, TUTORIAL_DONE_TEXT } from '../data/tutorial.js';
 
 const $ = (id) => document.getElementById(id);
 const save = loadSave();
@@ -73,10 +74,11 @@ async function boot() {
 }
 
 function startFight(gearId, forceKinds = null, missionId = null) {
-  save.settings.lastGear = gearId;
   missionId = missionId || save.settings.lastMission || 'backstreets';
   if (!MISSIONS[missionId]) missionId = 'backstreets';
-  if (missionId !== 'arena') save.settings.lastMission = missionId;
+  if (MISSIONS[missionId].gear) gearId = MISSIONS[missionId].gear; // the tutorial hands you its own kit
+  else save.settings.lastGear = gearId;
+  if (missionId !== 'arena' && missionId !== 'tutorial') save.settings.lastMission = missionId;
   writeSave(save);
   state = createCombat({ missionId, gearId, forceKinds, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   clearSelection();
@@ -93,6 +95,59 @@ function startFight(gearId, forceKinds = null, missionId = null) {
     ? 'Reach the <span style="color:#4dff88">EXIT</span> (green arrow). Walk over loot to take it.'
     : 'Clear every hostile.';
   hud.setInfo(`<b>${state.mapName}.</b> ${goal} <b>Tap a square</b> to plan a move, or <b>pick a skill</b>.${warn}`);
+  tutorialReset();
+  tutorialTick([]);
+}
+
+// ---------------------------------------------------------------- tutorial
+// Lizdeika talks you through the first job. The lines and their triggers are
+// data (data/tutorial.js); this only checks the triggers after every action.
+
+const tut = { steps: null, shown: new Set(), flags: {} };
+
+function tutorialReset() {
+  tut.steps = state.tutorial ? TUTORIALS[state.tutorial] || null : null;
+  tut.shown = new Set();
+  tut.flags = {};
+}
+
+function tutorialMet(step) {
+  const hero = getHero(state);
+  switch (step.on) {
+    case 'start': return true;
+    case 'pickup': case 'kill': return !!tut.flags[step.on];
+    case 'reach': return hero.y <= step.maxY;
+    case 'combat': return inCombat(state);
+    case 'hurt': return hero.hp < hero.maxHp * (step.below || 0.7);
+    case 'calm': return !inCombat(state) && state.stats.kills >= (step.kills || 1);
+    default: return false;
+  }
+}
+
+/** After an action: note what happened, then show any step whose moment has come. */
+async function tutorialTick(events) {
+  if (!tut.steps || !state) return;
+  for (const e of events) {
+    if (e.t === 'pickup') tut.flags.pickup = true;
+    if (e.t === 'death' && state.units.some((u) => u.id === e.id && u.team === 'enemy')) tut.flags.kill = true;
+  }
+  for (let i = 0; i < tut.steps.length; i++) {
+    if (state.phase !== 'player') return;
+    const step = tut.steps[i];
+    if (tut.shown.has(i) || !tutorialMet(step)) continue;
+    tut.shown.add(i);
+    ui.stopWalk = true; // a new line stops a walk so you can read it
+    await lizdeika(step.text);
+  }
+}
+
+function lizdeika(text) {
+  return new Promise((resolve) => {
+    hud.showOverlay(
+      `<h2>LIZDEIKA</h2><p class="t-dim small">secure line · off the Howl</p><p>${text}</p>
+       <button class="wide primary" data-action="ok">GOT IT</button>`,
+      { ok: () => { hud.hideOverlay(); resolve(); } });
+  });
 }
 
 function clearSelection() {
@@ -393,6 +448,7 @@ async function run(events, enemyTurnOf = 0) {
   hud.setInfo(spotted
     ? '<span class="t-yellow">You were spotted.</span> Alerted enemies will attack on their turn: check the red lines. ' + defaultInfo()
     : defaultInfo());
+  await tutorialTick(events);
 }
 
 // ---------------------------------------------------------------- screens
@@ -402,7 +458,7 @@ function showTitle() {
   const cur = MISSIONS[save.settings.lastMission] ? save.settings.lastMission : 'backstreets';
   let missions = '';
   for (const [id, m] of Object.entries(MISSIONS)) {
-    if (id === 'arena') continue;
+    if (id === 'arena' || id === 'tutorial') continue;
     missions += `<button class="mission${id === cur ? ' on' : ''}" data-action="mission" data-arg="${id}">` +
       `<b>${m.name}</b>${m.waves ? ' <span class="t-red">· reinforcements</span>' : ''}<br><span class="t-dim">${m.brief}</span></button>`;
   }
@@ -421,7 +477,9 @@ function showTitle() {
      </div>
      <p class="sub">VILNIUS · 2089 · MISSION PROTOTYPE</p>
      <p class="flavor">Vilnius, 2089. The rain hasn't stopped in years. Jobs in Užupis, off the Howl's map. Get in, take what you can, get out at the far end.</p>
-     <h3>1. Mission</h3>
+     ${save.progress.tutorialDone ? '' : `<h3>Start here</h3>
+     <button class="mission on" data-action="tutorial"><b>▶ ${MISSIONS.tutorial.name} (tutorial)</b><br><span class="t-dim">${MISSIONS.tutorial.brief}</span></button>`}
+     <h3>${save.progress.tutorialDone ? '1. Mission' : '1. Free play (testing)'}</h3>
      ${missions}
      <h3>2. Play style (starts the mission)</h3>
      <p class="t-dim small">Later this will be the gear you equip at the hub. Every map is new. Enemies: 70% basic, 25% epic, 5% legendary.</p>
@@ -431,6 +489,7 @@ function showTitle() {
        <button class="wide" data-action="arena">SMALL TEST FIGHT (old street map, ${GEAR[save.settings.lastGear].name})</button>
        <button class="wide" data-action="boss">⚠ TEST: FIGHT A LEGENDARY (${GEAR[save.settings.lastGear].name})</button>
        <button class="wide" data-action="viewer">CHARACTER VIEWER (animations)</button>
+       <button class="wide" data-action="tutorial">REPLAY TUTORIAL</button>
      </details>
      <p class="t-dim small">Record: ${rec.extracted} extracted · ${rec.wins} cleared · ${rec.losses} flatlined</p>`,
     {
@@ -440,6 +499,7 @@ function showTitle() {
       boss: () => startFight(save.settings.lastGear, ['juggernaut'], 'arena'),
       help: () => showHelp(true),
       viewer: () => { location.href = 'viewer.html'; },
+      tutorial: () => startFight('blades', null, 'tutorial'),
     });
   const sky = document.querySelector('#overlay-box .skyline');
   if (sky) drawSkyline(sky);
@@ -507,7 +567,14 @@ function showEnd() {
   writeSave(save);
   const s = state.stats;
   let head;
-  if (won && mission) {
+  const tutorial = !!state.tutorial;
+  if (won && tutorial) {
+    save.progress.tutorialDone = true;
+    writeSave(save);
+    head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>
+      <p>${TUTORIAL_DONE_TEXT}</p>
+      <h3>Loot brought back</h3>${hud.bagHtml(state.bag)}`;
+  } else if (won && mission) {
     head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>
       <p>The loading door grinds shut behind you. Rain, sirens, and the weight of what you carried out.</p>
       <h3>Loot brought back</h3>${hud.bagHtml(state.bag)}
@@ -524,8 +591,8 @@ function showEnd() {
   hud.showOverlay(
     head + `<div class="nv-stats"><span><b>${state.turn}</b>turns</span><span><b>${s.kills}</b>kills</span>` +
       `<span><b>${s.damageDealt}</b>damage</span><span><b>${s.skillsUsed}</b>skills</span></div>
-       <button class="wide primary" data-action="again">${mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>
-       <button class="wide" data-action="title">CHANGE MISSION OR STYLE</button>`,
+       <button class="wide primary" data-action="again">${tutorial ? (won ? 'PLAY IT AGAIN' : 'TRY AGAIN') : mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>
+       <button class="wide" data-action="title">${tutorial && won ? 'CONTINUE' : 'CHANGE MISSION OR STYLE'}</button>`,
     { again: () => startFight(state.gearId, null, state.missionId), title: showTitle },
     !won ? 'lost' : mission ? 'won' : 'cleared');
 }

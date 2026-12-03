@@ -260,6 +260,19 @@ Owner: maps too big for testing, walking too slow, no need for the camera to jum
 - The HP bar at the bottom now drops when each hit lands, not the moment the enemy turn starts.
 - Art batch D (detailed skill icons, card-style skills, HUD chips, segmented HP bar, framed overlays and end screens) merged and published. Loot bags/stashes detail queued with the art director (owner request).
 
+## Milestone 3, step 1: the tutorial (2026-12-03)
+- New first mission **"First job: Užupis"**, a handcrafted map (data/maps.js `tutorial`), with:
+  - a start street and a loot case down the side street;
+  - an alley guard with his back to you (the sneak attack lesson);
+  - a yard with a patrol and a lookout behind crates (the combat lesson);
+  - the exit at the top.
+- Lizdeika, the fixer, talks you through it in short pop-ups (data/tutorial.js): walking, loot, vision cones and +50% sneak attacks with Lunge, combat turns and red lines, cover, medkits, the exit.
+- You always get quiet Arm Blades in the tutorial.
+- Finishing it is saved (save version 3, `progress.tutorialDone`). The end screen says the hub opens next.
+- Until it's done, the title screen shows "Start here" at the top. The other missions stay available as "Free play (testing)". Replay it from DEV TOOLS.
+- Tested: a full scripted run (stash, sneak kill, yard fight, extraction, save flag), sim problems 0, no console errors.
+- Next step: the hub base.
+
 ## Next
 - Owner feedback on round 12 (map art, movement, medkits).
 - Planned structure (owner, round 12): the first mission is a tutorial map; finishing it unlocks the hub/safehouse; from the hub you see the whole city map and choose where to go. This shapes milestone 3/4.
