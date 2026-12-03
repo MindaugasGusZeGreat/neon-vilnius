@@ -253,6 +253,12 @@ Owner: maps too big for testing, walking too slow, no need for the camera to jum
 - You walk one square at a time: tap the map while walking to stop. You also stop by yourself when a new enemy comes into view ("ENEMY IN SIGHT").
 - Sim: problems 0. Missions take ~18 turns instead of ~14 because bots stop more often.
 
+## Free exploration (owner, 2026-12-03)
+- Outside combat there are no turns and no move limit: walk anywhere you've seen (move chip shows FREE, no turn number, no turn banners). Each time you stop walking or use a skill, the enemies quietly take one step (patrols move, cones turn).
+- Once anyone is aware of you it's turns again, 5 squares each, and the turn count starts at 1 for that fight.
+- Still stop on a tap, when spotted, or when a new enemy comes into view.
+- Art batch D (detailed skill icons, card-style skills, HUD chips, segmented HP bar, framed overlays and end screens) merged and published. Loot bags/stashes detail queued with the art director (owner request).
+
 ## Next
 - Owner feedback on round 12 (map art, movement, medkits).
 - Planned structure (owner, round 12): the first mission is a tutorial map; finishing it unlocks the hub/safehouse; from the hub you see the whole city map and choose where to go. This shapes milestone 3/4.

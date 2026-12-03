@@ -61,7 +61,7 @@
     streets (alleys, courtyards and small shops) and a riverside warehouse.
   - **Mission features:** fog of war, loot stashes, extraction at the far end.
 - **Feedback round 12:** published in commit 1698705. Waiting for the owner's feedback.
-  - **Movement:** 20 squares out of combat, 5 in combat.
+  - **Movement:** free exploration outside combat (no turns, no limit), turns with 5 squares in combat.
   - **Medkits:** 2 per mission, each heals 15, one per turn.
   - **Enemy turns:** shown as a text feed; the camera no longer jumps to enemies.
   - **Waves:** off. They come back only for special events like tower assaults.

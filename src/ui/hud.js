@@ -34,8 +34,11 @@ export function renderHud(state, incoming) {
     ? `${'◆'.repeat(state.res)}${'◇'.repeat(Math.max(0, state.resMax - state.res))}`
     : `${state.res}/${state.resMax}`);
   res.title = r.label;
-  $('move-val').innerHTML = `${chipIcon('icon_move')}${hero.moveLeft}/${hero.move}`;
-  $('turn-val').textContent = `T${state.turn}`;
+  // Outside combat there are no turns and no move limit (owner, 2026-12-03).
+  const exploring = !state.units.some((u) => u.team === 'enemy' && u.alive && u.aware);
+  $('move-val').innerHTML = `${chipIcon('icon_move')}${exploring && hero.move > 99 ? 'FREE' : `${hero.moveLeft}/${hero.move}`}`;
+  $('turn-val').textContent = exploring ? '' : `T${state.combatTurn || 1}`;
+  $('turn-val').classList.toggle('hidden', exploring);
   // Guns: lit while you haven't moved yet this turn.
   const gun = GEAR[state.gearId].slot === 'gun';
   $('aim-val').classList.toggle('hidden', !(gun && state.phase === 'player' && !hero.movedThisTurn));

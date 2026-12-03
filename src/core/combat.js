@@ -79,7 +79,7 @@ function startPlayerTurn(state, events) {
     if (u.team !== 'player' || !u.alive) continue;
     u.block = 0;
     tickStatuses(state, u, events);
-    // Owner, round 12: 20 squares while nobody knows you're there, 5 in combat.
+    // Owner: 5 squares in combat; outside combat no limit (exploreMove is huge).
     u.move = inCombat(state) ? CONFIG.player.move : CONFIG.player.exploreMove;
     u.moveLeft = u.status.freeze > 0 ? 0 : u.move;
     u.stepsThisTurn = 0;
@@ -93,7 +93,11 @@ function startPlayerTurn(state, events) {
   state.res = gear.resource === 'ram'
     ? Math.min(state.resMax, state.res + (state.turn === 1 ? 0 : gear.regen))
     : state.resMax;
-  events.push({ t: 'phase', phase: 'player', turn: state.turn });
+  // Outside combat there are no visible turns: the enemies just take their
+  // step whenever you stop (owner, 2026-12-03), so no banners.
+  // Turns you see count from the start of each fight (exploring has none).
+  state.combatTurn = inCombat(state) ? (state.combatTurn || 0) + 1 : 0;
+  events.push({ t: 'phase', phase: 'player', turn: state.combatTurn, quiet: !inCombat(state) });
 }
 
 // ---------------------------------------------------------------- movement
@@ -306,6 +310,7 @@ function afterAction(state, events) {
   if (inCombat(state) && hero.move > CONFIG.player.move) {
     hero.move = CONFIG.player.move;
     hero.moveLeft = Math.max(0, Math.min(hero.moveLeft, CONFIG.player.move - (hero.stepsThisTurn || 0)));
+    state.combatTurn = 1;
     events.push({ t: 'combat' });
   }
   if (state.exit && hero.x === state.exit.x && hero.y === state.exit.y) {
@@ -458,8 +463,9 @@ export function endTurn(state) {
   const events = [];
   if (state.phase !== 'player') return events;
   for (const u of state.units) if (u.team === 'player') u.moveLeft = 0;
+  const quiet = !inCombat(state);
   state.phase = 'enemy';
-  events.push({ t: 'phase', phase: 'enemy' });
+  events.push({ t: 'phase', phase: 'enemy', quiet });
   runEnemyTurn(state, events);
   if (state.phase === 'enemy') {
     updateAlarm(state, events);
