@@ -4,6 +4,7 @@
 import { GEAR, RESOURCE } from '../../data/gear.js';
 import { ASSETS } from '../../data/assets.js';
 import { getHero } from '../core/units.js';
+import { quietStepsLeft, combatMove } from '../core/combat.js';
 import { skillShort } from './text.js';
 import { skillIcon } from '../../data/skill_icons.js';
 import { bagTotals } from '../core/loot.js';
@@ -37,9 +38,11 @@ export function renderHud(state, incoming, shown = null) {
     ? `${'◆'.repeat(state.res)}${'◇'.repeat(Math.max(0, state.resMax - state.res))}`
     : `${state.res}/${state.resMax}`);
   res.title = r.label;
-  // Outside combat there are no turns and no move limit (owner, 2026-12-03).
+  // Outside combat there are no turns and no move limit; the chip counts the
+  // squares left before the enemies take their step (owner, 2026-12-04).
   const exploring = !state.units.some((u) => u.team === 'enemy' && u.alive && u.aware);
-  $('move-val').innerHTML = `${chipIcon('icon_move')}${exploring && hero.move > 99 ? 'FREE' : `${hero.moveLeft}/${hero.move}`}`;
+  const quiet = exploring ? quietStepsLeft(state) : null;
+  $('move-val').innerHTML = `${chipIcon('icon_move')}${quiet != null ? `${quiet}/${combatMove(state)}` : `${hero.moveLeft}/${hero.move}`}`;
   $('turn-val').textContent = exploring ? '' : `T${state.combatTurn || 1}`;
   $('turn-val').classList.toggle('hidden', exploring);
   // Guns: lit while you haven't moved yet this turn.

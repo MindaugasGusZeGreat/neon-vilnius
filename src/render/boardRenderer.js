@@ -1530,10 +1530,25 @@ export class BoardRenderer {
       if (!u || u.team !== 'enemy' || d.aware || d.alpha < 1) continue;
       // A hidden guard's torch beam still shows where it reaches into your sight.
       const hidden = !this.shown(d);
-      for (const c of this.cone(d)) {
-        if (hidden && !visK(c.y * g.w + c.x)) continue;
-        this.fillTile(c.x, c.y, 'rgba(255,225,77,0.17)');
+      const cone = this.cone(d).filter((c) => !hidden || visK(c.y * g.w + c.x));
+      for (const c of cone) this.fillTile(c.x, c.y, 'rgba(255,59,77,0.2)');
+      // Red outline round the cone's edge (owner, 2026-12-04) so it reads at a glance.
+      const inCone = new Set(cone.map((c) => c.y * g.w + c.x));
+      ctx.strokeStyle = '#ff3b4d';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (const c of cone) {
+        const edge = (dx, dy, a, b) => {
+          if (inCone.has((c.y + dy) * g.w + c.x + dx) && c.x + dx >= 0 && c.x + dx < g.w) return;
+          const p = this.proj(a[0], a[1]), q = this.proj(b[0], b[1]);
+          ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+        };
+        edge(0, -1, [c.x, c.y], [c.x + 1, c.y]);
+        edge(1, 0, [c.x + 1, c.y], [c.x + 1, c.y + 1]);
+        edge(0, 1, [c.x, c.y + 1], [c.x + 1, c.y + 1]);
+        edge(-1, 0, [c.x, c.y], [c.x, c.y + 1]);
       }
+      ctx.stroke();
     }
     if (!this.busy) {
       if (ov.enemyReach) tilesOf(ov.enemyReach, 'rgba(255,154,43,0.25)');

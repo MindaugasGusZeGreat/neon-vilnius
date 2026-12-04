@@ -20,8 +20,8 @@ export const CONFIG = {
 
   stealth: {
     unawareDamageMult: 1.5, // +50% damage against enemies that haven't spotted you
-    visionRange: 5,         // how far an unaware enemy sees along its cone (squares)
-    visionHalfAngle: 50,    // degrees either side of where it faces (100° cone)
+    visionRange: 4,         // how far an unaware enemy sees along its cone (squares; 5 until owner 2026-12-04)
+    visionHalfAngle: 40,    // degrees either side of where it faces (80° cone; 100° until owner 2026-12-04)
     shoutRadius: 4,         // an enemy that spots you alerts unaware allies this close
     hackAlarmRadius: 3,     // hacking an unaware enemy sends it and allies this close to investigate
     loudNoiseRadius: 7,     // loud skills alert every enemy this close to you
@@ -36,6 +36,9 @@ export const CONFIG = {
     packMedkits: 3,                  // most medkits you can take on one mission
     damagedStrength: 0.75,           // knocked out: equipped gear hits at 75% until repaired
     repair: { eddies: 60, scrap: 5 }, // cost to repair one damaged piece of gear
+    // Lizdeika's pay for the tutorial (owner, 2026-12-04): on top of the loot, enough
+    // to build the first weapon on the free skeleton's path (= craft.weapon).
+    tutorialPay: { blueprints: 2, eddies: 300, scrap: 50, circuits: 12, chips: 2 },
   },
   // Building new skeletons/weapons at the bench (owner, 2026-12-03). Blueprints are
   // a general currency from loot; each path unlocks in a fixed order (data/skeletons.js).

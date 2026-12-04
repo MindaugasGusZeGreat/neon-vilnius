@@ -150,6 +150,21 @@ export function craft(p, id) {
   return true;
 }
 
+/** Money and parts given outright (Lizdeika's tutorial pay). */
+export function addPay(p, pay) {
+  p.eddies += pay.eddies || 0;
+  p.blueprints += pay.blueprints || 0;
+  for (const m of MATERIALS) p.materials[m] += pay[m] || 0;
+}
+
+/** Lizdeika's free skeleton after the tutorial (owner, 2026-12-04): the first item of a path, worn at once. */
+export function claimFreeSkeleton(p, pathId) {
+  const id = PATHS[pathId] && PATHS[pathId].items[0];
+  if (!id || !isSkeleton(id)) return false;
+  if (!p.owned.includes(id)) p.owned.push(id);
+  return wear(p, id);
+}
+
 // ------------------------------------------------------------ upgrades
 export function upgradeCost(p, id) {
   const next = itemLevel(p, id) + 1;

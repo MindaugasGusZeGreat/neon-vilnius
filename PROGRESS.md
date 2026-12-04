@@ -9,6 +9,11 @@ Milestones 1 and 2 are done (chats cleared 2026-12-03). **Milestone 3 in progres
 
 ## Done
 
+### Owner fixes: stealth and the start of the game (2026-12-04)
+- Exploring: enemies take their step only after every 5 squares you walk (or END TURN), not each time you stop or use a skill. The number by your feet and the move chip count down.
+- Vision cones are smaller (4 squares, 80°, was 5 and 100°) and drawn red with a red outline.
+- After the tutorial Lizdeika pays 300 eddies, 50 scrap, 12 circuits, 2 chips and 2 blueprints (config hub.tutorialPay = one weapon build), gives one free specialist skeleton (Chrome, Ballistic or Netrunner), then walks you round the safehouse station by station (data/tutorial.js HUB_TOUR). Flags progress.pickSkeleton / hubTour survive a quit.
+
 ### Milestone 1: combat prototype (2026-12-02)
 - One handcrafted 12×16 map ("Žirmūnai underpass") with walls, low cover, neon signs, rain and a reinforcement entry point.
 - Player plus 3 enemy types: Street Thug (melee), Gunner (ranged, takes cover, one calls backup) and Hunter Drone (flies over cover, repairs allies).

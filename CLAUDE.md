@@ -46,7 +46,7 @@ Hub (heal, repair, upgrade, equip gear from the inventory) → City map (pick a 
 
 - Square grid. The camera follows the player on large maps, with pinch or buttons to zoom.
 - **One player character** for now (a squad may come later, so don't hard-code "one unit" deep in the logic).
-- **Movement:** straight steps only. **Outside combat there are no turns and no move limit:** walk anywhere you've already seen; the enemies take their step each time you stop. A tap stops the walk, and a newly seen enemy stops it too. **In combat: turns, 5 squares each** (owner decisions, round 12 and 2026-12-03). Upgrades can raise it. Tap a square to see the path, then tap again or press CONFIRM.
+- **Movement:** straight steps only. **Outside combat there are no turns and no move limit:** walk anywhere you've already seen; the enemies take their step after every 5 squares you walk, not when you stop (owner, 2026-12-04), so you can stop behind one and strike. A tap stops the walk, and a newly seen enemy stops it too. **In combat: turns, 5 squares each** (owner decisions, round 12 and 2026-12-03). Upgrades can raise it. Tap a square to see the path, then tap again or press CONFIRM.
 - **Skills come from gear.** Each piece of gear gives 4 skills (a basic attack plus abilities). Each gear type spends its own resource:
   - **Melee arms** (fists, blades…): **energy**, refills fully every turn (3 for now).
   - **Guns** (shotgun, machine gun, sniper…): **ammo**, a fresh magazine every turn. Special rounds (explosive, shock) instead of a reload skill.

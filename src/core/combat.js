@@ -110,6 +110,18 @@ export function mods(state) { return (state.gear && state.gear.mods) || {}; }
 /** Squares per turn in combat: the base 5 plus talents / implants. */
 export function combatMove(state) { return CONFIG.player.move + (mods(state).move || 0); }
 
+/**
+ * Outside combat (owner, 2026-12-04): the enemies only take their step once you
+ * have walked a full turn's worth of squares, not every time you stop, so you
+ * can stop next to an unaware enemy and strike before it turns around.
+ * Returns the squares you can still walk before they move (null in combat).
+ */
+export function quietStepsLeft(state) {
+  const h = getHero(state);
+  if (!h || inCombat(state)) return null;
+  return Math.max(0, combatMove(state) - (h.stepsThisTurn || 0));
+}
+
 function startPlayerTurn(state, events) {
   state.phase = 'player';
   for (const u of state.units) {

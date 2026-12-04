@@ -479,6 +479,12 @@ details.dev summary { min-height: 44px; display: flex; align-items: center; curs
 .hub-station span small { font-size: 9px; color: var(--dim); letter-spacing: 1px; }
 @media (max-width: 360px) { .hub-station span { font-size: 10px; padding: 1px 3px; letter-spacing: 0; } }
 .hub-station:active, .hub-station:hover { border-color: #29f0ff; }
+.hub-station.tour-off { opacity: 0.25; }
+.hub-station.tour-on { opacity: 1; border: 2px solid #ffe14d; box-shadow: 0 0 10px rgba(255, 225, 77, 0.6); animation: tour-pulse 1.2s ease-in-out infinite; }
+.hub-station.tour-on span { color: #ffe14d; }
+@keyframes tour-pulse { 50% { box-shadow: 0 0 2px rgba(255, 225, 77, 0.2); } }
+@media (prefers-reduced-motion: reduce) { .hub-station.tour-on { animation: none; } }
+.hub-tour { margin: 10px 0; }
 .city-map { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 52vh; margin: 8px 0; }
 .hub-wallet { margin: 6px 0; }
 /* ---- nv-call: a comms call (Lizdeika's tutorial lines; later any caller).

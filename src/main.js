@@ -6,7 +6,7 @@ import { CONFIG } from '../data/config.js';
 import { GEAR, STYLES, RESOURCE } from '../data/gear.js';
 import {
   createCombat, playerMove, useSkill, endTurn, canUseSkill, validTargets, heroReach,
-  previewAttack, skillDef, useMedkit, canUseMedkit, inCombat,
+  previewAttack, skillDef, useMedkit, canUseMedkit, inCombat, quietStepsLeft,
 } from './core/combat.js';
 import { dangerMap, enemyReach, threatsAt } from './core/enemyAI.js';
 import { spottersOf } from './core/stealth.js';
@@ -21,7 +21,7 @@ import { skillLong, skillMetaLong, enemyInfo, costText, SLOT_NAME } from './ui/t
 import { loadSave, writeSave, startSlot, useSlot, leaveSlot, deleteSlot, SLOT_COUNT } from './save.js';
 import { MISSIONS } from '../data/missions.js';
 import { drawSkyline } from './ui/skyline.js';
-import { TUTORIALS, TUTORIAL_DONE_TEXT } from '../data/tutorial.js';
+import { TUTORIALS, TUTORIAL_DONE_TEXT, SKELETON_PICK_TEXT, HUB_TOUR } from '../data/tutorial.js';
 import { SPEAKERS, BOSS_INTRO, BOSS_LINES, TOWER_FALLS } from '../data/story.js';
 import { DISTRICTS } from '../data/districts.js';
 import * as profile from './core/profile.js';
@@ -213,7 +213,8 @@ function refresh() {
     const e = state.units.find((u) => u.id === ui.inspectId);
     if (e && e.alive) ov.enemyReach = [...enemyReach(state, e).keys()];
   }
-  ov.heroMoveLeft = myTurn && hero.moveLeft < 100 ? hero.moveLeft : null; // no badge while exploring (no limit)
+  // Exploring: the badge counts the squares left before the enemies take their step.
+  ov.heroMoveLeft = !myTurn ? null : hero.moveLeft < 100 ? hero.moveLeft : quietStepsLeft(state);
   // Threat lines toward where you plan to stand (or where you stand now).
   if (myTurn) {
     const at = ui.pendingMove ? { x: ui.pendingMove.x, y: ui.pendingMove.y } : { x: hero.x, y: hero.y };
@@ -283,7 +284,7 @@ function defaultInfo() {
   const goal = boss ? ` <span class="t-red">${boss.name}</span> holds the lift: take them down.`
     : state.objective === 'extract' ? ' Head for the <span style="color:#4dff88">EXIT</span>.' : '';
   if (!inCombat(state)) {
-    return `<b>Exploring</b>: no turns, walk as far as you've seen. ${state.res}/${state.resMax} ${r.label.toLowerCase()}.${goal} Tap a square to move, tap the map again to stop.`;
+    return `<b>Exploring</b>: walk as far as you've seen; the enemies move after ${quietStepsLeft(state)} more square${quietStepsLeft(state) === 1 ? '' : 's'}. ${state.res}/${state.resMax} ${r.label.toLowerCase()}.${goal} Tap a square to move, tap the map again to stop.`;
   }
   return `Turn ${state.combatTurn || 1}. ${state.res}/${state.resMax} ${r.label.toLowerCase()}, ${hero.moveLeft} move left.${goal} Tap a square to move, pick a skill, or tap an enemy to see its plan.`;
 }
@@ -419,6 +420,9 @@ async function doMove(x, y) {
       const events = playerMove(state, p.x, p.y);
       if (!events.length) break;
       await run(events);
+      // A full turn's worth of squares walked: now the enemies take their step.
+      if (state.phase === 'player' && quietStepsLeft(state) === 0) await exploreTick();
+      if (inCombat(state) && !events.some((e) => e.t === 'spotted')) { why = 'combat'; break; }
       const h = getHero(state);
       if (state.phase !== 'player' || !h || h.x !== p.x || h.y !== p.y) break;
       if (events.some((e) => e.t === 'spotted')) break;
@@ -429,9 +433,7 @@ async function doMove(x, y) {
     ui.stopWalk = false;
   }
   if (state.phase !== 'player') return;
-  await exploreTick();
-  if (state.phase !== 'player') return;
-  if (inCombat(state)) return; // the enemies' step spotted you: run() already said so
+  if (inCombat(state)) return; // spotted on the way or on the enemies' step: run() already said so
   if (why === 'tap') hud.setInfo(`You stopped. ${defaultInfo()}`);
   if (why === 'sighted') hud.setInfo(`<span class="t-yellow">Enemy in sight: you stopped.</span> Tap it to see its plan. ${defaultInfo()}`);
 }
@@ -440,14 +442,13 @@ async function doUse(i, targetId) {
   const r = useSkill(state, i, targetId);
   if (!r.ok) { hud.setInfo(`${r.reason}.`); return; }
   clearSelection();
-  await run(r.events);
-  await exploreTick();
+  await run(r.events); // no enemy step here: only a full walk (or END TURN) gives them one
 }
 
 /**
- * Outside combat there are no turns (owner, 2026-12-03): whenever you stop
- * walking or act, the enemies quietly take their step (patrols move, cones
- * turn), and you carry on with no move limit.
+ * Outside combat there are no visible turns: once you have walked a full turn's
+ * worth of squares (owner, 2026-12-04; before that it was every stop) the
+ * enemies quietly take their step (patrols move, cones turn), and you carry on.
  */
 async function exploreTick() {
   if (!state || state.phase !== 'player' || inCombat(state)) return;
@@ -718,9 +719,10 @@ function wearingLine() {
 }
 
 function showHub(note = '') {
-  const stations = HUB_STATIONS.map((s) =>
-    `<button class="hub-station" data-action="${s.id}" style="left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;height:${s.h * 100}%">` +
-    `<span>${s.label.split(' · ').map((w, i) => (i ? `<small>${w}</small>` : w)).join('')}</span></button>`).join('');
+  // First visit after the tutorial: the free skeleton, then Lizdeika's tour.
+  if (save.progress.pickSkeleton) { showSkeletonPick(); return; }
+  if (save.progress.hubTour) { showHubTour(0); return; }
+  const stations = hubStationButtons();
   hud.showOverlay(
     `<h2>SAFEHOUSE · UŽUPIS</h2>
      ${walletHtml()}
@@ -737,6 +739,63 @@ function showHub(note = '') {
     });
   const cv = document.querySelector('#overlay-box .hub-scene');
   if (cv) drawHub(cv, {});
+}
+
+/** The station buttons over the hub picture. tourOn = the one Lizdeika points at (the rest are dimmed and off). */
+function hubStationButtons(tourOn) {
+  const touring = tourOn !== undefined;
+  return HUB_STATIONS.map((s) =>
+    `<button class="hub-station${touring ? (s.id === tourOn ? ' tour-on' : ' tour-off') : ''}" data-action="${s.id}" ${touring ? 'disabled' : ''} style="left:${s.x * 100}%;top:${s.y * 100}%;width:${s.w * 100}%;height:${s.h * 100}%">` +
+    `<span>${s.label.split(' · ').map((w, i) => (i ? `<small>${w}</small>` : w)).join('')}</span></button>`).join('');
+}
+
+/** Lizdeika's walk round the safehouse (data/tutorial.js HUB_TOUR), one line per station. */
+function showHubTour(i) {
+  const step = HUB_TOUR[i];
+  const last = i >= HUB_TOUR.length - 1;
+  const done = () => { save.progress.hubTour = false; writeSave(save); showHub(); };
+  const s = SPEAKERS.lizdeika;
+  hud.showOverlay(
+    `<h2>SAFEHOUSE · UŽUPIS</h2>
+     <div class="hub-scene-wrap"><canvas class="hub-scene" aria-hidden="true"></canvas>${hubStationButtons(step.station)}</div>
+     <div class="nv-call hub-tour"><div class="call-face">${art(s.portrait, '')}</div>
+       <div class="call-body"><b class="call-name">${s.name}</b><span class="call-sub">${s.sub}</span>
+       <p class="call-text">${step.text}</p></div></div>
+     <button class="wide primary" data-action="next">${last ? 'GOT IT' : 'NEXT'} <span class="t-dim">${i + 1}/${HUB_TOUR.length}</span></button>
+     ${last ? '' : '<button class="wide" data-action="skip">SKIP THE TOUR</button>'}`,
+    { next: () => (last ? done() : showHubTour(i + 1)), skip: done });
+  const cv = document.querySelector('#overlay-box .hub-scene');
+  if (cv) drawHub(cv, {});
+}
+
+/** Lizdeika's free skeleton (owner, 2026-12-04): tap a frame, then take it. */
+function showSkeletonPick(chosen = null) {
+  const s = SPEAKERS.lizdeika;
+  const cards = Object.entries(PATHS).map(([pid, path]) => {
+    const sk = SKELETONS[path.items[0]];
+    const weapon = path.items[1] && GEAR[path.items[1]];
+    const on = chosen === pid;
+    return `<button class="loadout dir-${SKEL_DIR[pid]}${on ? ' on' : ''}" data-action="pick" data-arg="${pid}">` +
+      itemRow(path.items[0], `<b>${sk.name}</b> · ${sk.hp} HP${on ? ' <span class="t-yellow">(chosen)</span>' : ''}<br>` +
+        `<span class="t-dim">${sk.desc} Skill: ${sk.skill.name}.${weapon ? ` First weapon to build: ${weapon.name}.` : ''}</span>`) + '</button>';
+  }).join('');
+  hud.showOverlay(
+    `<h2>A GIFT FROM LIZDEIKA</h2>
+     <div class="nv-call hub-tour"><div class="call-face">${art(s.portrait, '')}</div>
+       <div class="call-body"><b class="call-name">${s.name}</b><span class="call-sub">${s.sub}</span>
+       <p class="call-text">${SKELETON_PICK_TEXT}</p></div></div>
+     ${cards}
+     ${chosen ? `<button class="wide primary" data-action="take">TAKE THE ${SKELETONS[PATHS[chosen].items[0]].name.toUpperCase()}</button>`
+    : '<p class="t-dim small">Tap a skeleton to choose it.</p>'}`,
+    {
+      pick: (pid) => showSkeletonPick(pid),
+      take: () => {
+        profile.claimFreeSkeleton(save.profile, chosen);
+        save.progress.pickSkeleton = false;
+        writeSave(save);
+        showHub();
+      },
+    });
 }
 
 // Implant panel colour by the resource it boosts (none = implant teal).
@@ -1146,7 +1205,7 @@ function showHelp(fromTitle, backTo = showTitle) {
   hud.showOverlay(
     `<h2>HOW TO PLAY</h2>
      <ul class="help">
-       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. Outside combat there are no turns and no limit: walk anywhere you've seen, and the enemies take their step each time you stop. Once anyone knows you're there (red COMBAT chip) it's turns again, with 5 squares each. Up/down/left/right, split as you like. The number by your feet is what's left. You can only walk where you've already seen. Tap the map while walking to stop; you also stop by yourself if a new enemy comes into view.</li>
+       <li><b>Move:</b> tap a cyan square to see the path, tap again (or press CONFIRM) to go. Outside combat there are no turns and no limit: walk anywhere you've seen. The enemies only take their step after every 5 squares you walk (the number by your feet counts down), so you can stop behind one and strike before it turns. END TURN lets them step without you moving. Once anyone knows you're there (red COMBAT chip) it's turns again, with 5 squares each. Up/down/left/right, split as you like. The number by your feet is what's left. You can only walk where you've already seen. Tap the map while walking to stop; you also stop by yourself if a new enemy comes into view.</li>
        <li><b>Skills:</b> your weapon gives 4 skills and your skeleton 1 more (the common skeleton has its own basic kit of 4). Tap one, then tap a pink enemy, then tap it again or press CONFIRM. Self skills: tap twice. Use as many as your resource allows: melee <b>energy</b> refills every turn, guns get a fresh <b>magazine</b> every turn, the hacking chip has 8 <b>RAM</b> and gets +3 back each turn.</li>
        <li><b>Threat:</b> red lines show which enemies will hit you where you stand (or where you plan to move) and for how much. Icons above enemies show their next move. Tap an enemy to see its plan and how far it can walk.</li>
        <li><b>Enemies:</b> grey ring = basic (fast, weak), purple = epic (slower, hits hard), gold = LEGENDARY (very slow, huge damage, slams the ground: get out of the red squares, hit and run).</li>
@@ -1242,11 +1301,21 @@ function showEnd() {
   const xpHtml = hub ? `<p class="t-yellow">+${gained} XP${lvlUp ? ` · LEVEL UP: you're level ${profile.playerLevel(save.profile)}. Spend talent points at the bed.` : ''}</p>` : '';
   writeSave(save);
   if (won && tutorial) {
+    // Lizdeika pays enough for the first weapon, then offers a free skeleton and
+    // shows you round the safehouse (owner, 2026-12-04). The flags survive a quit.
+    if (hub && !save.progress.tutorialDone) {
+      profile.addPay(save.profile, CONFIG.hub.tutorialPay);
+      save.progress.pickSkeleton = true;
+      save.progress.hubTour = true;
+    }
     save.progress.tutorialDone = true;
     writeSave(save);
+    const pay = Object.entries(CONFIG.hub.tutorialPay).filter(([, v]) => v)
+      .map(([k, v]) => `<span>${art(`mat_${k}`, 'mi')}${v} ${PRICE_LABEL[k]}</span>`).join(' · ');
     head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>
       <p>${TUTORIAL_DONE_TEXT}</p>
-      <h3>Loot brought back</h3>${hud.bagHtml(state.bag)}`;
+      <h3>Loot brought back</h3>${hud.bagHtml(state.bag)}
+      ${hub ? `<h3>Lizdeika's pay</h3><p>${pay}</p>` : ''}`;
   } else if (won && hub) {
     head = `<h2 class="nv-state" data-text="EXTRACTED">EXTRACTED</h2>
       <p>The loading door grinds shut behind you. Rain, sirens, and the weight of what you carried out.</p>
@@ -1274,7 +1343,7 @@ function showEnd() {
   hud.showOverlay(
     head + xpHtml + `<div class="nv-stats"><span><b>${state.turn}</b>turns</span><span><b>${s.kills}</b>kills</span>` +
       `<span><b>${s.damageDealt}</b>damage</span><span><b>${s.skillsUsed}</b>skills</span></div>
-       ${hub ? `<button class="wide primary" data-action="hub">BACK TO THE SAFEHOUSE</button>`
+       ${hub ? `<button class="wide primary" data-action="hub">${save.progress.pickSkeleton ? 'TAKE LIZDEIKA\'S SKELETON' : 'BACK TO THE SAFEHOUSE'}</button>`
     : `<button class="wide primary" data-action="again">${tutorial ? 'TRY AGAIN' : mission ? 'NEW MAP, SAME MISSION' : 'FIGHT AGAIN'}</button>
        ${inStory() ? '<button class="wide" data-action="quit">QUIT TO TITLE</button>' : '<button class="wide" data-action="title">CHANGE MISSION OR STYLE (DEV)</button>'}`}`,
     { again: () => startFight(state.gearId, null, state.missionId), title: showDev, quit: showTitle, hub: () => showHub() },

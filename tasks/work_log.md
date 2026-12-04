@@ -123,3 +123,7 @@
 - Fixed during testing: vanish found no square in open rooms (now falls back to behind you, max 14 squares); Šeškas' frenzy hit 24 per turn (punch 12 -> 10, HP 130 -> 120); a missing brace in story.js.
 - Sim problems 0 (it now covers the tower floors); checked in the game at 412 wide. Art batch K is pending.
 - Art batch K merged (fd0b32f) and published. Sim problems 0; all new sprites, portraits and the icon load at 412 wide.
+
+## 2026-12-04: stealth and start-of-game fixes
+- Owner asked: enemies move only when your moves run out; smaller red-outlined cones; free skeleton after the tutorial; enough pay for the first weapon; Lizdeika explains the hub.
+- Built all five. Tested in the game at 412 wide: stopping leaves enemies frozen, they step after the 5th square; cone outline visible; tutorial win -> pay -> skeleton pick -> 7-step tour -> shotgun buildable and auto-worn. Sim problems 0. The TV Tower plan still waits for the owner's approval.
